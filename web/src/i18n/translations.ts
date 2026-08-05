@@ -1,6 +1,6 @@
 const id = {
-  "app.name": "Fuel Ratio Monitoring",
-  "app.tagline": "Monitoring Berbasis Aktivitas",
+  "app.name": "OneKideco",
+  "app.tagline": "Fuel Ratio Monitoring",
   "app.owner": "Kideco Innovation Challenge 2026",
 
   "nav.overview": "Ikhtisar",
@@ -490,8 +490,8 @@ const id = {
 export type TranslationKey = keyof typeof id
 
 const en: Record<TranslationKey, string> = {
-  "app.name": "Fuel Ratio Monitoring",
-  "app.tagline": "Activity-based Monitoring",
+  "app.name": "OneKideco",
+  "app.tagline": "Fuel Ratio Monitoring",
   "app.owner": "Kideco Innovation Challenge 2026",
 
   "nav.overview": "Overview",

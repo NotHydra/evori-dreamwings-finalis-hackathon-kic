@@ -169,7 +169,7 @@ function AppSidebar({
       <Sidebar collapsible="icon">
         <SidebarHeader className="h-16 justify-center border-b border-sidebar-border p-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-0">
           <div className="flex items-center gap-2 group-data-[collapsible=icon]:justify-center">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground shadow-sm">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-signal text-signal-foreground shadow-sm">
               <Fuel className="size-4" />
             </div>
             <div className="flex flex-col group-data-[collapsible=icon]:hidden">

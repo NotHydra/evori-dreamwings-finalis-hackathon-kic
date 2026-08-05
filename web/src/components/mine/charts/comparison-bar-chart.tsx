@@ -26,9 +26,9 @@ export interface ComparisonRow {
 }
 
 const TONE_COLOR: Record<NonNullable<ComparisonRow["tone"]>, string> = {
-  neutral: "var(--success-foreground)",
-  warning: "var(--warning-foreground)",
-  danger: "var(--destructive-text)",
+  neutral: "var(--success)",
+  warning: "var(--warning)",
+  danger: "var(--destructive)",
 }
 
 /** Horizontal bars for ranking, with the baseline drawn in so the comparison has a yardstick. */
@@ -49,7 +49,7 @@ export function ComparisonBarChart({
 }) {
   const { t } = useI18n()
   const config = { value: { label: valueLabel, color: "var(--chart-3)" } } satisfies ChartConfig
-  const height = Math.max(140, data.length * 44)
+  const height = Math.max(160, data.length * 60)
 
   return (
     <ChartContainer
@@ -57,7 +57,12 @@ export function ComparisonBarChart({
       className={cn("aspect-auto w-full", className)}
       style={{ height }}
     >
-      <BarChart data={data} layout="vertical" margin={{ left: 4, right: 56, top: 4, bottom: 4 }}>
+      <BarChart
+        data={data}
+        layout="vertical"
+        margin={{ left: 4, right: 56, top: 4, bottom: 4 }}
+        barCategoryGap="25%"
+      >
         <CartesianGrid horizontal={false} stroke="var(--border)" strokeOpacity={0.8} />
         <XAxis
           type="number"
@@ -93,7 +98,7 @@ export function ComparisonBarChart({
           />
         ) : null}
 
-        <Bar dataKey="value" radius={[0, 4, 4, 0]} isAnimationActive={false}>
+        <Bar dataKey="value" barSize={22} radius={[0, 4, 4, 0]} isAnimationActive={false}>
           {data.map((row) => (
             <Cell key={row.label} fill={TONE_COLOR[row.tone ?? "neutral"]} />
           ))}

@@ -46,7 +46,7 @@ export function MineSegmentedControl<T extends string>({
             key={option.value}
             value={option.value}
             disabled={option.disabled}
-            className="gap-1.5 rounded-md border border-transparent text-foreground/60 shadow-none transition-[background-color,border-color,color,box-shadow] hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 data-[state=on]:border-border/80 data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs"
+            className="gap-1.5 rounded-md border border-transparent text-muted-foreground shadow-none transition-all hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 aria-pressed:border-border aria-pressed:bg-background aria-pressed:font-semibold aria-pressed:text-foreground aria-pressed:shadow-sm data-[pressed]:border-border data-[pressed]:bg-background data-[pressed]:font-semibold data-[pressed]:text-foreground data-[pressed]:shadow-sm data-[state=on]:border-border data-[state=on]:bg-background data-[state=on]:font-semibold data-[state=on]:text-foreground data-[state=on]:shadow-sm"
           >
             {option.icon}
             {option.label}

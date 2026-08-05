@@ -57,7 +57,7 @@ export function LoginPage() {
         <FlowLines />
 
         <div className="relative flex items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-primary-foreground/10 ring-1 ring-primary-foreground/20 ring-inset">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-signal text-signal-foreground shadow-sm">
             <Fuel className="size-4.5" />
           </div>
           <div className="flex flex-col leading-tight">

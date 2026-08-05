@@ -1,6 +1,5 @@
 import type { TranslationKey } from "@/i18n/i18n"
 import {
-  Database,
   FileSpreadsheet,
   Fuel,
   Gauge,
@@ -31,13 +30,6 @@ export const NAV: NavItem[] = [
   { key: "review", labelKey: "nav.review", icon: TriangleAlert, group: "monitoring" },
   { key: "spo", labelKey: "nav.spo", icon: Gauge, group: "analysis" },
   { key: "analitik", labelKey: "nav.analitik", icon: Sparkles, group: "analysis" },
-  {
-    key: "referensi",
-    labelKey: "nav.referensi",
-    icon: Database,
-    group: "system",
-    capability: "manage_reference_data",
-  },
   {
     key: "pengaturan",
     labelKey: "nav.pengaturan",
