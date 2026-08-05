@@ -81,6 +81,7 @@ import {
   TranslateIcon,
   TruckIcon,
   UnfoldMoreIcon,
+  Upload01Icon,
   UserIcon,
   WeightScaleIcon,
 } from "@hugeicons/core-free-icons"
@@ -162,6 +163,7 @@ export const Sparkles = make(SparklesIcon)
 export const Languages = make(TranslateIcon)
 
 export const Download = make(Download01Icon)
+export const Upload = make(Upload01Icon)
 export const SlidersHorizontal = make(SlidersHorizontalIcon)
 export const ListFilter = make(FilterHorizontalIcon)
 export const Settings = make(Settings01Icon)
