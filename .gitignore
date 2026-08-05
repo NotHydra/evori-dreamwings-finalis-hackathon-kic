@@ -1,3 +1,2 @@
-docs/**
 !docs/*.md
 !docs/*.xlsx
