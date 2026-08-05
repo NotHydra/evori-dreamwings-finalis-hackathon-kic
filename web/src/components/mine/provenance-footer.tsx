@@ -15,10 +15,20 @@ export function ProvenanceFooter({
   const { t, formatNumber } = useI18n()
   if (!provenance) return null
 
+  const denominator = provenance.denominatorBcm
+  const coverage = provenance.batchCoveragePct
+  const spo = provenance.spoVersion
+
   const facts = [
-    { label: t("prov.denominator"), value: `${formatNumber(provenance.denominatorBcm)} BCM` },
-    { label: t("prov.coverage"), value: `${formatNumber(provenance.batchCoveragePct)}%` },
-    { label: t("prov.spo"), value: provenance.spoVersion ?? "-" },
+    {
+      label: t("prov.denominator"),
+      value: typeof denominator === "number" ? `${formatNumber(denominator)} BCM` : "-",
+    },
+    {
+      label: t("prov.coverage"),
+      value: typeof coverage === "number" ? `${formatNumber(coverage)}%` : "-",
+    },
+    { label: t("prov.spo"), value: spo ?? "-" },
     { label: t("prov.engine"), value: provenance.engineVersion },
   ]
 

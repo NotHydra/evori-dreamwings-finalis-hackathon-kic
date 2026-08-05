@@ -146,7 +146,7 @@ export function DashboardPage() {
                 }
                 meta={`${t("fr.openExceptions")}: ${String(summary.openExceptions)}`}
                 icon={<TriangleAlert />}
-                iconTone={summary.openExceptions > 0 ? "warning" : "success"}
+                iconTone={(summary.openExceptions ?? 0) > 0 ? "warning" : "success"}
               >
                 <ProvenanceBadge kind="derived" />
               </MineMetricCard>
@@ -254,7 +254,10 @@ export function DashboardPage() {
               <div className="p-4">
                 <ActivityStackChart
                   data={summary.contractors.map((row) => {
-                    const share = row.productionBcm / (summary.total.productionBcm || 1)
+                    const share =
+                      row.productionBcm === null || summary.total.productionBcm === null
+                        ? 0
+                        : row.productionBcm / (summary.total.productionBcm || 1)
                     const of = (activity: string) =>
                       (summary.byActivity.find((item) => item.activity === activity)?.fuelLiters ??
                         0) * share
@@ -349,12 +352,12 @@ function ContractorTable({ rows }: { rows: ContractorRank[] }) {
           cell: (row) => (
             <span
               className={
-                row.openExceptions > 0
+                (row.openExceptions ?? 0) > 0
                   ? "font-mono text-xs text-destructive tabular-nums"
                   : "font-mono text-xs text-muted-foreground tabular-nums"
               }
             >
-              {row.openExceptions}
+              {row.openExceptions ?? "—"}
             </span>
           ),
         },

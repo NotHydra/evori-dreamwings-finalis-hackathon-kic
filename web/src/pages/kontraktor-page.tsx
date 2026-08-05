@@ -13,7 +13,13 @@ import { FactGrid, InfoBlock } from "@/components/mine/readable-content"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card } from "@/components/ui/card"
 import { useI18n } from "@/i18n/i18n"
-import { type ContractorRank, useClaimReport, useDashboardSummary, useDeviation } from "@/lib/api"
+import {
+  type ContractorRank,
+  toApiPeriod,
+  useClaimReport,
+  useDashboardSummary,
+  useDeviation,
+} from "@/lib/api"
 import { frDeviationBadge } from "@/lib/domain-status"
 import { formatBcm, formatFr, formatIdr, formatLiters, formatPct, formatSigned } from "@/lib/format"
 import { Info } from "@/lib/icons"
@@ -149,6 +155,7 @@ function ContractorDetail({ contractor, period }: { contractor: ContractorRank; 
   const { t, locale } = useI18n()
   const scope = { contractorId: contractor.contractorId }
   const selection = { period }
+  const apiPeriod = toApiPeriod(selection)
   const deviation = useDeviation({ scope, selection })
   const claim = useClaimReport({ scope, selection })
 
@@ -290,7 +297,10 @@ function ContractorDetail({ contractor, period }: { contractor: ContractorRank; 
         ) : null}
       </QueryState>
 
-      <InsightPanel layer="period" scopeRef={contractor.contractorId} />
+      <InsightPanel
+        layer="period"
+        scopeRef={`period:${contractor.contractorId}:${apiPeriod.from}:${apiPeriod.to}`}
+      />
     </div>
   )
 }

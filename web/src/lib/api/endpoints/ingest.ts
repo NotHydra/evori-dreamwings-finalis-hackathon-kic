@@ -2,7 +2,7 @@ import { z } from "zod"
 
 import type { ReviewDecision } from "@/lib/domain"
 
-import { apiFetch } from "../client"
+import { apiFetch, apiFetchMapped, isMockMode } from "../client"
 import { batchSchema, ingestExceptionSchema, replayResultSchema, reviewItemSchema } from "../types"
 
 export interface BatchFilters {
@@ -46,7 +46,10 @@ export function uploadExcel(input: {
   formData.append("shift", input.shift)
   if (input.replaceExisting) formData.append("replaceExisting", "true")
 
-  return apiFetch({ method: "POST", path: "/ingest/excel", formData }, batchSchema)
+  const request = { method: "POST" as const, path: "/ingest/excel", formData }
+  return isMockMode()
+    ? apiFetch(request, batchSchema)
+    : apiFetchMapped(request, batchSchema, batchResultAdapter)
 }
 
 export interface ManualRow {
@@ -66,7 +69,10 @@ export function submitManual(input: {
   shift: "1" | "2"
   rows: ManualRow[]
 }) {
-  return apiFetch({ method: "POST", path: "/ingest/manual", body: input }, batchSchema)
+  const request = { method: "POST" as const, path: "/ingest/manual", body: input }
+  return isMockMode()
+    ? apiFetch(request, batchSchema)
+    : apiFetchMapped(request, batchSchema, batchResultAdapter)
 }
 
 export interface ExceptionFilters {
@@ -102,14 +108,53 @@ export function acknowledgeException(id: number, status: "resolved" | "dismissed
 }
 
 export function listReviewItems(filters: { status?: string | null; page?: number } = {}) {
-  return apiFetch(
-    {
-      method: "GET",
-      path: "/review-items",
-      query: { status: filters.status ?? undefined, page: filters.page },
-    },
-    z.array(reviewItemSchema)
-  )
+  const request = {
+    method: "GET" as const,
+    path: "/review-items",
+    query: { status: filters.status ?? undefined, page: filters.page },
+  }
+  return isMockMode()
+    ? apiFetch(request, z.array(reviewItemSchema))
+    : apiFetchMapped(request, z.array(reviewItemSchema), (data) => {
+        const value = data as { items?: unknown[] }
+        return (value.items ?? []).map(reviewItemAdapter)
+      })
+}
+
+function reviewItemAdapter(value: unknown): unknown {
+  if (typeof value !== "object" || value === null) return value
+  const item = value as Record<string, unknown>
+  const rawCandidates: unknown[] = Array.isArray(item.candidates) ? item.candidates : []
+  return {
+    ...item,
+    candidates: rawCandidates.map((candidate) => {
+      if (typeof candidate !== "object" || candidate === null) return candidate
+      const row = candidate as Record<string, unknown>
+      return { ...row, unitTypeId: row.unitTypeId ?? row.id }
+    }),
+    contractors: item.contractors ?? [],
+    qtyAtStake: item.qtyAtStake ?? null,
+  }
+}
+
+function batchResultAdapter(value: unknown): unknown {
+  if (typeof value !== "object" || value === null) return value
+  const batch = value as Record<string, unknown>
+  return {
+    ...batch,
+    contractorName: null,
+    fileName: batch.fileName ?? null,
+    importedBy: batch.importedBy ?? null,
+    startedAt: batch.startedAt,
+    completedAt: batch.completedAt ?? null,
+    exceptions: Array.isArray(batch.exceptions)
+      ? batch.exceptions.map((exception) => ({
+          ...(exception as object),
+          batchId: batch.id,
+          contractorName: null,
+        }))
+      : [],
+  }
 }
 
 export interface ReviewDecisionInput {

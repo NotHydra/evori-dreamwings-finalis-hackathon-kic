@@ -91,8 +91,8 @@ describe("figures the screens depend on", () => {
 
   it("computes group Fuel Ratio as the ratio of sums, not the mean of ratios", async () => {
     const { data } = await analyticsApi.dashboardSummary(scope, period)
-    const fuel = data.contractors.reduce((sum, c) => sum + c.fuelLiters, 0)
-    const production = data.contractors.reduce((sum, c) => sum + c.productionBcm, 0)
+    const fuel = data.contractors.reduce((sum, c) => sum + (c.fuelLiters ?? 0), 0)
+    const production = data.contractors.reduce((sum, c) => sum + (c.productionBcm ?? 0), 0)
     expect(fuel / production).toBeCloseTo(data.total.frActual ?? 0, 9)
 
     const meanOfRatios =

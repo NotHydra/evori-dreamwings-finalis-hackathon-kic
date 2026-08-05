@@ -1,0 +1,5 @@
+unit_type,asset_id,hour,qty_units,operating_hours,fuel_liters,production_bcm,rit_count,shortfall_reason,notes
+PC3400,PC3400-DEMO-01,6,1,1,195,940,,,Contoh loading shift 1
+HD7857,HD7857-DEMO-01,6,1,1,77,109.565217,1,,Contoh hauling shift 1
+FMX440FT,FMX440FT-DEMO-01,6,1,1,44,0,,,Contoh supporting shift 1
+RF85MW,RF85MW-DEMO-01,6,1,1,50,0,,,Contoh dewatering shift 1

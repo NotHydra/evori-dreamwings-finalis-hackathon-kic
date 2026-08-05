@@ -11,6 +11,7 @@ import { InferenceModule } from "@/inference/inference.module"
 import { IngestModule } from "@/ingest/ingest.module"
 import { InsightModule } from "@/insight/insight.module"
 import { MasterDataModule } from "@/master-data/master-data.module"
+import { ReadModelModule } from "@/read-model/read-model.module"
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { MasterDataModule } from "@/master-data/master-data.module"
     InferenceModule,
     InsightModule,
     MasterDataModule,
+    ReadModelModule,
   ],
 })
 export class AppModule {}

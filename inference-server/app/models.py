@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import date, timedelta
 import hashlib
 import io
 import json
@@ -82,7 +83,8 @@ class ArtifactStore:
         if drive_file_id is None:
             raise ArtifactError(f"{kind} artifact Drive file ID is not configured")
         archive_bytes = self._download(drive_file_id)
-        temporary = Path(tempfile.mkdtemp(prefix=f"{kind}-", dir=self.cache_dir.parent))
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        temporary = Path(tempfile.mkdtemp(prefix=f"{kind}-", dir=self.cache_dir))
         try:
             try:
                 with ZipFile(io.BytesIO(archive_bytes)) as archive:
@@ -91,7 +93,6 @@ class ArtifactStore:
                 raise ArtifactError(f"{kind} artifact is not a valid ZIP") from error
             extracted = self._unwrap_single_directory(temporary)
             (extracted / ".complete").write_text("ok\n")
-            self.cache_dir.mkdir(parents=True, exist_ok=True)
             if target.exists():
                 shutil.rmtree(target)
             extracted.rename(target)
@@ -110,9 +111,13 @@ class ArtifactStore:
 
     def _info(self, kind: str, path: Path) -> ArtifactInfo:
         metadata = _json_metadata(path)
-        source = str(metadata.get("training_source", metadata.get("source", "unknown")))
+        provenance = metadata.get("provenance")
+        provenance_source = provenance.get("data_source") if isinstance(provenance, dict) else None
+        source = str(
+            metadata.get("training_source", metadata.get("source", provenance_source or "unknown"))
+        )
         findings = ["SYNTHETIC_DEMO_ARTIFACT"] if source == "synthetic_demo" else []
-        version = str(metadata.get("model_version", metadata.get("version", "unknown")))
+        version = str(metadata.get("model_version", metadata.get("version", f"artifact-{kind}")))
         return ArtifactInfo(kind, path, _directory_hash(path), version, source, findings)
 
     def _download(self, file_id: str) -> bytes:
@@ -182,37 +187,87 @@ class ForecastModel:
         if model_path is None or not model_path.is_file():
             raise ArtifactError("Forecast artifact does not contain a joblib model")
         try:
-            self.model = joblib.load(model_path)
+            loaded = joblib.load(model_path)
         except Exception as error:
             raise ArtifactError("Forecast joblib artifact could not be loaded") from error
+        if isinstance(loaded, dict) and "model" in loaded:
+            self.model = loaded["model"]
+            payload_metadata = loaded.get("metadata")
+            if isinstance(payload_metadata, dict):
+                metadata = {**payload_metadata, **metadata}
+            if "feature_columns" in loaded and "feature_columns" not in metadata:
+                metadata["feature_columns"] = loaded["feature_columns"]
+        else:
+            self.model = loaded
+        if not hasattr(self.model, "predict") and not hasattr(self.model, "forecast"):
+            raise ArtifactError("Forecast joblib payload does not contain a predictive model")
         self.metadata = metadata
         self.info = info
 
-    def predict(self, history: list[float], horizon: int) -> list[float]:
+    def predict(self, history: list[float], horizon: int, last_date: date | None = None) -> list[float]:
         if hasattr(self.model, "forecast"):
             values = self.model.forecast(history, horizon)
             predictions = [max(0.0, float(value)) for value in values]
             if len(predictions) != horizon:
                 raise ArtifactError("Forecast model returned an unexpected horizon")
             return predictions
-        lags = self.metadata.get("lags", 7)
-        if not isinstance(lags, int) or lags < 1:
-            lags = 7
+        feature_columns = self.metadata.get("params", {})
+        if isinstance(feature_columns, dict):
+            feature_columns = feature_columns.get("feature_columns")
+        if not isinstance(feature_columns, list) or not all(
+            isinstance(column, str) for column in feature_columns
+        ):
+            feature_columns = self.metadata.get("feature_columns")
+        if not isinstance(feature_columns, list) or not all(
+            isinstance(column, str) for column in feature_columns
+        ):
+            lags = self.metadata.get("lags", 7)
+            if not isinstance(lags, int) or lags < 1:
+                lags = 7
+            feature_columns = [f"lag_{lag}" for lag in range(1, lags + 1)]
         predictions: list[float] = []
         rolling = list(history)
-        for _ in range(horizon):
-            features = np_array([rolling[-lag] if len(rolling) >= lag else rolling[0] for lag in range(1, lags + 1)])
+        anchor = last_date or date(1970, 1, 1)
+        for step in range(horizon):
+            future_date = anchor + timedelta(days=step + 1)
+            features = np_array(self._features(feature_columns, rolling, len(rolling), future_date))
             try:
                 prediction = self.model.predict(features.reshape(1, -1))[0]
             except Exception:
                 try:
-                    prediction = self.model.predict(np_array(rolling[-lags:]).reshape(1, -1))[0]
+                    prediction = self.model.predict(
+                        np_array(rolling[-len(feature_columns) :]).reshape(1, -1)
+                    )[0]
                 except Exception as second_error:
                     raise ArtifactError("Forecast model input shape is unsupported") from second_error
             value = max(0.0, float(prediction))
             predictions.append(value)
             rolling.append(value)
         return predictions
+
+    def _features(
+        self, columns: list[str], values: list[float], time_index: int, future_date: date
+    ) -> list[float]:
+        import math
+
+        features: list[float] = []
+        for column in columns:
+            if column == "time_idx":
+                features.append(float(time_index))
+            elif column == "day_of_week_sin":
+                features.append(math.sin(2 * math.pi * future_date.weekday() / 7))
+            elif column == "day_of_week_cos":
+                features.append(math.cos(2 * math.pi * future_date.weekday() / 7))
+            elif column.startswith("lag_"):
+                lag = int(column.removeprefix("lag_"))
+                features.append(values[-lag] if len(values) >= lag else values[0])
+            elif column.startswith("rolling_mean_"):
+                window = int(column.removeprefix("rolling_mean_"))
+                window_values = values[-window:] if len(values) >= window else values
+                features.append(sum(window_values) / len(window_values))
+            else:
+                raise ArtifactError(f"Unsupported forecast feature: {column}")
+        return features
 
 
 def np_array(values: list[float]):

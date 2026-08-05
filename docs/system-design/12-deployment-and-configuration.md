@@ -100,8 +100,11 @@ Documented in `.env.example` with safe defaults; secrets have **no** defaults.
 | `INFERENCE_SERVER_TOKEN`                  |    —     | —                      | Shared bearer token; never commit             |
 | `INFERENCE_SERVER_TIMEOUT_MS`             |    —     | `5000`                 | Internal request timeout                      |
 | `GOOGLE_APPLICATION_CREDENTIALS`          |    —     | —                      | Service-account file for Drive downloads      |
+| `GOOGLE_DRIVE_FOLDER_URL`                 |    —     | —                      | Public Drive artifact folder URL              |
 | `ALIAS_ARTIFACT_DRIVE_FILE_ID`            |    —     | —                      | Alias ZIP file ID                             |
 | `FORECAST_ARTIFACT_DRIVE_FILE_ID`         |    —     | —                      | Forecast ZIP file ID                          |
+| `ALIAS_ARTIFACT_DRIVE_FOLDER_ID`          |    —     | —                      | Public alias artifact folder ID               |
+| `FORECAST_ARTIFACT_DRIVE_FOLDER_ID`       |    —     | —                      | Public forecast artifact folder ID            |
 | `MODEL_CACHE_DIR`                         |    —     | `/models`              | Container model cache                         |
 | `MODEL_DOWNLOAD_ON_START`                 |    —     | `true`                 | Download missing ZIPs during startup          |
 

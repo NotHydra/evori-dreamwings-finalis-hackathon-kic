@@ -95,7 +95,10 @@ function HeadlineFigures({ scope }: { scope: { contractorId: string | null } }) 
           }
           meta={emission.data ? t("forecast.factorNote") : undefined}
         >
-          <ProvenanceBadge kind="derived" hint={emission.data?.data.factorSourceNote} />
+          <ProvenanceBadge
+            kind="derived"
+            hint={emission.data?.data.factorSourceNote ?? undefined}
+          />
         </MineMetricCard>
 
         <MineMetricCard

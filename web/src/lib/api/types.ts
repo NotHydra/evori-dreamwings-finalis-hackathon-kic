@@ -117,7 +117,7 @@ export const fuelPriceSchema = z.object({
 })
 
 export const ingestExceptionSchema = z.object({
-  id: z.number().int(),
+  id: z.union([z.number().int(), z.string()]),
   batchId: z.string(),
   code: z.string(),
   severity: severitySchema,
@@ -127,13 +127,13 @@ export const ingestExceptionSchema = z.object({
   rowNumber: z.number().int().nullable(),
   status: reviewStatusSchema,
   contractorName: z.string().nullable(),
-  createdAt: z.string(),
+  createdAt: z.string().optional(),
 })
 
 export const batchSchema = z.object({
   id: z.string(),
   contractorId: z.string(),
-  contractorName: z.string(),
+  contractorName: z.string().nullable(),
   businessDate: z.string(),
   shift: shiftSchema,
   source: ingestSourceSchema,
@@ -144,7 +144,7 @@ export const batchSchema = z.object({
   rowCountRejected: z.number().int(),
   supersedesId: z.string().nullable(),
   importedBy: z.string().nullable(),
-  startedAt: z.string(),
+  startedAt: z.string().optional(),
   completedAt: z.string().nullable(),
   exceptions: z.array(ingestExceptionSchema).optional(),
 })
@@ -199,8 +199,8 @@ export const fuelRatioResultSchema = z.object({
   frBaseline: z.number().nullable(),
   deviationPct: z.number().nullable(),
   fuelLiters: z.number(),
-  productionBcm: z.number(),
-  productionSource: z.enum(["hauling", "loading"]),
+  productionBcm: z.number().nullable(),
+  productionSource: z.enum(["hauling", "loading"]).nullable(),
   version: z.number().int(),
   warnings: z.array(z.string()).default([]),
 })
@@ -263,9 +263,9 @@ export const contractorRankSchema = z.object({
   frActual: z.number().nullable(),
   frBaseline: z.number().nullable(),
   deviationPct: z.number().nullable(),
-  fuelLiters: z.number(),
-  productionBcm: z.number(),
-  openExceptions: z.number().int(),
+  fuelLiters: z.number().nullable(),
+  productionBcm: z.number().nullable(),
+  openExceptions: z.number().int().nullable(),
 })
 
 export const dashboardSummarySchema = z.object({
@@ -275,7 +275,7 @@ export const dashboardSummarySchema = z.object({
   trend: z.array(trendPointSchema),
   emissionKgCo2e: z.number().nullable(),
   costIdr: z.number().nullable(),
-  openExceptions: z.number().int(),
+  openExceptions: z.number().int().nullable(),
   pendingReviewItems: z.number().int(),
   missingBatches: z.array(missingBatchSchema),
 })
@@ -283,8 +283,8 @@ export const dashboardSummarySchema = z.object({
 export const emissionSchema = z.object({
   emissionKgCo2e: z.number().nullable(),
   intensityKgPerBcm: z.number().nullable(),
-  factorKgPerLiter: z.number(),
-  factorSourceNote: z.string(),
+  factorKgPerLiter: z.number().nullable(),
+  factorSourceNote: z.string().nullable(),
   fuelLiters: z.number(),
 })
 
@@ -305,7 +305,7 @@ export const forecastPointSchema = z.object({
 
 export const forecastSchema = z.object({
   metric: metricSchema,
-  method: z.enum(["moving_average", "linear_regression", "holt_winters"]),
+  method: z.enum(["moving_average", "linear_regression", "holt_winters", "random_forest"]),
   params: z.record(z.string(), z.unknown()),
   quality: z.object({ mape: z.number(), rmse: z.number() }),
   fitFrom: z.string(),
@@ -374,20 +374,20 @@ export const gapSolverSchema = z.object({
 
 export const claimReportSchema = z.object({
   contractorId: z.string(),
-  contractorName: z.string(),
+  contractorName: z.string().nullable(),
   periodStart: z.string(),
   periodEnd: z.string(),
-  productionBcm: z.number(),
-  fuelClaimedLiters: z.number(),
+  productionBcm: z.number().nullable(),
+  fuelClaimedLiters: z.number().nullable(),
   fuelBaselineLiters: z.number().nullable(),
   varianceLiters: z.number().nullable(),
   variancePct: z.number().nullable(),
   varianceIdr: z.number().nullable(),
   attribution: leverAttributionSchema.nullable(),
   dataQuality: z.object({
-    batchCoveragePct: z.number(),
-    openExceptions: z.number().int(),
-    fcAboveHighCount: z.number().int(),
+    batchCoveragePct: z.number().nullable(),
+    openExceptions: z.number().int().nullable(),
+    fcAboveHighCount: z.number().int().nullable(),
   }),
 })
 
@@ -409,8 +409,8 @@ export const insightSchema = z.object({
   recommendedChecks: z.array(z.string()),
   confidence: confidenceSchema,
   caveats: z.array(z.string()),
-  model: z.string().nullable(),
-  promptVersion: z.string().nullable(),
+  model: z.string().nullable().optional(),
+  promptVersion: z.string().nullable().optional(),
   createdAt: z.string(),
 })
 

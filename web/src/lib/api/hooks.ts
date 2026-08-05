@@ -64,11 +64,12 @@ export function useCost({ scope, selection }: ScopedPeriod) {
 export function useForecast(
   scope: Scope,
   metric: "fuel_liters" | "emission_kg" | "cost_idr",
-  horizonDays = 30
+  horizonDays = 30,
+  method: "classic" | "ml" = "classic"
 ) {
   return useQuery({
-    queryKey: queryKeys.forecast(scope, metric, horizonDays),
-    queryFn: () => analyticsApi.forecast(scope, metric, horizonDays),
+    queryKey: queryKeys.forecast(scope, metric, horizonDays, method),
+    queryFn: () => analyticsApi.forecast(scope, metric, horizonDays, method),
   })
 }
 

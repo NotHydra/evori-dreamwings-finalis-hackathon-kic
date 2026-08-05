@@ -81,13 +81,18 @@ def forecast(request: ForecastRequest) -> ForecastResponse:
     assert registry.forecast_model is not None
     assert registry.forecast_info is not None
     history = [point.value for point in request.series]
-    predictions = registry.forecast_model.predict(history, request.horizon_days)
+    last_date = request.series[-1].date
+    predictions = registry.forecast_model.predict(history, request.horizon_days, last_date)
     validation_count = min(max(1, len(history) // 5), len(history) - 1)
     residuals = []
     if validation_count > 0:
         training = history[:-validation_count]
         try:
-            validation_predictions = registry.forecast_model.predict(training, validation_count)
+            validation_predictions = registry.forecast_model.predict(
+                training,
+                validation_count,
+                request.series[-validation_count - 1].date,
+            )
             residuals = [actual - predicted for actual, predicted in zip(history[-validation_count:], validation_predictions)]
         except Exception:
             residuals = []
@@ -103,7 +108,6 @@ def forecast(request: ForecastRequest) -> ForecastResponse:
         else 0.0
     )
     interval = 1.96 * sigma
-    last_date = request.series[-1].date
     dates = [last_date.fromordinal(last_date.toordinal() + index + 1) for index in range(request.horizon_days)]
     lower = [max(0.0, prediction - interval) for prediction in predictions]
     upper = [prediction + interval for prediction in predictions]
@@ -113,7 +117,11 @@ def forecast(request: ForecastRequest) -> ForecastResponse:
         lower=lower,
         method="random_forest",
         model_version=registry.forecast_info.model_version,
-        params={"lags": registry.forecast_model.metadata.get("lags", 7)},
+        params=(
+            registry.forecast_model.metadata.get("params", {})
+            if isinstance(registry.forecast_model.metadata.get("params", {}), dict)
+            else {"feature_columns": registry.forecast_model.metadata.get("feature_columns", [])}
+        ),
         provenance=registry.forecast_info.provenance(),
         quality={"mape": mape, "rmse": rmse},
         status="ready",

@@ -38,8 +38,8 @@ export const queryKeys = {
   batch: (id: string) => ["batches", id] as const,
   exceptions: (filters: Record<string, unknown>) => ["exceptions", filters] as const,
   reviewItems: (filters: Record<string, unknown>) => ["review-items", filters] as const,
-  forecast: (scope: Scope, metric: string, horizonDays: number) =>
-    ["forecast", scope, metric, horizonDays] as const,
+  forecast: (scope: Scope, metric: string, horizonDays: number, method: string) =>
+    ["forecast", scope, metric, horizonDays, method] as const,
   emission: (scope: Scope, period: ApiPeriodParams) => ["emission", scope, period] as const,
   cost: (scope: Scope, period: ApiPeriodParams) => ["cost", scope, period] as const,
   gapSolver: (scope: Scope, targetPeriod: string) => ["gap-solver", scope, targetPeriod] as const,

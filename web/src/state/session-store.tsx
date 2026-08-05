@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import { setAccessToken } from "@/lib/api"
+import { authApi, setAccessToken } from "@/lib/api"
 import { isRole, type Role } from "@/lib/roles"
 import { readJSON, remove, STORAGE_KEYS, writeJSON } from "@/lib/storage"
 
@@ -72,10 +72,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   )
 
   const signOut = React.useCallback(() => {
+    const refreshToken = session?.refreshToken
+    if (refreshToken) void authApi.logout(refreshToken).catch(() => undefined)
     setSession(null)
     setAccessToken(null)
     remove(STORAGE_KEYS.session)
-  }, [])
+  }, [session])
 
   const setRole = React.useCallback((role: Role) => {
     setSession((prev) => {

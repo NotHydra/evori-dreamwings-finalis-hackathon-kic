@@ -1,4 +1,4 @@
-import type { z } from "zod"
+import { z } from "zod"
 
 import {
   type ApiErrorBody,
@@ -177,6 +177,23 @@ export async function apiFetch<T extends z.ZodType>(
   }
 
   return { data: parsed.data, meta: shell.data.meta }
+}
+
+/** Parse a live response once, then validate the UI adapter's normalized shape. */
+export async function apiFetchMapped<T extends z.ZodType>(
+  request: ApiRequest,
+  schema: T,
+  map: (data: unknown, meta: Meta) => unknown
+): Promise<ApiResult<z.infer<T>>> {
+  const response = await apiFetch(request, z.unknown())
+  const parsed = schema.safeParse(map(response.data, response.meta))
+  if (!parsed.success) {
+    throw new ContractError(
+      request.path,
+      parsed.error.issues.map((issue) => `data.${issue.path.join(".")}: ${issue.message}`)
+    )
+  }
+  return { data: parsed.data, meta: response.meta }
 }
 
 export function errorCodeOf(error: unknown): ErrorCode | null {

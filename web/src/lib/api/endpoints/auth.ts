@@ -1,10 +1,24 @@
 import { z } from "zod"
 
-import { apiFetch } from "../client"
+import { apiFetch, apiFetchMapped, isMockMode } from "../client"
 import { authTokensSchema, authUserSchema } from "../types"
 
 export function login(input: { email: string; password: string; role?: "admin" | "operator" }) {
-  return apiFetch({ method: "POST", path: "/auth/login", body: input }, authTokensSchema)
+  return apiFetchMapped(
+    {
+      method: "POST",
+      path: "/auth/login",
+      body: isMockMode() ? input : { email: input.email, password: input.password },
+    },
+    authTokensSchema,
+    (data) => {
+      const value = data as { user?: { email?: string } }
+      return {
+        ...(data as object),
+        user: { ...(value.user ?? {}), email: value.user?.email ?? input.email },
+      }
+    }
+  )
 }
 
 export function me() {
@@ -18,6 +32,9 @@ export function refresh(refreshToken: string) {
   )
 }
 
-export function logout() {
-  return apiFetch({ method: "POST", path: "/auth/logout" }, z.object({ ok: z.boolean() }))
+export function logout(refreshToken: string) {
+  return apiFetch(
+    { method: "POST", path: "/auth/logout", body: { refreshToken } },
+    z.union([z.object({ ok: z.boolean() }), z.object({ revoked: z.literal(true) })])
+  )
 }

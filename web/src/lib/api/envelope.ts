@@ -8,15 +8,37 @@ export const pageSchema = z.object({
 })
 
 /** What the figures were computed from. Mandatory on analytical responses. */
-export const provenanceSchema = z.object({
+const rawProvenanceSchema = z.object({
   engineVersion: z.string(),
   spoVersion: z.string().nullish(),
   monthlyPlanId: z.string().nullish(),
-  denominatorBcm: z.number(),
-  batchCoveragePct: z.number(),
+  denominatorBcm: z.number().nullable().optional(),
+  batchCoveragePct: z.number().nullable().optional(),
   openExceptions: z.number().int(),
   provisional: z.boolean(),
+  spoVersionIds: z.array(z.string()).optional(),
+  monthlyPlanIds: z.array(z.string()).optional(),
+  targetIds: z.array(z.string()).optional(),
+  denominator: z.number().nullable().optional(),
+  coverage: z
+    .object({
+      expectedBatches: z.number().int(),
+      presentBatches: z.number().int(),
+      ratio: z.number(),
+      floor: z.number(),
+    })
+    .nullable()
+    .optional(),
 })
+
+export const provenanceSchema = rawProvenanceSchema.transform((value) => ({
+  ...value,
+  denominatorBcm: value.denominatorBcm ?? value.denominator ?? null,
+  batchCoveragePct:
+    value.batchCoveragePct ?? (value.coverage === null ? null : (value.coverage?.ratio ?? 0) * 100),
+  spoVersion: value.spoVersion ?? value.spoVersionIds?.[0] ?? null,
+  monthlyPlanId: value.monthlyPlanId ?? value.monthlyPlanIds?.[0] ?? null,
+}))
 
 export const metaSchema = z.object({
   requestId: z.string(),
@@ -28,9 +50,7 @@ export const metaSchema = z.object({
 export const apiErrorSchema = z.object({
   code: z.string(),
   message: z.string(),
-  details: z
-    .array(z.object({ field: z.string().optional(), issue: z.string(), value: z.unknown() }))
-    .optional(),
+  details: z.unknown().optional(),
 })
 
 export type Page = z.infer<typeof pageSchema>
@@ -68,6 +88,9 @@ export const ERROR_CODES = [
   "RATE_LIMITED",
   "INTERNAL_ERROR",
   "LLM_UNAVAILABLE",
+  "INSIGHT_NUMERIC_VIOLATION",
+  "INFERENCE_UNAVAILABLE",
+  "INFERENCE_TIMEOUT",
 ] as const
 
 export type ErrorCode = (typeof ERROR_CODES)[number]

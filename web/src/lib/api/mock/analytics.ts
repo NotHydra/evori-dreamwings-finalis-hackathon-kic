@@ -174,7 +174,7 @@ const UA_EFFECTIVE = 0.53
 
 export function buildGapSolver(contractorId?: string | null): GapSolver {
   const rank = contractorId ? rankFor(contractorId) : null
-  const share = rank ? rank.productionBcm / PERIOD_PRODUCTION_BCM : 1
+  const share = rank ? (rank.productionBcm ?? 0) / PERIOD_PRODUCTION_BCM : 1
   const targetBcm = PERIOD_PLAN_BCM * share
   const actualToDateBcm = PERIOD_PRODUCTION_BCM * share
   const gapBcm = targetBcm - actualToDateBcm
@@ -323,8 +323,8 @@ export function buildGapSolver(contractorId?: string | null): GapSolver {
 
 export function buildClaimReport(contractorId: string): ClaimReport {
   const rank = rankFor(contractorId) ?? contractorRanks[0]
-  const baselineFuel = BASELINE_FR_TOTAL * rank.productionBcm
-  const variance = rank.fuelLiters - baselineFuel
+  const baselineFuel = BASELINE_FR_TOTAL * (rank.productionBcm ?? 0)
+  const variance = (rank.fuelLiters ?? 0) - baselineFuel
   const price = contractorId === "ctr-c" ? 12_650 : FUEL_PRICE_IDR_PER_LITER
 
   return {
