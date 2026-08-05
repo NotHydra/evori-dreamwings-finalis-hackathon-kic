@@ -14,9 +14,23 @@ Instructions for AI coding agents and contributors working on the backend. Read 
 
 ## 1. Status
 
-**The server is not scaffolded yet.** This directory currently contains only this file.
+**Phase 0 is scaffolded.** The NestJS application now has its strict TypeScript/npm toolchain, validated environment configuration, global response envelope, request correlation, structured request logging, exception handling, boundary validation, and health endpoints.
 
-That is deliberate, mirroring how `docs/DESIGN_SYSTEM_PROVENANCE.md` was committed before any UI code: the conventions are fixed **before** the first line is written, so whoever scaffolds the application — human or agent — follows them from commit one.
+PostgreSQL connectivity, TypeORM migration bootstrap, `GET /health/ready`, and Docker packaging for Postgres/server/web are implemented. Build the remaining phases on this scaffold.
+
+**Phase 1 is complete:** migrations create all domain tables, the August/September 2026 `hourly_facts` partitions, enums, extensions, constraints, and indexes. Phase 1B adds the TypeORM seed entities, preserves all 524 fuel-reference source entries, creates 47 operational canonical unit types, maps only deterministic references, seeds SPO/targets/settings, and creates the environment-backed Argon2id admin account. Empty-database and second-run fingerprint tests verify that the seed is idempotent.
+
+**Phase 3 is complete:** the canonical unit registry, deterministic normalization, weighted fuzzy matching, configurable thresholds, review queue, merge/create/split/dismiss decisions, profile persistence, replay of quarantined rows, normalized alias conflict protection, and master-data/review API endpoints are implemented.
+
+**Phase 4 is complete:** Excel/CSV, manual, and contractor FMS doors converge on one transactional ingest pipeline. Raw rows, normalized hourly facts, critical quarantine exceptions, warning findings, review links, duplicate/conflict handling, explicit superseding replacements, FMS idempotency keys, and contractor-scoped token RBAC are implemented with PostgreSQL integration coverage.
+
+**Phase 5 is complete:** the calculation engine is the sole numeric origin for shared-denominator actual FR, SPO/plan baselines, cycle-time hauling productivity, roll-ups, coverage/provisional state, deterministic lever attribution, and hash-versioned `fr_results`. The human-authenticated Fuel Ratio, breakdown, and deviation endpoints expose provenance metadata; accepted ingest refreshes roll-ups and recomputes results.
+
+**Phase 6 is complete:** the analytics layer exposes deterministic daily fuel forecasting, effect-dated emission and cost derivation, dashboard summary, stateless baseline simulation, productivity gap-solving, and fuel-claim reporting. Forecast cache invalidation is input-hash based; all analytical responses expose provenance.
+
+**Phase 7 is complete:** deterministic insight flags, bounded payloads, Indonesian fallback narration, optional Claude narration with numeric guardrails, payload-hash caching, on-demand rate limiting, batch-summary degradation, insight provenance metadata, and owner-scoped notifications are implemented.
+
+**Phase 2 is complete:** password/JWT primitives, human session endpoints, capability RBAC, and contractor-scoped API tokens are implemented. Login, atomic refresh rotation, current-device logout, `/auth/me`, database-current role checks, refresh-token hashing, admin-only token management, deny-by-default capability metadata, FMS route boundary enforcement, and authentication/token audit events have integration coverage.
 
 The design is finished and complete. Do not invent architecture; implement what `docs/system-design/` specifies.
 
