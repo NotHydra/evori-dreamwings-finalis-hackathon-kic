@@ -4,7 +4,6 @@ import { MineMetricCard } from "@/components/mine/mine-metric-card"
 import { MineStatusBadge } from "@/components/mine/mine-status-badge"
 import { Section, SubCard } from "../primitives"
 
-/** Metric tiles: the headline numbers a dashboard leads with. */
 export function DomainScoresSection() {
   return (
     <Section

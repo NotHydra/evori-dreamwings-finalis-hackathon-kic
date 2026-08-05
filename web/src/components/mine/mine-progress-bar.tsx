@@ -12,9 +12,7 @@ const FILL_VAR: Record<MineProgressTone, string> = {
   info: "var(--info)",
 }
 
-// Tick geometry, in CSS px. An SVG <pattern> tiles one rounded tick at this
-// fixed pitch from x=0, so every tick lands on integer pixels and renders
-// identically (uniform width, full-radius caps), while still filling any width.
+// Tick geometry, in CSS px
 const BAR = 3
 const STEP = 8 // BAR + 5px gap
 const RADIUS = BAR / 2 // full pill caps

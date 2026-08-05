@@ -2,8 +2,6 @@ import { MineStatusBadge } from "@/components/mine/mine-status-badge"
 import { ConfidenceLabel } from "@/components/mine/confidence-label"
 import { Section, SubCard, Specimen } from "../primitives"
 
-/** Status and confidence labels: the smallest atoms, used across every table,
- *  card, and header. */
 export function DomainStatusSection() {
   return (
     <Section

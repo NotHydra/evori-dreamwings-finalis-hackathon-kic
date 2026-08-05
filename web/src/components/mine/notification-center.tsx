@@ -27,9 +27,6 @@ const TONE: Record<Tone, string> = {
   info: "bg-info-subtle text-info-foreground",
 }
 
-/** Topbar notification center: bell trigger with an unread dot, opening a panel
- *  of recent items. The feed is injected by the caller so this component stays
- *  presentational. It renders an empty state until a real feed is wired up. */
 export function NotificationCenter({ items = [] }: { items?: Notification[] }) {
   const { t } = useI18n()
   const unread = items.filter((n) => n.unread).length

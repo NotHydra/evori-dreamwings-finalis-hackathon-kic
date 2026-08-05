@@ -21,11 +21,6 @@ export interface FilterTab {
   count?: number
 }
 
-/**
- * Shared filter bar for list views: status tabs (with counts), free-text search,
- * an optional date/period select, an optional sort select, and a right slot.
- * Generalises the pattern that previously lived inline in `trucks-view`.
- */
 export function MineFilterBar({
   tabs,
   activeTab,

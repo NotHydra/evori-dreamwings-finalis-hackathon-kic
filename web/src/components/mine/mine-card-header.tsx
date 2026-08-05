@@ -3,12 +3,6 @@ import * as React from "react"
 import { IconTile } from "@/components/mine/icon-tile"
 import { cn } from "@/lib/utils"
 
-/**
- * Unified card section header: title (+ optional count badge), supporting line,
- * optional leading icon chip, and a right-aligned action slot. `border-b` is
- * built in, so it drops straight into a `Card className="p-0"` above content or a
- * table. Replaces the hand-rolled `<div className="border-b p-4">` headers.
- */
 export function MineCardHeader({
   title,
   description,

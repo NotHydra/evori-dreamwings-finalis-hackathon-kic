@@ -1,21 +1,7 @@
 import { cn } from "@/lib/utils"
 
-/**
- * FlowLines: decorative inline SVG of stepped, rounded connector routes, in the
- * spirit of cantor8.io's "flow" graphic. Pure SVG (no image): stroked paths with
- * rounded corners baked into the geometry.
- *
- * Most routes are faint white hairlines (inherit `currentColor`); ONE route +
- * pulse use the Kideco `--signal` red, keeping red a sparing accent. Two pulses
- * travel the routes via the `.flow-pulse` keyframe (index.css).
- *
- * Drop as the first child of a `relative` dark panel; it is `aria-hidden` and
- * `pointer-events-none`, so real content layered above stays interactive.
- */
-
 type Point = readonly [number, number]
 
-/** Build an SVG path `d` from a polyline, rounding each interior corner by `r`. */
 function roundedPath(points: readonly Point[], r: number): string {
   if (points.length < 2) return ""
   const [first] = points
@@ -39,7 +25,6 @@ function roundedPath(points: readonly Point[], r: number): string {
   return d
 }
 
-/** A route + its echo (a parallel copy offset diagonally for the doubled look). */
 const ROUTES: { points: Point[]; accent?: boolean }[] = [
   {
     points: [

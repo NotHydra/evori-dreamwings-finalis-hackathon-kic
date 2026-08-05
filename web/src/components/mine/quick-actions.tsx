@@ -13,12 +13,6 @@ import {
 import { ActionConfirmDialog, type MineAction } from "@/components/mine/action-confirm-dialog"
 import { useI18n } from "@/i18n/i18n"
 
-/**
- * Page-level Quick Actions cluster: a few inline buttons plus an overflow menu.
- * Owns the confirm modal: clicking an action with `confirm !== false` opens
- * `ActionConfirmDialog`; otherwise it runs immediately. Drop it into a page
- * header's right slot.
- */
 export function QuickActions({
   actions,
   maxInline = 1,

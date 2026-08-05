@@ -1,9 +1,3 @@
-/**
- * Thin localStorage wrapper. Every read is defensive: a corrupted or absent
- * entry falls back to the caller's default instead of throwing, so a bad value
- * left over from an older build can never break app start-up.
- */
-
 export const STORAGE_KEYS = {
   session: "kic-fr.session",
   language: "kic-fr.language",

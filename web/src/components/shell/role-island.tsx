@@ -16,19 +16,6 @@ const ROLE_LABEL_KEY = {
   user: "role.user",
 } as const
 
-/**
- * Floating role switcher.
- *
- * Collapsed it is a small pill showing the active role. Click (or focus) and it
- * expands into a segmented control over the two roles, then settles back. The
- * switch is instant and in place: the sidebar re-filters without a reload and
- * without a trip through the sign-in page, which is what makes the difference
- * between roles demonstrable in a couple of seconds.
- *
- * It sits above the content in a fixed layer so it never scrolls away, and it is
- * width-animated rather than mounted/unmounted so the expand reads as one object
- * changing shape instead of two elements swapping.
- */
 export function RoleIsland() {
   const { session, setRole } = useSession()
   const { t } = useI18n()

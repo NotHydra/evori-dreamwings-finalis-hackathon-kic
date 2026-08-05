@@ -1,12 +1,3 @@
-/**
- * Shared navigation model: the single source for the sidebar nav and the
- * command palette. Keeping it here (not inline in app-shell) lets both consume
- * the same item list, labels, and grouping.
- *
- * The item list is provisional. It mirrors the three hackathon targets so the
- * structure is legible before the feature pages exist; renaming an entry only
- * touches this file plus its translation key.
- */
 import {
   Database,
   Fuel,

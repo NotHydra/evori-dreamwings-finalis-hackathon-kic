@@ -7,8 +7,6 @@ export interface BarSegment {
   color: string
 }
 
-/** Compact stacked proportion bar + inline legend (counts). Fills KPI cards that
- *  would otherwise have an empty lower half, while staying informative. */
 export function SegmentBar({ segments, className }: { segments: BarSegment[]; className?: string }) {
   const total = segments.reduce((sum, s) => sum + s.value, 0) || 1
   return (

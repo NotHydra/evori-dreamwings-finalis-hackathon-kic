@@ -10,8 +10,7 @@ export type { TranslationKey }
 
 type Vars = Record<string, string | number>
 
-/** Indonesian is the default: the users and the judges of this system read
- *  Indonesian. English stays available for technical review. */
+/** Indonesian is the default: the users and the judges of this system read Indonesian */
 const DEFAULT_LANGUAGE: Language = "id"
 
 function normalizeLanguage(value: unknown): Language {

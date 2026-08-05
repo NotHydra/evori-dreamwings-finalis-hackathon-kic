@@ -1,18 +1,4 @@
-/**
- * Icon compatibility shim: HugeIcons behind lucide-react's API.
- *
- * The app was built against `lucide-react`, where each icon is a React
- * component (`<Truck className="size-5" />`) and icons are also passed around as
- * component references (`icon: Truck`, `typeof Truck`, `LucideIcon`). HugeIcons'
- * native API is different: icons are *data objects* rendered via a single
- * `<HugeiconsIcon icon={data} />` element. To migrate without rewriting every
- * call site, this module re-exports the icons we use as lucide-shaped
- * components, each bound to a HugeIcons free-set glyph.
- *
- * Add a new icon: import its `*Icon` from `@hugeicons/core-free-icons`, then
- * `export const Name = make(ThatIcon)`. Pick names from the free set, verify
- * the export exists before using it.
- */
+/** Icon compatibility shim: HugeIcons behind lucide-react's API */
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { HugeiconsIconProps } from "@hugeicons/react"
 import {
@@ -98,20 +84,16 @@ import {
   WeightScaleIcon,
 } from "@hugeicons/core-free-icons"
 
-/** Props a lucide-style icon accepts (className, data-*, size, onClick, …). */
 export type IconProps = Omit<HugeiconsIconProps, "icon">
-/** Drop-in for lucide's `LucideIcon` type (an icon component). */
 export type LucideIcon = (props: IconProps) => React.ReactElement
 
-// HugeIcons strokes default to 1.5; lucide used 2. Keep the heavier weight to
-// match the established look, but let any call site override via `strokeWidth`.
+// HugeIcons strokes default to 1.5; lucide used 2
 function make(icon: HugeiconsIconProps["icon"]): LucideIcon {
   return (props: IconProps) => (
     <HugeiconsIcon icon={icon} strokeWidth={2} {...props} />
   )
 }
 
-// Arrows and chevrons (lucide chevrons map to HugeIcons single arrows)
 export const ArrowDown = make(ArrowDown02Icon)
 export const ArrowUp = make(ArrowUp02Icon)
 export const ArrowRight = make(ArrowRight02Icon)
@@ -124,7 +106,6 @@ export const ChevronLeftIcon = make(ArrowLeft01Icon)
 export const ChevronRightIcon = make(ArrowRight01Icon)
 export const ChevronsUpDown = make(UnfoldMoreIcon)
 
-// Status, alerts, feedback
 export const AlertTriangle = make(Alert02Icon)
 export const TriangleAlert = make(Alert02Icon)
 export const CircleAlert = make(AlertCircleIcon)
@@ -143,7 +124,6 @@ export const Minus = make(MinusSignIcon)
 export const Plus = make(PlusSignIcon)
 export const MoreHorizontalIcon = make(MoreHorizontalIconBase)
 
-// Domain and nav
 export const LayoutDashboard = make(DashboardSquare01Icon)
 export const Truck = make(TruckIcon)
 export const Map = make(MapsIcon)
@@ -180,7 +160,6 @@ export const Bell = make(Notification02Icon)
 export const Sparkles = make(SparklesIcon)
 export const Languages = make(TranslateIcon)
 
-// Actions, controls, files
 export const Download = make(Download01Icon)
 export const SlidersHorizontal = make(SlidersHorizontalIcon)
 export const ListFilter = make(FilterHorizontalIcon)
@@ -200,7 +179,6 @@ export const FileJson = make(FileCodeIcon)
 export const Palette = make(PaintBoardIcon)
 export const PanelLeftIcon = make(PanelLeftIconBase)
 
-// Account and theme
 export const User = make(UserIcon)
 export const LogOut = make(Logout01Icon)
 export const LogIn = make(Login01Icon)

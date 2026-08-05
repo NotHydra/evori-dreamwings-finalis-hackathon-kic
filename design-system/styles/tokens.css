@@ -1,22 +1,13 @@
-/* ============================================================
-   Fuel Ratio Monitoring Design System - Tokens
-   Derived from tweakcn theme cmqey7r21000204l709hdgsiy.
-   Keep shadcn variable names intact for future Tailwind/shadcn use.
-   ============================================================ */
-
 :root {
   color-scheme: light;
 
-  /* --- tweakcn / shadcn core: light --- */
   --background: hsl(0, 0%, 100%);
   --foreground: hsl(210, 10%, 15%);
   --card: hsl(0, 0%, 100%);
   --card-foreground: hsl(210, 10%, 15%);
   --popover: hsl(0, 0%, 100%);
   --popover-foreground: hsl(210, 10%, 15%);
-  /* Primary is graphite/coal: neutral by default (matches Kideco's corporate
-     palette). Kideco red lives in --signal, used sparingly; --ring and
-     --destructive keep the red for focus and alerts. */
+  /* Graphite by default; Kideco red lives in --signal, --ring and --destructive. */
   --primary: hsl(210, 10%, 18%);
   --primary-foreground: hsl(0, 0%, 100%);
   --secondary: hsl(210, 10%, 96%);
@@ -48,7 +39,6 @@
   --sidebar-border: hsl(210, 10%, 92%);
   --sidebar-ring: hsl(356, 84%, 48%);
 
-  /* --- primitive ramps: Fuel Ratio Monitoring convention --- */
   --color-red-25: hsl(356, 84%, 98%);
   --color-red-50: hsl(356, 84%, 96%);
   --color-red-100: hsl(356, 84%, 92%);
@@ -75,10 +65,7 @@
   --color-coal-900: hsl(210, 10%, 8%);
   --color-coal-950: hsl(210, 10%, 4%);
 
-  /* Operational state colors: raw tokens. Names match web/src/index.css so the
-     app can @import this file directly (single source of truth). The
-     --color-state-* aliases below are legacy (the standalone CSS that used them
-     was removed); harmless to keep. */
+  /* Names match web/src/index.css so the app can @import this file directly. */
   --success: hsl(142, 70%, 45%);
   --success-subtle: hsl(142, 70%, 95%);
   --success-foreground: hsl(142, 70%, 24%);
@@ -89,7 +76,6 @@
   --info-subtle: hsl(210, 90%, 96%);
   --info-foreground: hsl(210, 85%, 32%);
 
-  /* --- typography --- */
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, sans-serif, system-ui;
   --font-serif: Georgia, serif;
   --font-mono: "Fragment Mono", ui-monospace, monospace;
@@ -113,7 +99,6 @@
   --letter-spacing: -0.0125em;
   --letter-spacing-wide: 0.04em;
 
-  /* --- spacing / radius --- */
   --spacing: 0.28rem;
   --space-1: calc(var(--spacing) * 1);
   --space-2: calc(var(--spacing) * 2);
@@ -125,8 +110,7 @@
   --space-10: calc(var(--spacing) * 10);
   --space-12: calc(var(--spacing) * 12);
   --space-16: calc(var(--spacing) * 16);
-  /* Thin radius: cantor8-like (their UI clusters at 3-4px). Flatter ladder so
-     --radius-sm doesn't collapse to 0 and even -xl stays crisp. */
+  /* Flattened so --radius-sm stays positive and -xl stays crisp. */
   --radius: 0.25rem;
   --radius-sm: calc(var(--radius) - 0.125rem);
   --radius-md: var(--radius);
@@ -137,7 +121,6 @@
   --radius-4xl: calc(var(--radius) + 1rem);
   --radius-full: 9999px;
 
-  /* --- elevation --- */
   --shadow-color: 0 0 0;
   --shadow-opacity: 0.05;
   --shadow-blur: 4px;
@@ -145,8 +128,7 @@
   --shadow-offset-x: 0px;
   --shadow-offset-y: 1px;
   --shadow-xs: 0 1px 2px rgb(var(--shadow-color) / 0.04);
-  /* Three-layer and soft-spread: low per-layer opacity with growing blur so the
-     falloff is diffuse (ambient elevation) rather than a defined edge. */
+  /* Low per-layer opacity with growing blur: diffuse falloff, not a defined edge. */
   --shadow-sm:
     0 1px 2px -1px rgb(var(--shadow-color) / 0.06),
     0 4px 8px -3px rgb(var(--shadow-color) / 0.05),
@@ -155,7 +137,6 @@
   --shadow-lg: 0 16px 36px -16px rgb(var(--shadow-color) / 0.22), 0 6px 14px -8px rgb(var(--shadow-color) / 0.18);
   --ring-focus: 0 0 0 3px color-mix(in srgb, var(--ring) 30%, transparent);
 
-  /* --- semantic aliases --- */
   --color-bg-default: var(--background);
   --color-bg-subtle: var(--muted);
   --color-bg-sidebar: var(--sidebar);
@@ -184,7 +165,6 @@
   --color-state-info-subtle: var(--info-subtle);
   --color-state-info-text: var(--info-foreground);
 
-  /* --- component tokens --- */
   --component-card-bg: var(--card);
   --component-card-text: var(--card-foreground);
   --component-card-border: var(--border);

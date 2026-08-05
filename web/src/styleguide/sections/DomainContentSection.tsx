@@ -13,8 +13,6 @@ import {
 } from "@/components/mine/readable-content"
 import { Section, SubCard } from "../primitives"
 
-/** Headers, readable blocks, and empty states, the layout scaffolding that
- *  gives every feature page its consistent skeleton. */
 export function DomainContentSection() {
   return (
     <Section

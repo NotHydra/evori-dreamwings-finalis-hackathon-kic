@@ -2,9 +2,6 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-/** Standard page header for feature views. The page title already lives in the
- *  topbar, so `title`/`description` are optional, most pages now pass only an
- *  actions slot (right-aligned). Renders nothing when given neither. */
 export function MinePageHeader({
   title,
   description,

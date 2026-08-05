@@ -38,7 +38,6 @@ const columns: MineColumn<UnitRow>[] = [
   },
 ]
 
-/** Data-dense surfaces: the shared table primitive. */
 export function DomainDataSection() {
   return (
     <Section

@@ -21,7 +21,6 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Section, SubCard } from "../primitives"
 
-/** Overlay primitives: Base UI triggers use `render={<Button/>}`, not `asChild`. */
 export function OverlaysSection() {
   return (
     <Section

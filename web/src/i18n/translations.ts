@@ -1,26 +1,13 @@
-/**
- * UI copy for the application shell.
- *
- * `id` is the canonical set: it defines the key shape, and English must match it
- * exactly (TypeScript enforces this below). Only shell-level copy lives here.
- * Feature copy is added alongside each feature as it is built.
- *
- * Placeholders use `{name}` and are filled by `interpolate()` in i18n.tsx.
- */
-
 const id = {
-  // Product identity
   "app.name": "Fuel Ratio Monitoring",
   "app.tagline": "Monitoring Berbasis Aktivitas",
   "app.owner": "Kideco Innovation Challenge 2026",
 
-  // Navigation groups
   "nav.overview": "Ikhtisar",
   "nav.monitoring": "Monitoring",
   "nav.analisis": "Analisis",
   "nav.sistem": "Sistem",
 
-  // Navigation items
   "nav.dashboard": "Dashboard",
   "nav.kontraktor": "Fuel Ratio Kontraktor",
   "nav.aktivitas": "Konsumsi per Aktivitas",
@@ -30,7 +17,6 @@ const id = {
   "nav.styleguide": "Design System",
   "nav.signOut": "Keluar",
 
-  // Account menu
   "account.profile": "Profil",
   "account.help": "Bantuan",
   "account.language": "Bahasa",
@@ -43,14 +29,12 @@ const id = {
   "account.signOutBody": "Sesi akan diakhiri dan Anda kembali ke halaman masuk.",
   "account.cancel": "Batal",
 
-  // Roles
   "role.title": "Peran",
   "role.admin": "Admin",
   "role.user": "User",
   "role.switch": "Ganti peran",
   "role.hint": "Peran menentukan menu dan aksi yang tersedia.",
 
-  // Login
   "login.title": "Masuk",
   "login.subtitle": "Sistem Monitoring Fuel Ratio berbasis aktivitas produksi.",
   "login.email": "Email",
@@ -60,7 +44,6 @@ const id = {
   "login.roleLabel": "Masuk sebagai",
   "login.note": "Halaman ini belum terhubung ke autentikasi. Peran dapat diganti kapan saja dari panel peran di dalam aplikasi.",
 
-  // Command palette
   "cmd.open": "Cari",
   "cmd.placeholder": "Cari halaman atau aksi...",
   "cmd.empty": "Tidak ada hasil.",
@@ -71,13 +54,11 @@ const id = {
   "cmd.switchRole": "Ganti peran ke {role}",
   "cmd.openStyleguide": "Buka Design System",
 
-  // Notifications
   "notif.title": "Notifikasi",
   "notif.new": "{count} baru",
   "notif.viewAll": "Lihat semua",
   "notif.empty": "Belum ada notifikasi.",
 
-  // Quick actions and confirm dialog
   "actions.title": "Aksi",
   "actions.more": "Aksi lainnya",
   "actions.affectedUnits": "Unit terdampak",
@@ -86,7 +67,6 @@ const id = {
   "actions.applyNow": "Terapkan",
   "actions.notNow": "Nanti saja",
 
-  // Filter bar
   "filter.search": "Cari...",
   "filter.period": "Periode",
   "filter.sort": "Urutkan",
@@ -95,12 +75,10 @@ const id = {
   "filter.today": "Hari ini",
   "filter.last7d": "7 hari terakhir",
 
-  // Confidence tiers
   "confidence.high": "Keyakinan tinggi",
   "confidence.medium": "Keyakinan sedang",
   "confidence.low": "Keyakinan rendah",
 
-  // Shared labels
   "common.status": "Status",
   "common.score": "Skor",
   "common.confidence": "Keyakinan",
@@ -108,7 +86,6 @@ const id = {
   "common.language.indonesian": "Bahasa Indonesia",
   "common.language.english": "English",
 
-  // Placeholder pages
   "page.soon.title": "Belum tersedia",
   "page.soon.body": "Halaman ini masih berupa kerangka. Komponennya akan diisi setelah rancangan fitur ditetapkan.",
   "page.dashboard.desc": "Ringkasan Fuel Ratio berbasis aktivitas produksi.",

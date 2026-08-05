@@ -2,7 +2,6 @@ import { MineProgressBar } from "@/components/mine/mine-progress-bar"
 import { SegmentBar } from "@/components/mine/segment-bar"
 import { Section, SubCard, Specimen } from "../primitives"
 
-/** Progress and proportion visuals: token-driven bars and breakdowns. */
 export function DomainProgressSection() {
   return (
     <Section

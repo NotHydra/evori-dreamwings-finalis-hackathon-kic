@@ -1,4 +1,3 @@
-/** Minimal route-transition placeholder shown while a code-split view loads. */
 export function RouteFallback() {
   return (
     <div className="grid h-full min-h-[40vh] w-full place-items-center p-8">

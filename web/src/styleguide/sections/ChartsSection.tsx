@@ -5,8 +5,6 @@ import {
 } from "@/components/mine/charts/production-trend-chart"
 import { Section, SubCard } from "../primitives"
 
-// Small inline specimens. The styleguide demonstrates the chart shells, so the
-// numbers only need to be plausible, not real. Feature pages supply real data.
 const SPARK_A: SparkPoint[] = [62, 64, 61, 66, 70, 68, 72, 75, 74, 78].map((value, i) => ({
   i,
   t: `${8 + i}:00`,
@@ -26,8 +24,6 @@ const TREND: ProductionPoint[] = Array.from({ length: 10 }, (_, i) => ({
   forecast: 1250 * (i + 1),
 }))
 
-/** Charts: Recharts wrapped by the shadcn `ChartContainer` so every chart reads
- *  its colours from the `--chart-*` tokens. */
 export function ChartsSection() {
   return (
     <Section

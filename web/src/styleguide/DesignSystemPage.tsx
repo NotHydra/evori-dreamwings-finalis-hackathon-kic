@@ -70,7 +70,6 @@ const NAV_GROUPS = [
 
 const ALL_IDS = NAV_GROUPS.flatMap((g) => g.links.map((l) => l[0]))
 
-/** Highlights the section currently in view as the user scrolls. */
 function useScrollSpy(ids: readonly string[]) {
   const [active, setActive] = React.useState<string>(ids[0])
   React.useEffect(() => {

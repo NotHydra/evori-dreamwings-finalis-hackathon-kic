@@ -5,15 +5,6 @@ import { cn } from "@/lib/utils"
 export type IconTone = "neutral" | "success" | "warning" | "danger" | "info"
 export type IconTileSize = "xs" | "sm" | "md"
 
-/**
- * Global card icon tile. The shared chrome for every tinted icon chip across the
- * cards: a tone-colored border, a vertical light→dark gradient of the tone shape
- * color, a soft white inner highlight (the "inner shadow" detailing), and a thin
- * state-colored drop shadow. Kept subtle to stay within the industrial / calm
- * surface palette: swap a call site's hand-rolled `<span>` for `<IconTile>`.
- *
- * Tweak the look in one place via the `TONE` / `SIZE` maps below.
- */
 const TONE: Record<IconTone, string> = {
   neutral:
     "border-border bg-linear-to-b from-accent to-accent/40 text-accent-foreground shadow-foreground/10 inset-shadow-white/70 dark:to-accent/70 dark:inset-shadow-white/10",

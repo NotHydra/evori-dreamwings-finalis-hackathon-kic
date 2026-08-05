@@ -8,17 +8,11 @@ export interface MineColumn<T> {
   key: string
   header: React.ReactNode
   align?: "left" | "right"
-  /** Render the cell for a row. */
   cell: (row: T) => React.ReactNode
   headClassName?: string
   cellClassName?: string
 }
 
-/**
- * Shared data table: sticky header, consistent hover/zebra, a built-in scroll
- * container (one unified max-height across the app), and an empty state. Each
- * view supplies a typed `columns` config instead of hand-rolling the markup.
- */
 export function MineTable<T>({
   columns,
   rows,

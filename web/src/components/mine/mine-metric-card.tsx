@@ -21,10 +21,6 @@ const deltaChip: Record<Trend, string> = {
 
 export type { IconTone }
 
-/** KPI card: a domain wrapper over shadcn Card. Uppercase label,
- *  tabular-numeric value, optional trend-colored meta, an optional delta chip
- *  (arrow + value), a small tinted icon chip, and an optional full-width spark /
- *  visual slot below. */
 export function MineMetricCard({
   label,
   value,

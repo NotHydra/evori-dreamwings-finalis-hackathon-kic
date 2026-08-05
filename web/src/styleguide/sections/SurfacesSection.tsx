@@ -11,8 +11,6 @@ import { Separator } from "@/components/ui/separator"
 import { Button } from "@/components/ui/button"
 import { Section, SubCard } from "../primitives"
 
-/** The base surface primitives: Card (the container most domain wrappers build
- *  on) and Separator. */
 export function SurfacesSection() {
   return (
     <Section

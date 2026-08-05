@@ -7,8 +7,7 @@ import { AppShell } from "@/layout/app-shell"
 import { RouteFallback } from "@/components/mine/route-fallback"
 import { LanguageProvider } from "@/i18n/i18n"
 
-// Pages are code-split per route so the sign-in screen and the initial bundle
-// stay small. Named exports are mapped to a default for React.lazy.
+// Pages are code-split per route so the sign-in screen and the initial bundle stay small
 const DashboardPage = lazy(() => import("@/pages/dashboard-page").then((m) => ({ default: m.DashboardPage })))
 const KontraktorPage = lazy(() => import("@/pages/kontraktor-page").then((m) => ({ default: m.KontraktorPage })))
 const AktivitasPage = lazy(() => import("@/pages/aktivitas-page").then((m) => ({ default: m.AktivitasPage })))
@@ -19,24 +18,11 @@ const DesignSystemPage = lazy(() =>
   import("@/styleguide/DesignSystemPage").then((m) => ({ default: m.DesignSystemPage }))
 )
 
-/**
- * Direct, sign-in-free route to the Design System library. Open
- * `http://localhost:5173/?ds` while iterating on tokens and components. A query
- * param (not a router path) is used so it stays reachable on any URL and keeps
- * the page's in-page anchor nav (#colors, #type, ...) working. It is also
- * reachable the normal way: sign in as admin, then System, Design System.
- */
 function isDesignSystemRoute(): boolean {
   if (typeof window === "undefined") return false
   return new URLSearchParams(window.location.search).has("ds")
 }
 
-/**
- * Authenticated app. The shell is the layout route and each page is a child
- * route, so the URL is the single source of truth for navigation (deep links,
- * back/forward, and refresh all work). Signed-out users always see the sign-in
- * screen.
- */
 function Gate() {
   const { session } = useSession()
   if (!session) return <LoginPage />

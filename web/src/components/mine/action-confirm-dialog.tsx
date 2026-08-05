@@ -14,10 +14,6 @@ import {
 import { EntityChips } from "@/components/mine/readable-content"
 import { useI18n } from "@/i18n/i18n"
 
-/**
- * A demo action surfaced by Quick Actions or the AI Insight card. Read-only by
- * design: `run()` only mutates in-memory review state (no backend dispatch).
- */
 export interface MineAction {
   id: string
   label: string
@@ -25,18 +21,11 @@ export interface MineAction {
   icon?: React.ReactNode
   affectedCodes?: string[]
   variant?: "default" | "destructive"
-  /** Invoked on confirm (or immediately when `confirm` is false). */
   run: () => void
   /** Show the confirm modal first. Defaults to true. */
   confirm?: boolean
 }
 
-/**
- * Shared confirm modal for an action. Controlled: the parent owns `action`
- * (set it to open, clear it to close). On confirm it runs the action, shows a
- * brief "logged" state, then closes, the only feedback channel since the app
- * has no toaster.
- */
 export function ActionConfirmDialog({
   action,
   onClose,
@@ -45,8 +34,7 @@ export function ActionConfirmDialog({
   onClose: () => void
 }) {
   const { t } = useI18n()
-  // The transient "applied" state is keyed to the action it belongs to, so a
-  // newly opened action starts un-applied without needing an effect to reset it.
+  // Keyed to its action so a newly opened one starts un-applied without an effect.
   const [appliedFor, setAppliedFor] = React.useState<MineAction | null>(null)
   const applied = action != null && appliedFor === action
 

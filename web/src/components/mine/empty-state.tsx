@@ -2,7 +2,6 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-/** Shared empty / no-results state: muted icon, title, optional hint. */
 export function EmptyState({
   icon,
   title,

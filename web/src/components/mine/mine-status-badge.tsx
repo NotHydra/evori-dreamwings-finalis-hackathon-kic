@@ -13,8 +13,6 @@ const statusStyles: Record<MineStatus, string> = {
   draft: "border-border bg-muted text-muted-foreground",
 }
 
-/** Operational status badge: a thin domain wrapper over shadcn Badge.
- *  Maps a semantic status to token-driven colors, with an optional status dot. */
 export function MineStatusBadge({
   status,
   dot = true,

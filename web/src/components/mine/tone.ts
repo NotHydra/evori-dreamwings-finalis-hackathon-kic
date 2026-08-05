@@ -1,9 +1,3 @@
-/**
- * Value → IconTone threshold helpers. Single source of truth for the
- * "what number is danger/warning/healthy" decisions that views render, so the
- * thresholds live in one place instead of being re-inlined per feature view.
- * Mirrors the pattern of confidenceTier() in ./score-status.ts.
- */
 import type { IconTone } from "@/components/mine/mine-metric-card"
 
 export type { IconTone }

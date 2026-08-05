@@ -60,9 +60,7 @@ import { pathToView, viewToPath, type ViewKey } from "@/state/views"
 import { useI18n, type Language } from "@/i18n/i18n"
 import { useTheme, type ThemePref } from "@/lib/use-theme"
 
-// Per-view layout for the <main> content area. `wide` = roomy command-center
-// width (dashboards), `full` = edge-to-edge and viewport-tall for views that own
-// their own scrolling, `default` = comfortable reading width for text and tables.
+// Per-view layout for the <main> content area
 type MainLayout = "default" | "wide" | "full"
 const VIEW_LAYOUT: Partial<Record<ViewKey, MainLayout>> = {
   dashboard: "wide",
@@ -273,9 +271,7 @@ function AppSidebar({
               <DropdownMenuGroup>
                 <DropdownMenuItem
                   onClick={() => {
-                    // Defer past this click so the closing menu's focus-return
-                    // is not caught as an outside-press that instantly dismisses
-                    // the dialog (Base UI menu to dialog handoff).
+                    // Defer so the menu's focus-return is not read as an outside-press.
                     setTimeout(() => setProfileOpen(true), 0)
                   }}
                 >

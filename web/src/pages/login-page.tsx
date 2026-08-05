@@ -16,14 +16,6 @@ const ROLE_ICON: Record<Role, typeof User> = {
   user: User,
 }
 
-/**
- * Sign-in page.
- *
- * A formality: there is no authentication behind it yet. It exists so the app
- * has a proper entry point and so the chosen role is explicit at the start of a
- * session. Day to day the role is switched from the floating role island inside
- * the app, not from here.
- */
 export function LoginPage() {
   const { signIn } = useSession()
   const { t, language, setLanguage } = useI18n()

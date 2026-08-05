@@ -8,9 +8,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Polished fills: inner top highlight + state-tinted drop shadow + a
-        // border one shade darker than the fill. `--btn-sh` swaps to an inset on
-        // press for a pushed-in feel (pairs with the base `active:translate-y-px`).
+        // Polished fills: inner top highlight + state-tinted drop shadow + a border one shade darker than
         default:
           "bg-signal text-signal-foreground hover:bg-signal/90 [--btn-bd:color-mix(in_oklch,var(--signal),black_18%)] [--btn-sh:inset_0_1px_0_0_color-mix(in_oklch,white,transparent_65%),0_1px_2px_0_color-mix(in_oklch,var(--signal),transparent_60%),0_2px_5px_-2px_color-mix(in_oklch,var(--signal),transparent_55%)] active:[--btn-sh:inset_0_1px_2px_0_color-mix(in_oklch,black,transparent_72%)] dark:[--btn-sh:inset_0_1px_0_0_color-mix(in_oklch,white,transparent_80%),0_1px_2px_0_color-mix(in_oklch,var(--signal),transparent_55%),0_2px_5px_-2px_color-mix(in_oklch,var(--signal),transparent_50%)]",
         outline:

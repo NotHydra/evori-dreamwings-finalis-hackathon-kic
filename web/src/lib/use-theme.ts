@@ -31,17 +31,12 @@ function resolve(pref: ThemePref): ResolvedTheme {
   return pref === "system" ? systemTheme() : pref
 }
 
-/** Toggles the `dark` class on <html> and persists the choice. Supports a
- *  `system` preference that follows the OS and live-updates with it. Matches the
- *  `@custom-variant dark` + `.dark {...}` token block in index.css. */
 export function useTheme() {
   const [theme, setThemeState] = useState<ThemePref>(getInitialPref)
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
     resolve(getInitialPref())
   )
 
-  // Apply and persist whenever the preference changes. When on `system`, also
-  // re-apply when the OS theme flips.
   useEffect(() => {
     const apply = () => {
       const next = resolve(theme)
@@ -64,8 +59,6 @@ export function useTheme() {
 
   const setTheme = useCallback((next: ThemePref) => setThemeState(next), [])
 
-  // Flip between light and dark based on what is currently showing. This leaves
-  // `system` behind on purpose, because it is an explicit pick.
   const toggle = useCallback(() => {
     setThemeState(resolve(theme) === "dark" ? "light" : "dark")
   }, [theme])

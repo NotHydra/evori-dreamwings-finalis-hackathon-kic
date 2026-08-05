@@ -1,12 +1,3 @@
-/**
- * Role model.
- *
- * Two roles only, matching how the system is actually operated: `admin` sets up
- * reference data and system configuration, `user` reads and analyses. Frontend
- * enforcement only; nothing here is a security boundary. It demonstrates the
- * permission model a real deployment would back with the server.
- */
-
 export const ROLES = ["admin", "user"] as const
 
 export type Role = (typeof ROLES)[number]

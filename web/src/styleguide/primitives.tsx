@@ -2,7 +2,6 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-/** A top-level styleguide section with a numbered kicker, title, and lead. */
 export function Section({
   id,
   kicker,
@@ -38,7 +37,6 @@ export function Section({
   )
 }
 
-/** A labeled sub-group inside a section. */
 export function Block({
   title,
   children,
@@ -56,7 +54,6 @@ export function Block({
   )
 }
 
-/** A bordered card used to frame component examples. */
 export function SubCard({
   title,
   description,
@@ -86,7 +83,6 @@ export function SubCard({
   )
 }
 
-/** A labeled row of example instances. */
 export function Specimen({
   label,
   children,
@@ -108,7 +104,6 @@ export function Specimen({
   )
 }
 
-/** A single color swatch with name + value. */
 export function Swatch({
   name,
   value,
@@ -129,7 +124,6 @@ export function Swatch({
   )
 }
 
-/** A responsive grid of swatches from [name, value] pairs. */
 export function SwatchGrid({
   items,
 }: {

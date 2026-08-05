@@ -4,17 +4,12 @@ import { Area, AreaChart, XAxis } from "recharts"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { cn } from "@/lib/utils"
 
-/** One point on a sparkline. Declared here so the chart stays a pure
- *  presentational component with no dependency on any data module. */
 export interface SparkPoint {
   i: number
-  /** Short label for the tooltip (a clock time, a date, a period). */
   t: string
   value: number
 }
 
-/** Tiny filled trend line for KPI cards and compact panels: token-driven, no
- *  axes. Hovering reveals a tooltip with the point label and value. */
 export function MiniSparkline({
   data,
   color = "var(--chart-2)",

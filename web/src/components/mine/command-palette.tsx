@@ -29,15 +29,6 @@ type Command = {
   run: () => void
 }
 
-/**
- * Command palette. Renders the center topbar trigger AND the dialog, owns its
- * open state, and installs the global meta/ctrl+K shortcut (mirroring the
- * sidebar's meta/ctrl+B).
- *
- * Sources are deliberately shallow for now: the pages the current role can
- * reach, plus a handful of shell-level actions. Feature-specific sources
- * (records, alerts, saved views) get added as those features land.
- */
 export function CommandPalette() {
   const { t, language, setLanguage } = useI18n()
   const { session, setRole } = useSession()
@@ -106,9 +97,7 @@ export function CommandPalette() {
       .map((a) => ({ ...a, group: "actions" as const }))
 
     return [...pages, ...actions]
-    // navigate, toggleTheme, setLanguage and setRole are stable handlers, and
-    // `matches` derives from `q` (already a dep), so they are intentionally
-    // omitted to avoid rebuilding the command list on every render.
+    // Handlers are stable and `matches` derives from `q`, already a dep.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, role, language, t])
 

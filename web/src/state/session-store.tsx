@@ -1,12 +1,3 @@
-/**
- * Session store.
- *
- * Deliberately small: who is signed in and with which role, nothing else.
- * Domain state belongs to the features that own it, not here. The session is
- * persisted so a page refresh does not drop the user back to the sign-in page
- * mid-demo.
- */
-
 import * as React from "react"
 
 import { isRole, type Role } from "@/lib/roles"
@@ -35,7 +26,6 @@ function isSession(value: unknown): value is Session {
   return typeof s.name === "string" && typeof s.email === "string" && isRole(s.role)
 }
 
-/** Derive a display name from an email local part: `budi.santoso` to `Budi Santoso`. */
 function nameFromEmail(email: string): string {
   const local = email.split("@")[0] ?? "Pengguna"
   return (

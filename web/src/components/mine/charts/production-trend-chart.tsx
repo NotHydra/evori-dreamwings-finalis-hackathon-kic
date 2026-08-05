@@ -11,8 +11,6 @@ import {
 } from "@/components/ui/chart"
 import { cn } from "@/lib/utils"
 
-/** One point on the trend chart. Declared here so the chart stays a pure
- *  presentational component with no dependency on any data module. */
 export interface ProductionPoint {
   t: string
   actual: number
@@ -26,8 +24,6 @@ const config = {
   target: { label: "Target", color: "var(--muted-foreground)" },
 } satisfies ChartConfig
 
-/** Cumulative shift production: Actual (graphite, filled) vs Target (dashed
- *  plan) vs Forecast (red accent, dashed). Tons formatted as k. */
 export function ProductionTrendChart({ data, className }: { data: ProductionPoint[]; className?: string }) {
   const fillId = React.useId()
 
