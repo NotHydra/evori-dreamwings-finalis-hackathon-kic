@@ -5,6 +5,7 @@ import { AuthModule } from "@/auth/auth.module"
 import { validateEnvironment } from "@/config/environment"
 import { DatabaseModule } from "@/database/database.module"
 import { HealthModule } from "@/health/health.module"
+import { MasterDataModule } from "@/master-data/master-data.module"
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { HealthModule } from "@/health/health.module"
     AuthModule,
     DatabaseModule,
     HealthModule,
+    MasterDataModule,
   ],
 })
 export class AppModule {}

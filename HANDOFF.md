@@ -6,7 +6,7 @@
 
 ## 1. Start here
 
-You are picking up a project where **all planning is finished and implementation of the backend has not started**. Your job is to build it, not to redesign it.
+You are picking up a project where **all planning is finished and the backend implementation is underway**. Continue the specified phases; do not redesign the architecture.
 
 Read in this order — about 15 minutes total:
 
@@ -17,7 +17,7 @@ Read in this order — about 15 minutes total:
 | 3 | [`server/AGENTS.md`](server/AGENTS.md) | The backend contract |
 | 4 | [`docs/system-design/00-README.md`](docs/system-design/00-README.md) | Index of the 14 specs, with a reading order per task |
 
-Then start at [§6 Your next task](#6-your-next-task-build-server).
+Then start at [§6 Your next task](#6-your-next-task-build-server); the current next phase is Phase 4.
 
 > **Do not read all 14 design documents up front.** They total ~5,400 lines. Document `00-README.md §4` tells you exactly which two or three to read for the task in front of you.
 
@@ -72,7 +72,7 @@ Two roles, **both internal Kideco staff**:
 | `design-system/` | ✅ Complete | `design-system/styles/tokens.css` is the single source of truth for every style value |
 | `AGENTS.md`, `server/AGENTS.md` | ✅ Complete | Conventions and the backend contract |
 | `web/` | 🟡 Shell only | App shell, 20 reusable domain components, routing, i18n, theming all work. **Every feature page is an empty stub rendering `PlaceholderPage`** |
-| **`server/`** | 🔴 **Not started** | Contains only `AGENTS.md`. **This is your work** |
+| **`server/`** | 🟢 **Phases 0–3 complete** | Scaffold, schema/seeds, auth/RBAC/API tokens, canonical unit registry, alias resolution, review queue, and replay boundary are implemented. Phase 4 is next. |
 
 ### Deliberately not built
 
@@ -124,9 +124,9 @@ The things that took a conversation to learn. Getting any of these wrong produce
 
 ---
 
-## 6. Your next task: build `server/`
+## 6. Your next task: continue `server/` (Phase 4)
 
-`server/` contains only `AGENTS.md`. Everything below is fully specified — implement, do not invent.
+`server/` has completed Phases 0–3. Everything below is fully specified — implement the next phase, do not invent.
 
 > **Before writing code:** read [`server/AGENTS.md`](server/AGENTS.md) in full. It carries the module layout, the no-import-cycle rule, and the hard rules.
 >

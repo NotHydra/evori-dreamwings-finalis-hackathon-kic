@@ -9,3 +9,9 @@ export enum UserRole {
   Admin = "admin",
   Operator = "operator",
 }
+
+export enum ReviewStatus {
+  Pending = "pending",
+  Resolved = "resolved",
+  Dismissed = "dismissed",
+}

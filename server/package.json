@@ -19,6 +19,7 @@
     "test:cov": "jest --coverage",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:auth": "jest --config ./test/jest-auth.json --runInBand",
+    "test:master-data": "jest --config ./test/jest-master-data.json --runInBand",
     "test:migration": "jest --config ./test/jest-migration.json --runInBand",
     "test:seed": "jest --config ./test/jest-seed.json --runInBand",
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
