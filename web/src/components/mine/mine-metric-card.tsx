@@ -9,7 +9,7 @@ type Trend = "up" | "down" | "flat"
 
 const trendColor: Record<Trend, string> = {
   up: "text-success-foreground",
-  down: "text-destructive",
+  down: "text-destructive-text",
   flat: "text-muted-foreground",
 }
 
@@ -46,44 +46,44 @@ export function MineMetricCard({
   children?: React.ReactNode
 }) {
   return (
-    <Card className={cn("gap-0 py-3.5", className)}>
-      <div className="flex items-start justify-between gap-2 px-4">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-2xs font-bold tracking-wide text-muted-foreground uppercase">
-            {label}
-          </span>
-          <span className="font-mono text-[1.75rem] leading-none font-bold text-foreground tabular-nums">
-            {value}
-          </span>
-          {meta || delta ? (
-            <div className="flex items-center gap-1.5">
-              {delta ? (
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-0.5 rounded px-1 py-px text-2xs font-semibold tabular-nums",
-                    deltaChip[delta.direction]
-                  )}
-                >
-                  {delta.direction === "up" ? (
-                    <ArrowUp className="size-3" aria-hidden />
-                  ) : delta.direction === "down" ? (
-                    <ArrowDown className="size-3" aria-hidden />
-                  ) : null}
-                  {delta.value}
-                </span>
-              ) : null}
-              {meta ? <span className={cn("text-xs", trendColor[trend])}>{meta}</span> : null}
-            </div>
-          ) : null}
-        </div>
+    <Card className={cn("gap-0", className)}>
+      <div className="flex items-center justify-between gap-3 px-4 pt-3.5">
+        <span className="text-2xs font-bold tracking-wide text-muted-foreground uppercase">
+          {label}
+        </span>
         {icon ? (
           <IconTile tone={iconTone} size="sm">
             {icon}
           </IconTile>
         ) : null}
       </div>
+      <div className="flex min-w-0 flex-col gap-1.5 px-4 pt-1.5">
+        <span className="block min-w-0 font-mono text-xl leading-tight font-bold whitespace-nowrap text-foreground tabular-nums sm:text-2xl">
+          {value}
+        </span>
+        {meta || delta ? (
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            {delta ? (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-0.5 rounded px-1 py-px text-2xs font-semibold tabular-nums",
+                  deltaChip[delta.direction]
+                )}
+              >
+                {delta.direction === "up" ? (
+                  <ArrowUp className="size-3" aria-hidden />
+                ) : delta.direction === "down" ? (
+                  <ArrowDown className="size-3" aria-hidden />
+                ) : null}
+                {delta.value}
+              </span>
+            ) : null}
+            {meta ? <span className={cn("text-xs", trendColor[trend])}>{meta}</span> : null}
+          </div>
+        ) : null}
+      </div>
       {spark ? <div className="mt-2.5 px-2">{spark}</div> : null}
-      {children ? <div className="flex flex-wrap gap-1.5 px-4 pt-2">{children}</div> : null}
+      {children ? <div className="flex flex-wrap gap-1.5 px-4 pt-2 pb-3.5">{children}</div> : null}
     </Card>
   )
 }

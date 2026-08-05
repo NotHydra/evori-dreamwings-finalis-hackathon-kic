@@ -28,15 +28,19 @@ export const BRAND_TOKENS = [
 export const STATE_TOKENS = [
   "--success",
   "--success-subtle",
+  "--success-border",
   "--success-foreground",
   "--warning",
   "--warning-subtle",
+  "--warning-border",
   "--warning-foreground",
   "--info",
   "--info-subtle",
+  "--info-border",
   "--info-foreground",
   "--destructive",
   "--destructive-subtle",
+  "--destructive-border",
   "--destructive-text",
 ] as const
 
@@ -91,15 +95,19 @@ export const SEMANTIC_BRAND_TOKENS = [
 export const SEMANTIC_STATE_TOKENS = [
   "--color-state-danger",
   "--color-state-danger-subtle",
+  "--color-state-danger-border",
   "--color-state-danger-text",
   "--color-state-success",
   "--color-state-success-subtle",
+  "--color-state-success-border",
   "--color-state-success-text",
   "--color-state-warning",
   "--color-state-warning-subtle",
+  "--color-state-warning-border",
   "--color-state-warning-text",
   "--color-state-info",
   "--color-state-info-subtle",
+  "--color-state-info-border",
   "--color-state-info-text",
 ] as const
 

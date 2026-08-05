@@ -71,7 +71,7 @@ export function AktivitasPage() {
         <PeriodFilter value={period} onChange={setPeriod} />
       </MinePageHeader>
 
-      <Tabs value={activity} onValueChange={(v) => setActivity(v as ActivityFilter)}>
+      <Tabs value={activity} onValueChange={(value) => setActivity(value as ActivityFilter)}>
         <TabsList variant="line">
           <TabsTrigger value="all">{t("filter.allActivities")}</TabsTrigger>
           {ACTIVITIES.map((key) => (

@@ -39,29 +39,23 @@ export function LiveClock() {
 export function Flag({ lang }: { lang: Language }) {
   if (lang === "id") {
     return (
-      <span className="block h-3 w-4 overflow-hidden rounded-[2px] ring-1 ring-border">
+      <span
+        aria-hidden="true"
+        className="block h-3 w-4 overflow-hidden rounded-[2px] ring-1 ring-border"
+      >
         <span className="block h-1.5 bg-signal" />
-        <span className="block h-1.5 bg-white" />
+        <span className="block h-1.5 bg-flag-light" />
       </span>
     )
   }
 
   return (
-    <span className="block h-3 w-4 overflow-hidden rounded-[2px] ring-1 ring-border">
-      <svg viewBox="0 0 60 36" role="img" aria-label="English" className="h-full w-full">
-        <defs>
-          <clipPath id="uk-flag-clip">
-            <path d="M0 0h60v36H0z" />
-          </clipPath>
-        </defs>
-        <g clipPath="url(#uk-flag-clip)">
-          <path fill="#012169" d="M0 0h60v36H0z" />
-          <path stroke="#fff" strokeWidth="7.2" d="m0 0 60 36m0-36L0 36" />
-          <path stroke="#c8102e" strokeWidth="4.4" d="m0 0 60 36m0-36L0 36" />
-          <path stroke="#fff" strokeWidth="12" d="M30 0v36M0 18h60" />
-          <path stroke="#c8102e" strokeWidth="7.2" d="M30 0v36M0 18h60" />
-        </g>
-      </svg>
+    <span
+      aria-hidden="true"
+      className="relative block h-3 w-4 overflow-hidden rounded-[2px] bg-flag-light ring-1 ring-border"
+    >
+      <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-flag-en-accent" />
+      <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-flag-en-accent" />
     </span>
   )
 }

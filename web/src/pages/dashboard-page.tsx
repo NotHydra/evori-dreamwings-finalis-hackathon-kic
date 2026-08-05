@@ -19,11 +19,12 @@ import { useI18n } from "@/i18n/i18n"
 import { type ContractorRank, useDashboardSummary } from "@/lib/api"
 import { frDeviationBadge } from "@/lib/domain-status"
 import {
-  formatBcm,
-  formatCo2e,
   formatCompact,
+  formatCompactBcm,
+  formatCompactCo2e,
+  formatCompactIdr,
+  formatCompactLiters,
   formatFr,
-  formatIdr,
   formatLiters,
   formatPct,
 } from "@/lib/format"
@@ -108,7 +109,7 @@ export function DashboardPage() {
 
               <MineMetricCard
                 label={t("fr.production")}
-                value={<Figure value={summary.total.productionBcm} format={formatBcm} />}
+                value={<Figure value={summary.total.productionBcm} format={formatCompactBcm} />}
                 meta={`${t("fr.productionSource")}: ${summary.total.productionSource}`}
                 icon={<Mountain />}
                 iconTone="neutral"
@@ -118,8 +119,16 @@ export function DashboardPage() {
 
               <MineMetricCard
                 label={t("fr.emission")}
-                value={<Figure value={summary.emissionKgCo2e} format={formatCo2e} />}
-                meta={t("fr.fuelConsumed") + " " + formatLiters(summary.total.fuelLiters, locale)}
+                value={
+                  <Figure
+                    value={summary.emissionKgCo2e}
+                    format={formatCompactCo2e}
+                    className="text-lg sm:text-xl"
+                  />
+                }
+                meta={
+                  t("fr.fuelConsumed") + " " + formatCompactLiters(summary.total.fuelLiters, locale)
+                }
                 icon={<Droplets />}
                 iconTone="neutral"
               >
@@ -129,7 +138,11 @@ export function DashboardPage() {
               <MineMetricCard
                 label={t("fr.cost")}
                 value={
-                  <Figure value={summary.costIdr} format={formatIdr} reason={t("fr.noPrice")} />
+                  <Figure
+                    value={summary.costIdr}
+                    format={formatCompactIdr}
+                    reason={t("fr.noPrice")}
+                  />
                 }
                 meta={`${t("fr.openExceptions")}: ${String(summary.openExceptions)}`}
                 icon={<TriangleAlert />}

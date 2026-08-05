@@ -11,6 +11,7 @@ import { MinePageHeader } from "@/components/mine/mine-page-header"
 import { MineStatusBadge } from "@/components/mine/mine-status-badge"
 import { CardSkeleton, QueryState } from "@/components/mine/query-state"
 import { InfoBlock } from "@/components/mine/readable-content"
+import { MineSegmentedControl } from "@/components/mine/segmented-control"
 import { useToast } from "@/components/mine/toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -39,7 +40,7 @@ export function ReviewPage() {
     <div className="flex flex-col gap-5">
       <MinePageHeader title={t("nav.review")} description={t("page.review.desc")} />
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
+      <Tabs value={tab} onValueChange={(value) => setTab(value as typeof tab)}>
         <TabsList variant="line">
           <TabsTrigger value="aliases">{t("review.queue")}</TabsTrigger>
           <TabsTrigger value="exceptions">{t("exception.centre")}</TabsTrigger>
@@ -115,13 +116,16 @@ function AliasQueue() {
           count={query.data?.data.length}
         />
         <div className="flex flex-col gap-3 p-4">
-          <Tabs value={status} onValueChange={setStatus}>
-            <TabsList variant="line">
-              <TabsTrigger value="pending">{t("review.pending")}</TabsTrigger>
-              <TabsTrigger value="resolved">{t("review.resolved")}</TabsTrigger>
-              <TabsTrigger value="dismissed">{t("review.dismissed")}</TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <MineSegmentedControl
+            value={status}
+            onValueChange={setStatus}
+            ariaLabel={t("filter.allStatuses")}
+            options={[
+              { value: "pending", label: t("review.pending") },
+              { value: "resolved", label: t("review.resolved") },
+              { value: "dismissed", label: t("review.dismissed") },
+            ]}
+          />
 
           <QueryState
             isPending={query.isPending}
@@ -330,14 +334,17 @@ function ExceptionCentre() {
         count={query.data?.data.length}
       />
       <div className="flex flex-col gap-3 p-4">
-        <Tabs value={severity} onValueChange={setSeverity}>
-          <TabsList variant="line">
-            <TabsTrigger value="all">{t("filter.allSeverities")}</TabsTrigger>
-            <TabsTrigger value="critical">{t("severity.critical")}</TabsTrigger>
-            <TabsTrigger value="warning">{t("severity.warning")}</TabsTrigger>
-            <TabsTrigger value="info">{t("severity.info")}</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <MineSegmentedControl
+          value={severity}
+          onValueChange={setSeverity}
+          ariaLabel={t("filter.allSeverities")}
+          options={[
+            { value: "all", label: t("filter.allSeverities") },
+            { value: "critical", label: t("severity.critical") },
+            { value: "warning", label: t("severity.warning") },
+            { value: "info", label: t("severity.info") },
+          ]}
+        />
 
         <QueryState
           isPending={query.isPending}

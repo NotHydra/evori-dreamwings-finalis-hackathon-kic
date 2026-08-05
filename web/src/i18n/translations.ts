@@ -13,7 +13,7 @@ const id = {
   "nav.aktivitas": "Konsumsi per Aktivitas",
   "nav.spo": "Penyelarasan SPO",
   "nav.referensi": "Data Referensi",
-  "nav.pengaturan": "Pengaturan",
+  "nav.pengaturan": "Pengaturan Sistem",
   "nav.styleguide": "Design System",
   "nav.signOut": "Keluar",
 
@@ -504,7 +504,7 @@ const en: Record<TranslationKey, string> = {
   "nav.aktivitas": "Consumption by Activity",
   "nav.spo": "SPO Alignment",
   "nav.referensi": "Reference Data",
-  "nav.pengaturan": "Settings",
+  "nav.pengaturan": "System Settings",
   "nav.styleguide": "Design System",
   "nav.signOut": "Sign out",
 

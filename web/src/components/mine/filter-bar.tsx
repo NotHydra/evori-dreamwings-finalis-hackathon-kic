@@ -1,6 +1,7 @@
 import * as React from "react"
 
-import { Input } from "@/components/ui/input"
+import { MineSegmentedControl } from "@/components/mine/segmented-control"
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import {
   Select,
   SelectContent,
@@ -9,7 +10,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useI18n } from "@/i18n/i18n"
 import { Search } from "@/lib/icons"
 import type { Period } from "@/lib/period"
@@ -65,36 +65,24 @@ export function MineFilterBar({
   return (
     <div className={cn("flex flex-col gap-3", className)}>
       {tabs && tabs.length > 0 ? (
-        <Tabs value={activeTab} onValueChange={(v) => onTabChange?.(v as string)}>
-          <TabsList variant="line">
-            {tabs.map((tab) => (
-              <TabsTrigger
-                key={tab.key}
-                value={tab.key}
-                className="after:bg-signal after:shadow-[0_0_7px_color-mix(in_oklch,var(--signal),transparent_25%)] data-active:text-signal"
-              >
-                {tab.label}
-                {tab.count != null ? (
-                  <span className="ml-1.5 rounded bg-muted px-1.5 font-mono text-2xs font-semibold text-muted-foreground tabular-nums">
-                    {tab.count}
-                  </span>
-                ) : null}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <MineSegmentedControl
+          value={activeTab ?? tabs[0].key}
+          onValueChange={(value) => onTabChange?.(value)}
+          options={tabs.map((tab) => ({ value: tab.key, label: tab.label, count: tab.count }))}
+        />
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-0 flex-1 sm:max-w-xs">
-          <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
+        <InputGroup className="min-w-0 flex-1 sm:max-w-xs">
+          <InputGroupAddon>
+            <Search className="size-4" />
+          </InputGroupAddon>
+          <InputGroupInput
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
             placeholder={searchPlaceholder ?? t("filter.search")}
-            className="pl-8"
           />
-        </div>
+        </InputGroup>
 
         {onPeriodChange ? (
           <Select

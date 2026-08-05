@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/card"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useI18n } from "@/i18n/i18n"
 import { useApiTokens, useSettings, useUsers } from "@/lib/api"
-import { Lock, ShieldCheck } from "@/lib/icons"
+import { CircleCheck, Lock, ShieldCheck, User } from "@/lib/icons"
 
 type Section = "settings" | "users" | "tokens"
 
@@ -32,7 +32,7 @@ export function PengaturanPage() {
     <div className="flex flex-col gap-5">
       <MinePageHeader title={t("nav.pengaturan")} description={t("page.pengaturan.desc")} />
 
-      <Tabs value={section} onValueChange={(v) => setSection(v as Section)}>
+      <Tabs value={section} onValueChange={(value) => setSection(value as Section)}>
         <TabsList variant="line">
           <TabsTrigger value="settings">{t("settings.parameters")}</TabsTrigger>
           <TabsTrigger value="users">{t("settings.users")}</TabsTrigger>
@@ -177,7 +177,12 @@ function Users() {
                 header: t("role.title"),
                 sortValue: (row) => row.role,
                 cell: (row) => (
-                  <MineStatusBadge status={row.role === "admin" ? "active" : "draft"} dot={false}>
+                  <MineStatusBadge
+                    status="draft"
+                    dot={false}
+                    icon={<User aria-hidden />}
+                    className="h-8 px-3 text-sm"
+                  >
                     {row.role === "admin" ? t("role.admin") : t("settings.operator")}
                   </MineStatusBadge>
                 ),
@@ -187,7 +192,11 @@ function Users() {
                 header: t("common.status"),
                 sortValue: (row) => (row.isActive ? 1 : 0),
                 cell: (row) => (
-                  <MineStatusBadge status={row.isActive ? "normal" : "draft"}>
+                  <MineStatusBadge
+                    status={row.isActive ? "normal" : "draft"}
+                    icon={row.isActive ? <CircleCheck aria-hidden /> : undefined}
+                    className="h-8 px-3 text-sm"
+                  >
                     {row.isActive ? t("settings.active") : t("settings.inactive")}
                   </MineStatusBadge>
                 ),

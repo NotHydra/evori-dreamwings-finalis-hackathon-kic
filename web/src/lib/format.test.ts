@@ -5,6 +5,10 @@ import {
   formatBcm,
   formatBcmPerHr,
   formatCompact,
+  formatCompactBcm,
+  formatCompactCo2e,
+  formatCompactIdr,
+  formatCompactLiters,
   formatFr,
   formatFrPrecise,
   formatIdr,
@@ -83,6 +87,17 @@ describe("currency and compact", () => {
 
   it("abbreviates for axis labels", () => {
     expect(formatCompact(4238100, "en-US")).toBe("4.2M")
+  })
+
+  it("keeps units on compact dashboard figures", () => {
+    expect(formatCompactBcm(6780000, "en-US")).toBe("6.8M BCM")
+    expect(formatCompactLiters(11367103, "en-US")).toBe("11.4M L")
+    expect(formatCompactCo2e(30536434, "en-US")).toBe("30.5M kg CO₂e")
+  })
+
+  it("uses compact currency notation for dashboard figures", () => {
+    expect(formatCompactIdr(147772339000, "en-US")).toBe("IDR 147.8B")
+    expect(formatCompactIdr(null, "en-US")).toBe(EMPTY_VALUE)
   })
 })
 

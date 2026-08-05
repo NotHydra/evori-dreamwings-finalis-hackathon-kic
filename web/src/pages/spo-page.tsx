@@ -9,6 +9,7 @@ import { ProvenanceBadge } from "@/components/mine/provenance-badge"
 import { ProvenanceFooter } from "@/components/mine/provenance-footer"
 import { CardSkeleton, MetricSkeleton, QueryState } from "@/components/mine/query-state"
 import { FactGrid, InfoBlock } from "@/components/mine/readable-content"
+import { MineSegmentedControl } from "@/components/mine/segmented-control"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
@@ -53,19 +54,21 @@ export function SpoPage() {
         <PeriodFilter value={period} onChange={setPeriod} />
       </MinePageHeader>
 
-      <Tabs value={contractorId} onValueChange={setContractorId}>
-        <TabsList variant="line">
-          <TabsTrigger value="all">{t("filter.allContractors")}</TabsTrigger>
-          {(contractors.data?.data ?? []).map((contractor) => (
-            <TabsTrigger key={contractor.id} value={contractor.id}>
-              {contractor.code}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      <MineSegmentedControl
+        value={contractorId}
+        onValueChange={setContractorId}
+        ariaLabel={t("filter.allContractors")}
+        options={[
+          { value: "all", label: t("filter.allContractors") },
+          ...(contractors.data?.data ?? []).map((contractor) => ({
+            value: contractor.id,
+            label: contractor.code,
+          })),
+        ]}
+      />
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
-        <TabsList>
+      <Tabs value={tab} onValueChange={(value) => setTab(value as typeof tab)}>
+        <TabsList variant="line">
           <TabsTrigger value="alignment">{t("spo.alignment")}</TabsTrigger>
           <TabsTrigger value="simulator">{t("spo.simulator")}</TabsTrigger>
           <TabsTrigger value="gap">{t("gap.title")}</TabsTrigger>

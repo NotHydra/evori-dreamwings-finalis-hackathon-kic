@@ -1,16 +1,17 @@
 import * as React from "react"
 
 import { EntityChips } from "@/components/mine/readable-content"
-import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { useI18n } from "@/i18n/i18n"
 import { CircleCheck } from "@/lib/icons"
 
@@ -48,15 +49,15 @@ export function ActionConfirmDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            {action?.icon}
-            {action?.label}
-          </DialogTitle>
-          {action?.description ? <DialogDescription>{action.description}</DialogDescription> : null}
-        </DialogHeader>
+    <AlertDialog open={open} onOpenChange={(next) => (!next ? onClose() : undefined)}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          {action?.icon ? <AlertDialogMedia>{action.icon}</AlertDialogMedia> : null}
+          <AlertDialogTitle>{action?.label}</AlertDialogTitle>
+          {action?.description ? (
+            <AlertDialogDescription>{action.description}</AlertDialogDescription>
+          ) : null}
+        </AlertDialogHeader>
 
         {action?.affectedCodes && action.affectedCodes.length > 0 ? (
           <div className="flex flex-col gap-1.5">
@@ -75,14 +76,14 @@ export function ActionConfirmDialog({
             {t("actions.applied", { label: action?.label ?? "" })}
           </div>
         ) : (
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>{t("actions.notNow")}</DialogClose>
-            <Button variant={action?.variant ?? "default"} onClick={handleConfirm}>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("actions.notNow")}</AlertDialogCancel>
+            <AlertDialogAction variant={action?.variant ?? "default"} onClick={handleConfirm}>
               {t("actions.applyNow")}
-            </Button>
-          </DialogFooter>
+            </AlertDialogAction>
+          </AlertDialogFooter>
         )}
-      </DialogContent>
-    </Dialog>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

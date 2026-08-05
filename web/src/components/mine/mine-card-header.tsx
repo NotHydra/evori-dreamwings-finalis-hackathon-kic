@@ -20,8 +20,9 @@ export function MineCardHeader({
 }) {
   return (
     <div
+      data-slot="card-header"
       className={cn(
-        "flex items-center justify-between gap-3 border-b border-border/80 bg-muted/35 p-4",
+        "relative z-0 flex items-center justify-between gap-3 border-b-0 bg-muted/35 p-4",
         className
       )}
     >

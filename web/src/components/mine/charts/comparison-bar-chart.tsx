@@ -26,9 +26,9 @@ export interface ComparisonRow {
 }
 
 const TONE_COLOR: Record<NonNullable<ComparisonRow["tone"]>, string> = {
-  neutral: "var(--chart-3)",
-  warning: "var(--chart-4)",
-  danger: "var(--chart-1)",
+  neutral: "var(--success-foreground)",
+  warning: "var(--warning-foreground)",
+  danger: "var(--destructive-text)",
 }
 
 /** Horizontal bars for ranking, with the baseline drawn in so the comparison has a yardstick. */
@@ -58,15 +58,21 @@ export function ComparisonBarChart({
       style={{ height }}
     >
       <BarChart data={data} layout="vertical" margin={{ left: 4, right: 56, top: 4, bottom: 4 }}>
-        <CartesianGrid horizontal={false} />
-        <XAxis type="number" tickLine={false} axisLine={false} tickFormatter={formatValue} />
+        <CartesianGrid horizontal={false} stroke="var(--border)" strokeOpacity={0.8} />
+        <XAxis
+          type="number"
+          tickLine={false}
+          axisLine={false}
+          tick={{ fill: "var(--muted-foreground)", fontSize: 12, fontWeight: 600 }}
+          tickFormatter={formatValue}
+        />
         <YAxis
           type="category"
           dataKey="label"
           tickLine={false}
           axisLine={false}
           width={150}
-          tick={{ fontSize: 12 }}
+          tick={{ fill: "var(--foreground)", fontSize: 12, fontWeight: 500 }}
         />
         <ChartTooltip
           content={<ChartTooltipContent formatter={(value) => formatValue(Number(value))} />}
@@ -75,13 +81,13 @@ export function ComparisonBarChart({
         {baseline != null ? (
           <ReferenceLine
             x={baseline}
-            stroke="var(--muted-foreground)"
+            stroke="var(--foreground)"
             strokeDasharray="6 4"
             strokeWidth={1.5}
             label={{
               value: baselineLabel ?? t("chart.baseline"),
               position: "top",
-              fill: "var(--muted-foreground)",
+              fill: "var(--foreground)",
               fontSize: 11,
             }}
           />

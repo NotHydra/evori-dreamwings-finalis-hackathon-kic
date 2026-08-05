@@ -1,5 +1,13 @@
 import * as React from "react"
 
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 import { cn } from "@/lib/utils"
 
 export function EmptyState({
@@ -16,20 +24,17 @@ export function EmptyState({
   className?: string
 }) {
   return (
-    <div
-      className={cn(
-        "flex flex-col items-center justify-center gap-1.5 px-6 py-10 text-center",
-        className
-      )}
-    >
-      {icon ? (
-        <span className="text-muted-foreground/50 [&>svg]:size-7" aria-hidden>
-          {icon}
-        </span>
-      ) : null}
-      <span className="text-sm font-medium text-foreground">{title}</span>
-      {hint ? <span className="max-w-sm text-xs text-muted-foreground">{hint}</span> : null}
-      {action ? <div className="pt-2">{action}</div> : null}
-    </div>
+    <Empty className={cn("gap-1.5 px-6 py-10", className)}>
+      <EmptyHeader>
+        {icon ? (
+          <EmptyMedia className="text-muted-foreground/50 [&>svg]:size-7" aria-hidden>
+            {icon}
+          </EmptyMedia>
+        ) : null}
+        <EmptyTitle className="text-foreground">{title}</EmptyTitle>
+        {hint ? <EmptyDescription className="max-w-sm text-xs">{hint}</EmptyDescription> : null}
+      </EmptyHeader>
+      {action ? <EmptyContent className="pt-2">{action}</EmptyContent> : null}
+    </Empty>
   )
 }

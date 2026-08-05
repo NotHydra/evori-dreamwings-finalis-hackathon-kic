@@ -23,7 +23,7 @@ interface SessionContextValue {
     refreshToken?: string
   }) => void
   signOut: () => void
-  /** Switch role without signing out. Drives the floating role switcher. */
+  /** Switch role without signing out for the demo command palette. */
   setRole: (role: Role) => void
 }
 

@@ -12,6 +12,7 @@ import { MinePageHeader } from "@/components/mine/mine-page-header"
 import { MineStatusBadge } from "@/components/mine/mine-status-badge"
 import { CardSkeleton, QueryState } from "@/components/mine/query-state"
 import { FactGrid } from "@/components/mine/readable-content"
+import { MineSegmentedControl } from "@/components/mine/segmented-control"
 import { useToast } from "@/components/mine/toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -26,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useI18n } from "@/i18n/i18n"
 import {
@@ -65,8 +67,8 @@ export function IngestPage() {
 
       {mayImport ? (
         <div className="flex flex-col gap-3">
-          <Tabs value={method} onValueChange={(v) => setMethod(v as IngestMethod)}>
-            <TabsList>
+          <Tabs value={method} onValueChange={(value) => setMethod(value as IngestMethod)}>
+            <TabsList variant="line">
               <TabsTrigger value="upload">{t("ingest.method.upload")}</TabsTrigger>
               <TabsTrigger value="manual">{t("ingest.method.manual")}</TabsTrigger>
             </TabsList>
@@ -102,14 +104,17 @@ export function IngestPage() {
           count={batches.data?.meta.page?.totalItems}
         />
         <div className="flex flex-col gap-3 p-4">
-          <Tabs value={statusFilter} onValueChange={setStatusFilter}>
-            <TabsList variant="line">
-              <TabsTrigger value="all">{t("filter.allStatuses")}</TabsTrigger>
-              <TabsTrigger value="needs_review">{t("batch.needsReview")}</TabsTrigger>
-              <TabsTrigger value="accepted">{t("batch.accepted")}</TabsTrigger>
-              <TabsTrigger value="rejected">{t("batch.rejected")}</TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <MineSegmentedControl
+            value={statusFilter}
+            onValueChange={setStatusFilter}
+            ariaLabel={t("filter.allStatuses")}
+            options={[
+              { value: "all", label: t("filter.allStatuses") },
+              { value: "needs_review", label: t("batch.needsReview") },
+              { value: "accepted", label: t("batch.accepted") },
+              { value: "rejected", label: t("batch.rejected") },
+            ]}
+          />
 
           <QueryState
             isPending={batches.isPending}
@@ -288,12 +293,16 @@ function UploadCard() {
 
           <div className="flex flex-col gap-2">
             <Label>{t("ingest.shift")}</Label>
-            <Tabs value={shift} onValueChange={(v) => setShift(v as "1" | "2")}>
-              <TabsList className="w-full">
-                <TabsTrigger value="1">Shift 1</TabsTrigger>
-                <TabsTrigger value="2">Shift 2</TabsTrigger>
-              </TabsList>
-            </Tabs>
+            <MineSegmentedControl
+              value={shift}
+              onValueChange={setShift}
+              ariaLabel={t("ingest.shift")}
+              className="w-full"
+              options={[
+                { value: "1", label: "Shift 1" },
+                { value: "2", label: "Shift 2" },
+              ]}
+            />
           </div>
         </div>
 
@@ -305,7 +314,11 @@ function UploadCard() {
             }}
             className="bg-signal text-signal-foreground hover:bg-signal/90"
           >
-            <Upload className="size-4" />
+            {upload.isPending ? (
+              <Spinner data-icon="inline-start" />
+            ) : (
+              <Upload className="size-4" />
+            )}
             {upload.isPending ? t("ingest.uploading") : t("ingest.startImport")}
           </Button>
           <span className="text-2xs text-muted-foreground">{t("ingest.duplicateNote")}</span>

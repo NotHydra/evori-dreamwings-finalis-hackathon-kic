@@ -114,6 +114,33 @@ export function formatCompact(value: Figure, locale: Locale = "id-ID"): string {
   })
 }
 
+function compactWithUnit(value: Figure, unit: string, locale: Locale): string {
+  const compact = formatCompact(value, locale)
+  return compact === EMPTY_VALUE ? compact : withUnit(compact, unit)
+}
+
+export function formatCompactLiters(value: Figure, locale: Locale = "id-ID"): string {
+  return compactWithUnit(value, UNIT.liters, locale)
+}
+
+export function formatCompactBcm(value: Figure, locale: Locale = "id-ID"): string {
+  return compactWithUnit(value, UNIT.bcm, locale)
+}
+
+export function formatCompactCo2e(value: Figure, locale: Locale = "id-ID"): string {
+  return compactWithUnit(value, UNIT.co2e, locale)
+}
+
+export function formatCompactIdr(value: Figure, locale: Locale = "id-ID"): string {
+  if (!isPresent(value)) return EMPTY_VALUE
+  return value.toLocaleString(locale, {
+    style: "currency",
+    currency: "IDR",
+    notation: "compact",
+    maximumFractionDigits: 1,
+  })
+}
+
 /** Prefix a formatted figure with its direction, for delta chips. */
 export function formatSigned(
   value: Figure,

@@ -10,7 +10,7 @@ import { MineStatusBadge } from "@/components/mine/mine-status-badge"
 import { CardSkeleton, QueryState } from "@/components/mine/query-state"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useI18n } from "@/i18n/i18n"
 import {
@@ -35,7 +35,7 @@ export function ReferensiPage() {
     <div className="flex flex-col gap-5">
       <MinePageHeader title={t("nav.referensi")} description={t("page.referensi.desc")} />
 
-      <Tabs value={section} onValueChange={(v) => setSection(v as Section)}>
+      <Tabs value={section} onValueChange={(value) => setSection(value as Section)}>
         <TabsList variant="line">
           <TabsTrigger value="units">{t("ref.units")}</TabsTrigger>
           <TabsTrigger value="aliases">{t("ref.aliases")}</TabsTrigger>
@@ -57,17 +57,18 @@ export function ReferensiPage() {
 function SearchBox({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const { t } = useI18n()
   return (
-    <div className="relative max-w-xs">
-      <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input
+    <InputGroup className="max-w-xs">
+      <InputGroupAddon>
+        <Search className="size-4" />
+      </InputGroupAddon>
+      <InputGroupInput
         value={value}
         onChange={(event) => {
           onChange(event.target.value)
         }}
         placeholder={t("filter.search")}
-        className="pl-8"
       />
-    </div>
+    </InputGroup>
   )
 }
 
