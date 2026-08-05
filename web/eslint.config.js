@@ -32,11 +32,13 @@ export default defineConfig([
     },
   },
   {
-    // Generated shadcn/ui primitives export their cva variants alongside the
-    // component, which is the canonical shadcn pattern.
+    // Vendored shadcn; unsafe-* findings come from recharts typing payload as any.
     files: ["src/components/ui/**/*.{ts,tsx}"],
     rules: {
       "react-refresh/only-export-components": "off",
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
     },
   },
   {

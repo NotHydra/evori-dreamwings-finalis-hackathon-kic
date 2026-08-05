@@ -74,7 +74,7 @@ export function AppShell() {
   const layout = VIEW_LAYOUT[view] ?? "default"
 
   const go = (k: ViewKey) => {
-    navigate(viewToPath(k))
+    void navigate(viewToPath(k))
   }
 
   return (

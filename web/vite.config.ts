@@ -15,8 +15,7 @@ export default defineConfig({
     },
   },
   server: {
-    // index.css imports the token file from ../design-system, which sits outside
-    // this Vite root. Without this the dev server refuses to serve it.
+    // index.css imports tokens from ../design-system, outside this Vite root.
     fs: {
       allow: [path.resolve(root, "..")],
     },

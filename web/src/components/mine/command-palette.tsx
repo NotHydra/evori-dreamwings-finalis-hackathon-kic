@@ -60,7 +60,7 @@ export function CommandPalette() {
         icon: n.icon,
         run: () => {
           if (n.key === "styleguide") window.open("?ds", "_blank", "noopener")
-          else navigate(viewToPath(n.key))
+          else void navigate(viewToPath(n.key))
         },
       }))
       .filter((c) => matches(c.label))
