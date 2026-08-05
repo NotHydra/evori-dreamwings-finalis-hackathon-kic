@@ -8,6 +8,7 @@ export interface ReplayResult {
   factsCreated: number
   frResultsRecomputed: number
   rowsReplayed: number
+  recomputationPeriods?: Array<{ businessDate: string; contractorId: string }>
 }
 
 interface QuarantinedRow {
@@ -55,6 +56,7 @@ export class ReplayService {
       factsCreated: 0,
       frResultsRecomputed: 0,
       rowsReplayed: 0,
+      recomputationPeriods: [],
     }
     const touchedBatches = new Set<string>()
     for (const row of rows) {
@@ -142,8 +144,20 @@ export class ReplayService {
       touchedBatches.add(row.batch_id)
       result.rowsReplayed += 1
       result.factsCreated += 1
+      result.recomputationPeriods?.push({
+        businessDate: row.business_date,
+        contractorId: row.contractor_id,
+      })
     }
     result.batchesTouched = touchedBatches.size
+    result.recomputationPeriods = [
+      ...new Map(
+        (result.recomputationPeriods ?? []).map((period) => [
+          `${period.contractorId}:${period.businessDate}`,
+          period,
+        ])
+      ).values(),
+    ]
     return result
   }
 }

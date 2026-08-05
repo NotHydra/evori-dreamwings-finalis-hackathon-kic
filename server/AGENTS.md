@@ -22,7 +22,9 @@ PostgreSQL connectivity, TypeORM migration bootstrap, `GET /health/ready`, and D
 
 **Phase 3 is complete:** the canonical unit registry, deterministic normalization, weighted fuzzy matching, configurable thresholds, review queue, merge/create/split/dismiss decisions, profile persistence, replay of quarantined rows, normalized alias conflict protection, and master-data/review API endpoints are implemented.
 
-**Phase 4 is complete:** Excel/CSV, manual, and contractor FMS doors converge on one transactional ingest pipeline. Raw rows, normalized hourly facts, critical quarantine exceptions, warning findings, review links, duplicate/conflict handling, explicit superseding replacements, FMS idempotency keys, and contractor-scoped token RBAC are implemented with PostgreSQL integration coverage. Phase 5 will add batch query endpoints, roll-ups, calculation recomputation, and downstream analytics.
+**Phase 4 is complete:** Excel/CSV, manual, and contractor FMS doors converge on one transactional ingest pipeline. Raw rows, normalized hourly facts, critical quarantine exceptions, warning findings, review links, duplicate/conflict handling, explicit superseding replacements, FMS idempotency keys, and contractor-scoped token RBAC are implemented with PostgreSQL integration coverage.
+
+**Phase 5 is complete:** the calculation engine is the sole numeric origin for shared-denominator actual FR, SPO/plan baselines, cycle-time hauling productivity, roll-ups, coverage/provisional state, deterministic lever attribution, and hash-versioned `fr_results`. The human-authenticated Fuel Ratio, breakdown, and deviation endpoints expose provenance metadata; accepted ingest refreshes roll-ups and recomputes results.
 
 **Phase 2 is complete:** password/JWT primitives, human session endpoints, capability RBAC, and contractor-scoped API tokens are implemented. Login, atomic refresh rotation, current-device logout, `/auth/me`, database-current role checks, refresh-token hashing, admin-only token management, deny-by-default capability metadata, FMS route boundary enforcement, and authentication/token audit events have integration coverage.
 

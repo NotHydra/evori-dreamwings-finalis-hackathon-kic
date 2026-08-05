@@ -9,6 +9,7 @@ export interface ApiError {
 export interface ApiMeta {
   generatedAt: string
   requestId: string
+  provenance?: unknown
 }
 
 export interface ApiEnvelope<T> {

@@ -1,8 +1,9 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common"
 import type { EntityManager } from "typeorm"
 
+import { CalculationService } from "@/calculation/calculation.service"
 import { DatabaseConnectionService } from "@/database/database-connection.service"
-import { ReviewStatus } from "@/database/entities/database.enums"
+import { PeriodType, ReviewStatus } from "@/database/entities/database.enums"
 import { ReviewItemEntity } from "@/database/entities/review-item.entity"
 import { UnitAliasEntity } from "@/database/entities/unit-alias.entity"
 import { UnitProfileEntity } from "@/database/entities/unit-profile.entity"
@@ -29,7 +30,8 @@ export interface BulkReviewResult {
 export class ReviewService {
   constructor(
     private readonly connection: DatabaseConnectionService,
-    private readonly replay: ReplayService
+    private readonly replay: ReplayService,
+    private readonly calculation: CalculationService
   ) {}
 
   async list(page: number, pageSize: number, status: ReviewStatus): Promise<ReviewListResponse> {
@@ -50,7 +52,7 @@ export class ReviewService {
     context: AuditContext
   ): Promise<ReplayResult> {
     const dataSource = await this.connection.getDataSource()
-    return dataSource.transaction(async (manager) => {
+    const result = await dataSource.transaction(async (manager) => {
       const item = await manager.getRepository(ReviewItemEntity).findOne({
         lock: { mode: "pessimistic_write" },
         where: { id },
@@ -183,6 +185,18 @@ export class ReviewService {
       }
       return this.replay.replay(manager, item.normalizedName, decidedUnitTypeId, actorUserId)
     })
+    for (const period of result.recomputationPeriods ?? []) {
+      await this.calculation.refreshRollups(period.contractorId, period.businessDate)
+      const snapshot = await this.calculation.recompute({
+        contractorId: period.contractorId,
+        from: `${period.businessDate.slice(0, 7)}-01`,
+        periodType: PeriodType.Month,
+        to: period.businessDate,
+      })
+      result.frResultsRecomputed += snapshot.results.length
+    }
+    delete result.recomputationPeriods
+    return result
   }
 
   async bulkResolve(

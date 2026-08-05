@@ -301,7 +301,10 @@ export class InitialSchema1785890400000 implements MigrationInterface {
         month integer NOT NULL,
         operating_hours numeric(14,3) NOT NULL,
         fuel_liters numeric(18,3) NOT NULL,
-        production_bcm numeric(18,3) NOT NULL,
+        production_bcm numeric(18,3),
+        production_source text,
+        coverage jsonb,
+        provisional boolean NOT NULL DEFAULT false,
         updated_at timestamptz NOT NULL DEFAULT now(),
         PRIMARY KEY (contractor_id, unit_type_id, year, month)
       );

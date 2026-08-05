@@ -42,3 +42,18 @@ export enum Severity {
   Warning = "warning",
   Critical = "critical",
 }
+
+export enum PeriodType {
+  Hour = "hour",
+  Shift = "shift",
+  Day = "day",
+  Month = "month",
+  Year = "year",
+}
+
+export enum ScopeType {
+  Global = "global",
+  Contractor = "contractor",
+  ContractorActivity = "contractor_activity",
+  Activity = "activity",
+}

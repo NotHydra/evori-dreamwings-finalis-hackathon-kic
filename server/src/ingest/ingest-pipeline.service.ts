@@ -5,12 +5,14 @@ import type { EntityManager } from "typeorm"
 
 import type { AuthPrincipal } from "@/auth/auth.types"
 import { assertContractorScope } from "@/auth/authz"
+import { CalculationService } from "@/calculation/calculation.service"
 import { DatabaseConnectionService } from "@/database/database-connection.service"
 import { ContractorEntity } from "@/database/entities/contractor.entity"
 import {
   Activity,
   BatchStatus,
   IngestSource,
+  PeriodType,
   ReviewStatus,
   Severity,
   Shift,
@@ -97,7 +99,8 @@ function rawText(value: unknown): string | null {
 export class IngestPipelineService {
   constructor(
     private readonly connection: DatabaseConnectionService,
-    private readonly aliases: AliasResolutionService
+    private readonly aliases: AliasResolutionService,
+    private readonly calculation: CalculationService
   ) {}
 
   async ingest(
@@ -114,7 +117,7 @@ export class IngestPipelineService {
       shift: payload.shift,
     })
 
-    return dataSource.transaction(async (manager) => {
+    const result = await dataSource.transaction(async (manager) => {
       const batches = manager.getRepository(IngestBatchEntity)
       const existingByIdempotency =
         source === IngestSource.ApiFms && options.idempotencyKey !== undefined
@@ -400,6 +403,15 @@ export class IngestPipelineService {
       await batches.save(batch)
       return this.result(manager, batch, false, exceptions)
     })
+    await this.calculation.refreshRollups(result.contractorId, payload.businessDate)
+    const periodStart = `${payload.businessDate.slice(0, 7)}-01`
+    await this.calculation.recompute({
+      contractorId: result.contractorId,
+      from: periodStart,
+      periodType: PeriodType.Month,
+      to: payload.businessDate,
+    })
+    return result
   }
 
   private async resolveContractor(

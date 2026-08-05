@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common"
 
 import { AuthModule } from "@/auth/auth.module"
+import { CalculationModule } from "@/calculation/calculation.module"
 import { DatabaseModule } from "@/database/database.module"
 
 import { AliasResolutionService } from "./alias-resolution.service"
@@ -12,7 +13,7 @@ import { ReviewService } from "./review.service"
 
 @Module({
   controllers: [AliasController, MasterDataController, ReviewController],
-  imports: [AuthModule, DatabaseModule],
+  imports: [AuthModule, CalculationModule, DatabaseModule],
   providers: [AliasResolutionService, MasterDataService, ReplayService, ReviewService],
   exports: [AliasResolutionService, MasterDataService, ReplayService, ReviewService],
 })
