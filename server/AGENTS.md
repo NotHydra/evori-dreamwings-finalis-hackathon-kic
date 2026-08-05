@@ -14,9 +14,9 @@ Instructions for AI coding agents and contributors working on the backend. Read 
 
 ## 1. Status
 
-**The server is not scaffolded yet.** This directory currently contains only this file.
+**Checkpoint 1 is scaffolded.** The NestJS application now has its strict TypeScript/npm toolchain, validated environment configuration, global response envelope, request correlation, exception handling, boundary validation, and `GET /health/live`.
 
-That is deliberate, mirroring how `docs/DESIGN_SYSTEM_PROVENANCE.md` was committed before any UI code: the conventions are fixed **before** the first line is written, so whoever scaffolds the application — human or agent — follows them from commit one.
+PostgreSQL connectivity, migrations, `GET /health/ready`, Docker packaging, and all domain modules remain unimplemented. Build those in the documented phases; do not replace the scaffold.
 
 The design is finished and complete. Do not invent architecture; implement what `docs/system-design/` specifies.
 
