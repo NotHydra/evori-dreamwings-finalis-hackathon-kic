@@ -129,10 +129,12 @@ export function DataTable<T>({
     const Icon = !active ? ChevronsUpDown : sort.direction === "asc" ? ChevronUp : ChevronDown
 
     return (
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="xs"
         className={cn(
-          "inline-flex items-center gap-1 hover:text-foreground",
+          "-mx-2 h-7 gap-1 text-muted-foreground shadow-none hover:text-foreground",
           active && "text-foreground"
         )}
         onClick={() => {
@@ -145,7 +147,7 @@ export function DataTable<T>({
       >
         {column.header}
         <Icon className="size-3.5" aria-hidden />
-      </button>
+      </Button>
     )
   }
 

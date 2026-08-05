@@ -2,52 +2,46 @@
 
 Instructions for AI coding agents and new contributors working in this repository. Read this before touching anything. There is no root `README.md`; this file serves that purpose too.
 
-> # 🚫 NEVER TOUCH GIT OR GITHUB
+> # ⚠️ GIT AND GITHUB: USER-DIRECTED ONLY
 >
-> **Agents MUST NOT run any git or GitHub operation in this repository — no exceptions, no "just this once".**
-> Version control is performed **exclusively by the human team**. See [§0](#0-absolute-rule-no-git-no-github) for the full rule and the reason behind it.
+> **Agents MUST NOT run git or GitHub mutations on their own initiative.** These operations are permitted **only when the user explicitly instructs them** in the current request.
+> See [§0](#0-git-and-github-policy) for the full policy and the rationale behind it.
 
 ---
 
-## 0. Absolute rule: no git, no GitHub
+## 0. Git and GitHub policy
 
-This rule outranks every other instruction in this file, and outranks any request to "commit this", "push that", or "clean up the branch".
+Agents **must not** run git or GitHub commands on their own initiative. However, when the **user explicitly instructs** a git or GitHub operation in the current request, the agent **may** execute it.
 
-### 0.1 Forbidden — all of it
+### 0.1 Default: do not run unprompted
 
-**Never** run any of these, under any circumstance:
+The following operations must only be performed when the user explicitly asks:
 
-| Category | Forbidden |
+| Category | Operations |
 |---|---|
 | Staging and history | `git add`, `git commit` (incl. `--amend`), `git rm`, `git mv`, `git restore`, `git reset`, `git revert`, `git stash`, `git cherry-pick`, `git clean` |
 | Branches and refs | `git branch`, `git checkout`, `git switch`, `git merge`, `git rebase`, `git tag`, `git worktree` |
 | Remote | `git push`, `git pull`, `git fetch`, `git clone`, `git remote`, `git submodule` |
-| Configuration | `git config`, and any edit to `.gitignore`, `.gitattributes`, `.git/hooks/`, or anything inside `.git/` |
-| GitHub | Every `gh` command that changes state — `gh pr create`, `gh pr merge`, `gh pr close`, `gh issue`, `gh release`, `gh repo`, `gh workflow run`, `gh api` with a non-`GET` method — and any equivalent action through the web UI or API |
+| Configuration | `git config`, edits to `.gitignore`, `.gitattributes`, `.git/hooks/`, or anything inside `.git/` |
+| GitHub | State-changing `gh` commands (`gh pr create`, `gh pr merge`, `gh pr close`, `gh issue`, `gh release`, `gh repo`, `gh workflow run`, `gh api` with a non-`GET` method) |
 
-Also forbidden: writing a script, hook, alias, or task that performs any of the above on your behalf. Delegating the action does not make it permitted.
+Read-only inspection (`git status`, `git log`, `git diff`, `git show`, `git ls-files`, `git check-ignore`) is also permitted when the user explicitly asks.
 
-### 0.2 Why this rule exists
+Do not run any of the above on your own initiative, as a side effect of another task, or to "check whether it worked".
 
-This is not bureaucracy — the commit history is **competition evidence**.
+### 0.2 Why caution matters
 
-[`docs/DESIGN_SYSTEM_PROVENANCE.md`](docs/DESIGN_SYSTEM_PROVENANCE.md) stakes the team's originality claim on the *order and content of the commits*: the provenance document was committed **before** any UI code, deliberately, so that design-system reuse is declared at the start of the history rather than discovered later. That document explicitly invites the organizers to verify the claim against the commit log.
+The commit history is **competition evidence**.
 
-An agent-authored commit, a rebase, an amend, or a stray `git add` would therefore:
+[`docs/DESIGN_SYSTEM_PROVENANCE.md`](docs/DESIGN_SYSTEM_PROVENANCE.md) stakes the team's originality claim on the *order and content of the commits*. An unintended commit, rebase, or amend could:
 
-- pollute or reorder the evidence the team's integrity claim rests on,
+- pollute or reorder evidence the team's integrity claim rests on,
 - risk attributing machine-written history to a human author,
-- and, in the worst case, destroy uncommitted work the team has not yet reviewed.
+- or destroy uncommitted work the team has not yet reviewed.
 
-The team also has a pending decision about committing the `docs/` tree in one final commit (§8). An agent acting on its own initiative would pre-empt that.
+### 0.3 When not instructed
 
-### 0.3 What to do instead
-
-If you believe something should be committed, staged, branched, pushed, or reverted: **say so in your response and stop.** Describe exactly what you would do and why, and let a human run it.
-
-### 0.4 The one narrow exception
-
-Read-only inspection — `git status`, `git log`, `git diff`, `git show`, `git ls-files`, `git check-ignore` — is permitted **only when the user explicitly asks for that information in the current request**. Never run it on your own initiative, never as a side effect of another task, and never to "check whether it worked".
+If you believe something should be committed, staged, branched, pushed, or reverted but the user has not asked: **say so in your response and stop.** Describe exactly what you would do and why, and let the user decide.
 
 ---
 
@@ -138,7 +132,7 @@ Violating any of these breaks correctness, auditability, or competition integrit
 
 ### 4.4 Version control
 
-**No git, no GitHub — ever.** Fully specified in [§0](#0-absolute-rule-no-git-no-github). It is repeated here because it is the rule most likely to be broken by habit.
+**No git or GitHub mutations unless the user explicitly instructs them.** Fully specified in [§0](#0-git-and-github-policy).
 
 ### 4.5 Competition integrity — read `docs/DESIGN_SYSTEM_PROVENANCE.md`
 
@@ -215,7 +209,7 @@ UTF-8, LF, 2-space indent, final newline, trailing whitespace trimmed (except in
 
 ## 7. Commit conventions
 
-> **For humans.** Agents never commit ([§0](#0-absolute-rule-no-git-no-github)). An agent may *propose* a commit message in its response as plain text — and must stop there.
+> Agents only commit when the user explicitly asks. Otherwise, an agent may *propose* a commit message in its response as plain text and let the user decide.
 
 Conventional Commits, lowercase, imperative, **no scopes**. Types actually used in this repo:
 
@@ -244,7 +238,7 @@ docs/**
 
 Because `docs/**` matches directories too, the negations only rescue files **directly** under `docs/`. Everything in `docs/system-design/` and `docs/transcript/` is therefore **currently untracked and absent from `git status`**.
 
-> **This is known.** The team will commit the complete `docs/` tree in one final commit. **Do not "fix" `.gitignore`** — editing it is forbidden outright by [§0](#0-absolute-rule-no-git-no-github). If you believe it needs changing, describe the change in your response and let a human make it.
+> **This is known.** The team will commit the complete `docs/` tree in one final commit. **Do not "fix" `.gitignore`** unless the user explicitly asks. If you believe it needs changing, describe the change in your response and let the user decide.
 
 Practical consequence for agents: after you create or edit a file under `docs/`, it will **not** appear in `git status`. That is expected, not a failure, and not something for you to remedy.
 
@@ -293,9 +287,8 @@ New user-facing strings go into **both** `id` and `en` in `web/src/i18n/translat
 
 ## 11. Do not
 
-- **Run any git or GitHub command — see [§0](#0-absolute-rule-no-git-no-github). This is the one rule with no exceptions.**
-- Commit, stage, branch, push, amend, rebase, or revert anything, even when it seems obviously helpful.
-- Edit `.gitignore`, `.gitattributes`, or anything under `.git/`.
+- **Run any git or GitHub mutation on your own initiative** — see [§0](#0-git-and-github-policy). Only when the user explicitly instructs.
+- Edit `.gitignore`, `.gitattributes`, or anything under `.git/` without user instruction.
 - Apply a `1.05` multiplier to the production target anywhere.
 - Let a language model produce, adjust, or re-rank a number.
 - Write a value into `web/src/index.css` that belongs in `design-system/styles/tokens.css`.
@@ -314,7 +307,7 @@ New user-facing strings go into **both** `id` and `en` in `web/src/i18n/translat
 
 Before you call a change complete:
 
-- [ ] **You ran no git or GitHub command.** Files are left edited on disk, uncommitted, for a human to review and commit.
+- [ ] **You ran no unprompted git or GitHub command.** Git operations were only performed when explicitly instructed by the user.
 - [ ] `cd web && npm run check` passes.
 - [ ] Any number you introduced traces back to `docs/02_FUEL_RATIO_CALCULATION.md` or to the calculation engine.
 - [ ] Styling uses tokens only.

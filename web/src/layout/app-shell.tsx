@@ -2,30 +2,30 @@ import { type CSSProperties, Suspense, useState } from "react"
 import { Outlet, useLocation, useNavigate } from "react-router-dom"
 
 import { CommandPalette } from "@/components/mine/command-palette"
-import { NotificationCenter } from "@/components/mine/notification-center"
+import { ConnectedNotificationCenter } from "@/components/mine/notification-center-connected"
 import { RouteFallback } from "@/components/mine/route-fallback"
+import { MineSegmentedControl } from "@/components/mine/segmented-control"
 import { Flag, LiveClock } from "@/components/mine/topbar-controls"
-import { RoleIsland } from "@/components/shell/role-island"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
 import {
   Sidebar,
@@ -41,7 +41,6 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { GROUP_LABEL, GROUPS, NAV, type NavItem } from "@/data/nav"
 import { type Language, useI18n } from "@/i18n/i18n"
@@ -57,8 +56,8 @@ const VIEW_LAYOUT: Partial<Record<ViewKey, MainLayout>> = {
   dashboard: "wide",
 }
 const MAIN_CLASS: Record<MainLayout, string> = {
-  default: "mx-auto w-full max-w-[1536px] flex-1 px-4 py-5 lg:px-6",
-  wide: "mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 lg:px-6",
+  default: "w-full flex-1 px-4 py-5 lg:px-6",
+  wide: "w-full flex-1 px-4 py-5 lg:px-6",
   full: "min-h-0 flex-1 overflow-hidden",
 }
 
@@ -74,9 +73,7 @@ export function AppShell() {
   const layout = VIEW_LAYOUT[view] ?? "default"
 
   const go = (k: ViewKey) => {
-    // The styleguide is not a router path; it lives on the login-free ?ds route.
-    if (k === "styleguide") window.open("?ds", "_blank", "noopener")
-    else void navigate(viewToPath(k))
+    void navigate(viewToPath(k))
   }
 
   return (
@@ -117,7 +114,7 @@ export function AppShell() {
             {/* Right: clock and notifications */}
             <div className="flex flex-1 items-center justify-end gap-2">
               <LiveClock />
-              <NotificationCenter />
+              <ConnectedNotificationCenter />
             </div>
           </header>
 
@@ -127,9 +124,6 @@ export function AppShell() {
             </Suspense>
           </main>
         </div>
-
-        {/* Floating role switcher, anchored to the viewport not the content */}
-        <RoleIsland />
       </SidebarProvider>
     </TooltipProvider>
   )
@@ -155,6 +149,7 @@ function AppSidebar({
   const { theme, setTheme } = useTheme()
   const [profileOpen, setProfileOpen] = useState(false)
   const [signOutOpen, setSignOutOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
   const currentRoleLabel = t(role === "admin" ? "role.admin" : "role.user")
   const signedInAt = session ? new Date(session.signedInAt) : new Date()
 
@@ -174,14 +169,14 @@ function AppSidebar({
       <Sidebar collapsible="icon">
         <SidebarHeader className="h-16 justify-center border-b border-sidebar-border p-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-0">
           <div className="flex items-center gap-2 group-data-[collapsible=icon]:justify-center">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground shadow-sm">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-signal text-signal-foreground shadow-sm">
               <Fuel className="size-4" />
             </div>
             <div className="flex flex-col group-data-[collapsible=icon]:hidden">
               <span className="truncate font-heading text-sm font-semibold text-sidebar-foreground">
                 {t("app.name")}
               </span>
-              <span className="mt-0.5 truncate font-mono text-[9px] tracking-wider text-muted-foreground uppercase">
+              <span className="mt-0.5 truncate font-mono text-2xs tracking-wider text-muted-foreground uppercase">
                 {t("app.tagline")}
               </span>
             </div>
@@ -194,7 +189,7 @@ function AppSidebar({
             if (groupItems.length === 0) return null
             return (
               <SidebarGroup key={group} className="p-0 pt-2 pb-2">
-                <SidebarGroupLabel className="px-2.5 pb-1 text-[11px] font-bold tracking-wider text-muted-foreground uppercase group-data-[collapsible=icon]:hidden">
+                <SidebarGroupLabel className="px-2.5 pb-1 text-2xs font-bold tracking-wider text-muted-foreground uppercase group-data-[collapsible=icon]:hidden">
                   {t(GROUP_LABEL[group])}
                 </SidebarGroupLabel>
                 <SidebarGroupContent>
@@ -229,8 +224,8 @@ function AppSidebar({
         </SidebarContent>
 
         <SidebarFooter className="border-t border-sidebar-border p-3 pt-3 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger
+          <Popover open={accountOpen} onOpenChange={setAccountOpen}>
+            <PopoverTrigger
               render={
                 <SidebarMenuButton
                   size="lg"
@@ -246,96 +241,98 @@ function AppSidebar({
                 <AvatarFallback className="rounded-lg">{name.charAt(0)}</AvatarFallback>
               </Avatar>
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 leading-tight group-data-[collapsible=icon]:hidden">
-                <span className="truncate text-[15px] font-bold text-sidebar-foreground">
-                  {name}
-                </span>
-                <span className="font-mono text-[10px] tracking-wide text-signal uppercase">
+                <span className="truncate text-sm font-bold text-sidebar-foreground">{name}</span>
+                <span className="font-mono text-2xs tracking-wide text-signal uppercase">
                   {currentRoleLabel}
                 </span>
               </div>
               <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
-            </DropdownMenuTrigger>
+            </PopoverTrigger>
 
-            <DropdownMenuContent side="right" align="end" sideOffset={16} className="min-w-60">
-              <DropdownMenuGroup>
-                <DropdownMenuLabel className="font-normal">
-                  <div className="flex flex-col">
-                    <span className="pb-0.5 text-[15px] leading-tight font-bold text-foreground">
-                      {name}
-                    </span>
-                    <span className="-mt-0.5 font-mono text-[11px] leading-tight tracking-wide text-signal uppercase">
-                      {currentRoleLabel}
-                    </span>
-                  </div>
-                </DropdownMenuLabel>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                <DropdownMenuItem
+            <PopoverContent side="right" align="end" sideOffset={16} className="min-w-60 gap-2">
+              <div className="flex flex-col px-1 py-0.5">
+                <span className="pb-0.5 text-sm leading-tight font-bold text-foreground">
+                  {name}
+                </span>
+                <span className="font-mono text-2xs leading-tight tracking-wide text-signal uppercase">
+                  {currentRoleLabel}
+                </span>
+              </div>
+              <Separator />
+              <div className="flex flex-col gap-0.5">
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start"
                   onClick={() => {
-                    // Defer so the menu's focus-return is not read as an outside-press.
-                    setTimeout(() => setProfileOpen(true), 0)
+                    setAccountOpen(false)
+                    setProfileOpen(true)
                   }}
                 >
                   <User className="mr-2 size-4" />
                   {t("account.profile")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => window.open("?ds", "_blank", "noopener")}>
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start"
+                  onClick={() => window.open("?ds", "_blank", "noopener")}
+                >
                   <CircleHelp className="mr-2 size-4" />
                   {t("account.help")}
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
+                </Button>
+              </div>
+              <Separator />
 
-              {/* Language, segmented across the available locales */}
               <div className="px-1.5 py-1">
                 <span className="mb-1 block text-2xs font-bold tracking-wider text-muted-foreground uppercase">
                   {t("account.language")}
                 </span>
-                <Tabs value={language} onValueChange={(v) => setLanguage(v as Language)}>
-                  <TabsList className="w-full">
-                    {langs.map((l) => (
-                      <TabsTrigger key={l.lang} value={l.lang} className="gap-1.5">
-                        <Flag lang={l.lang} />
-                        {l.lang === "id" ? "ID" : "EN"}
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                </Tabs>
+                <MineSegmentedControl
+                  value={language}
+                  onValueChange={setLanguage}
+                  ariaLabel={t("account.language")}
+                  className="w-full"
+                  options={langs.map((item) => ({
+                    value: item.lang,
+                    label: item.lang === "id" ? "ID" : "EN",
+                    icon: <Flag lang={item.lang} />,
+                  }))}
+                />
               </div>
 
-              {/* Theme, segmented Light / Dark / System */}
               <div className="px-1.5 pt-1 pb-1.5">
                 <span className="mb-1 block text-2xs font-bold tracking-wider text-muted-foreground uppercase">
                   {t("account.theme")}
                 </span>
-                <Tabs value={theme} onValueChange={(v) => setTheme(v as ThemePref)}>
-                  <TabsList className="w-full">
-                    {themes.map((th) => {
-                      const Icon = th.icon
-                      return (
-                        <TabsTrigger key={th.pref} value={th.pref} className="gap-1">
-                          <Icon className="size-3.5" />
-                          {th.label}
-                        </TabsTrigger>
-                      )
-                    })}
-                  </TabsList>
-                </Tabs>
+                <MineSegmentedControl
+                  value={theme}
+                  onValueChange={setTheme}
+                  ariaLabel={t("account.theme")}
+                  className="w-full"
+                  options={themes.map((item) => {
+                    const Icon = item.icon
+                    return {
+                      value: item.pref,
+                      label: item.label,
+                      icon: <Icon className="size-3.5" />,
+                    }
+                  })}
+                />
               </div>
 
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
+              <Separator />
+              <Button
                 variant="destructive"
+                className="w-full justify-start"
                 onClick={() => {
-                  setTimeout(() => setSignOutOpen(true), 0)
+                  setAccountOpen(false)
+                  setSignOutOpen(true)
                 }}
               >
                 <LogOut className="mr-2 size-4" />
                 {t("nav.signOut")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+              </Button>
+            </PopoverContent>
+          </Popover>
         </SidebarFooter>
       </Sidebar>
 
@@ -377,21 +374,21 @@ function AppSidebar({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={signOutOpen} onOpenChange={setSignOutOpen}>
-        <DialogContent className="sm:max-w-sm" showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>{t("account.signOutTitle")}</DialogTitle>
-            <DialogDescription>{t("account.signOutBody")}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>{t("account.cancel")}</DialogClose>
-            <Button variant="destructive" onClick={onSignOut}>
+      <AlertDialog open={signOutOpen} onOpenChange={setSignOutOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("account.signOutTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("account.signOutBody")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("account.cancel")}</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={onSignOut}>
               <LogOut className="size-4" />
               {t("nav.signOut")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }

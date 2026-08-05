@@ -9,7 +9,7 @@ source:
   visual_reference: "Zellify dashboard screenshots supplied by the team, structure only"
 colors:
   # tweakcn / shadcn semantic tokens - light
-  background: "hsl(210, 10%, 98%)"
+  background: "hsl(0, 0%, 100%)"
   foreground: "hsl(210, 10%, 15%)"
   card: "hsl(0, 0%, 100%)"
   card-foreground: "hsl(210, 10%, 15%)"
@@ -19,15 +19,15 @@ colors:
   primary-foreground: "hsl(0, 0%, 100%)"
   signal: "#eb1529"
   signal-foreground: "hsl(0, 0%, 100%)"
-  secondary: "hsl(210, 10%, 95%)"
+  secondary: "hsl(210, 10%, 96%)"
   secondary-foreground: "hsl(210, 10%, 20%)"
-  muted: "hsl(210, 10%, 96%)"
+  muted: "hsl(210, 10%, 97%)"
   muted-foreground: "hsl(210, 10%, 40%)"
   accent: "hsl(210, 10%, 94%)"
   accent-foreground: "hsl(210, 10%, 22%)"
   destructive: "hsl(0, 84%, 60%)"
-  border: "hsl(210, 10%, 89%)"
-  input: "hsl(210, 10%, 92%)"
+  border: "hsl(210, 10%, 90%)"
+  input: "hsl(210, 10%, 90%)"
   ring: "hsl(356, 84%, 48%)"
   # tweakcn / shadcn semantic tokens - dark
   dark-background: "hsl(210, 10%, 4%)"

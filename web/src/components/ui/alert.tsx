@@ -9,13 +9,14 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: "bg-card text-card-foreground",
+        // Description keeps the full-strength token; hierarchy comes from AlertTitle's weight.
         destructive:
-          "border-destructive/30 bg-destructive-subtle text-destructive-text *:data-[slot=alert-description]:text-destructive-text/80 *:[svg]:text-current",
+          "border-destructive-border bg-destructive-subtle text-destructive-text *:data-[slot=alert-description]:text-destructive-text *:[svg]:text-current",
         success:
-          "border-success/30 bg-success-subtle text-success-foreground *:data-[slot=alert-description]:text-success-foreground/80 *:[svg]:text-current",
+          "border-success-border bg-success-subtle text-success-foreground *:data-[slot=alert-description]:text-success-foreground *:[svg]:text-current",
         warning:
-          "border-warning/30 bg-warning-subtle text-warning-foreground *:data-[slot=alert-description]:text-warning-foreground/80 *:[svg]:text-current",
-        info: "border-info/30 bg-info-subtle text-info-foreground *:data-[slot=alert-description]:text-info-foreground/80 *:[svg]:text-current",
+          "border-warning-border bg-warning-subtle text-warning-foreground *:data-[slot=alert-description]:text-warning-foreground *:[svg]:text-current",
+        info: "border-info-border bg-info-subtle text-info-foreground *:data-[slot=alert-description]:text-info-foreground *:[svg]:text-current",
       },
     },
     defaultVariants: {

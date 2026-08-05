@@ -1,11 +1,12 @@
 import * as React from "react"
 
 import { FlowLines } from "@/components/mine/flow-lines"
+import { MineSegmentedControl } from "@/components/mine/segmented-control"
 import { Flag } from "@/components/mine/topbar-controls"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Spinner } from "@/components/ui/spinner"
 import { type Language, useI18n } from "@/i18n/i18n"
 import { ApiError, authApi } from "@/lib/api"
 import { Fuel, LogIn, ShieldCheck, User } from "@/lib/icons"
@@ -56,12 +57,12 @@ export function LoginPage() {
         <FlowLines />
 
         <div className="relative flex items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-primary-foreground/10 ring-1 ring-primary-foreground/20 ring-inset">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-signal text-signal-foreground shadow-sm">
             <Fuel className="size-4.5" />
           </div>
           <div className="flex flex-col leading-tight">
             <span className="font-heading text-sm font-semibold">{t("app.name")}</span>
-            <span className="font-mono text-[10px] tracking-wider text-primary-foreground/60 uppercase">
+            <span className="font-mono text-2xs tracking-wider text-primary-foreground/60 uppercase">
               {t("app.tagline")}
             </span>
           </div>
@@ -74,7 +75,7 @@ export function LoginPage() {
           <p className="text-sm text-primary-foreground/70">{t("login.subtitle")}</p>
         </div>
 
-        <span className="relative font-mono text-[10px] tracking-wider text-primary-foreground/50 uppercase">
+        <span className="relative font-mono text-2xs tracking-wider text-primary-foreground/50 uppercase">
           {t("app.owner")}
         </span>
       </div>
@@ -118,19 +119,20 @@ export function LoginPage() {
 
             <div className="flex flex-col gap-2">
               <Label>{t("login.roleLabel")}</Label>
-              <Tabs value={role} onValueChange={(v) => setRole(v as Role)}>
-                <TabsList className="w-full">
-                  {ROLES.map((r) => {
-                    const Icon = ROLE_ICON[r]
-                    return (
-                      <TabsTrigger key={r} value={r} className="gap-1.5">
-                        <Icon className="size-3.5" />
-                        {t(r === "admin" ? "role.admin" : "role.user")}
-                      </TabsTrigger>
-                    )
-                  })}
-                </TabsList>
-              </Tabs>
+              <MineSegmentedControl
+                value={role}
+                onValueChange={setRole}
+                ariaLabel={t("login.roleLabel")}
+                className="w-full"
+                options={ROLES.map((option) => {
+                  const Icon = ROLE_ICON[option]
+                  return {
+                    value: option,
+                    label: t(option === "admin" ? "role.admin" : "role.user"),
+                    icon: <Icon className="size-3.5" />,
+                  }
+                })}
+              />
               <p className="text-xs text-muted-foreground">{t("role.hint")}</p>
             </div>
           </div>
@@ -142,25 +144,22 @@ export function LoginPage() {
             disabled={pending}
             className="w-full bg-signal text-signal-foreground hover:bg-signal/90"
           >
-            <LogIn className="size-4" />
+            {pending ? <Spinner data-icon="inline-start" /> : <LogIn className="size-4" />}
             {pending ? t("login.pending") : t("login.submit")}
           </Button>
 
           <p className="text-2xs leading-relaxed text-muted-foreground">{t("login.note")}</p>
         </form>
 
-        <Tabs value={language} onValueChange={(v) => setLanguage(v as Language)}>
-          <TabsList>
-            <TabsTrigger value="id" className="gap-1.5">
-              <Flag lang="id" />
-              ID
-            </TabsTrigger>
-            <TabsTrigger value="en" className="gap-1.5">
-              <Flag lang="en" />
-              EN
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <MineSegmentedControl<Language>
+          value={language}
+          onValueChange={setLanguage}
+          ariaLabel={t("account.language")}
+          options={[
+            { value: "id", label: "ID", icon: <Flag lang="id" /> },
+            { value: "en", label: "EN", icon: <Flag lang="en" /> },
+          ]}
+        />
       </div>
     </div>
   )
