@@ -10,6 +10,12 @@ function transportReturning(status: number, payload: unknown) {
 const schema = z.object({ frActual: z.number().nullable() })
 
 describe("query string building", () => {
+  it("resolves a relative API base against the browser origin", () => {
+    expect(buildUrl("/api/v1", "/auth/login")).toBe(
+      "http://localhost/api/v1/auth/login"
+    )
+  })
+
   it("drops absent parameters instead of sending empty ones", () => {
     const url = buildUrl("http://x/api/v1", "/fuel-ratio", {
       contractorId: "ctr-a",

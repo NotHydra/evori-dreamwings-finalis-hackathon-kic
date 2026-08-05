@@ -84,8 +84,15 @@ export function getAccessToken(): string | null {
   return accessToken
 }
 
+function resolveBaseUrl(base: string): string {
+  const trimmed = base.replace(/\/+$/, "")
+  if (/^[a-z][a-z\d+.-]*:\/\//i.test(trimmed)) return trimmed
+  const origin = typeof window === "undefined" ? "http://localhost" : window.location.origin
+  return new URL(trimmed, origin).toString().replace(/\/+$/, "")
+}
+
 export function buildUrl(base: string, path: string, query?: Record<string, QueryValue>): string {
-  const url = new URL(`${base.replace(/\/+$/, "")}${path}`)
+  const url = new URL(`${resolveBaseUrl(base)}${path}`)
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value === null || value === undefined || value === "") continue
     url.searchParams.set(key, String(value))
