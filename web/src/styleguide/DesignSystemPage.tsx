@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 
 import { useCopy } from "./copy"
 import { type TabKey, TABS, tabSectionIds } from "./registry"
+import { TabOverview } from "./sections/tab-overview"
 
 function isTabKey(value: string | null): value is TabKey {
   return value === "foundation" || value === "components"
@@ -48,38 +49,33 @@ function Hero({ tab }: { tab: TabKey }) {
   const target = tabSectionIds(tab)[0]
 
   return (
-    <header className="border-b border-border py-14">
-      <div className="w-full px-1 lg:px-2">
-        <div className="text-2xs font-bold tracking-[0.12em] text-muted-foreground uppercase">
-          {hero.kicker}
-        </div>
-        <h1 className="mt-3 max-w-2xl font-heading text-3xl font-bold tracking-tight sm:text-4xl">
-          {hero.title}
-        </h1>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-          {hero.lead}
-        </p>
-        <div className="mt-6">
-          <Button render={<a href={`#${target}`} />}>{hero.cta}</Button>
-        </div>
+    <header className="flex flex-col items-center border-b border-border py-16 text-center">
+      <div className="text-2xs font-bold tracking-[0.12em] text-muted-foreground uppercase">
+        {hero.kicker}
+      </div>
+      <h1 className="mt-3 max-w-3xl font-heading text-3xl font-bold tracking-tight sm:text-5xl">
+        {hero.title}
+      </h1>
+      <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+        {hero.lead}
+      </p>
+      <div className="mt-7">
+        <Button size="lg" render={<a href={`#${target}`} />}>
+          {hero.cta}
+        </Button>
       </div>
     </header>
   )
 }
 
-function Wordmark({ compact }: { compact?: boolean }) {
+function Wordmark() {
   const copy = useCopy()
   return (
     <a href="#top" className="flex items-center gap-2">
-      <span
-        className={cn(
-          "flex items-center justify-center rounded-lg bg-primary text-primary-foreground",
-          compact ? "size-7" : "size-8"
-        )}
-      >
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
         <Fuel className="size-4" />
       </span>
-      <span className="flex flex-col leading-tight">
+      <span className="hidden flex-col leading-tight lg:flex">
         <span className="text-sm font-bold">{copy.brand.product}</span>
         <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
           {copy.brand.kind}
@@ -127,6 +123,7 @@ function TabPanel({ tab }: { tab: TabKey }) {
   return (
     <>
       <Hero tab={tab} />
+      <TabOverview tab={tab} />
       {TABS[tab].flatMap((group) => group.entries.map((entry) => entry.render()))}
     </>
   )
@@ -154,46 +151,44 @@ export function DesignSystemPage() {
           onValueChange={(value) => changeTab(value as TabKey)}
           className="gap-0 data-horizontal:flex-col"
         >
-          <div className="sticky top-0 z-40 flex h-14 items-center justify-between gap-3 border-b border-border bg-background/90 px-4 backdrop-blur-md lg:hidden">
-            <Wordmark compact />
-            <div className="flex items-center gap-2">
-              <LanguageSwitcher />
-              <ThemeToggle />
-            </div>
-          </div>
+          <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-md">
+            <div className="flex h-14 items-center gap-3 px-4 lg:px-6">
+              <div className="flex flex-1 items-center">
+                <Wordmark />
+              </div>
 
-          <div className="mx-auto flex w-full max-w-[1720px] gap-8 px-4 lg:px-8">
-            <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col gap-4 overflow-y-auto py-7 lg:flex">
-              <Wordmark />
-              <div className="flex items-center gap-2">
+              <TabsList variant="line" className="h-12 shrink-0 gap-5 p-0 lg:gap-8">
+                <TabsTrigger value="foundation" className="flex-none px-1 text-xs lg:text-sm">
+                  {copy.tabs.foundation}
+                </TabsTrigger>
+                <TabsTrigger value="components" className="flex-none px-1 text-xs lg:text-sm">
+                  {copy.tabs.components}
+                </TabsTrigger>
+              </TabsList>
+
+              <div className="flex flex-1 items-center justify-end gap-2">
                 <LanguageSwitcher />
                 <ThemeToggle />
               </div>
+            </div>
+          </header>
+
+          <div className="flex">
+            <aside className="sticky top-14 hidden scrollbar-slim h-[calc(100svh-3.92rem)] w-60 shrink-0 overflow-y-auto border-r border-border px-4 py-6 lg:block">
               <SectionNav tab={tab} active={active} />
             </aside>
 
-            <main className="min-w-0 flex-1 pb-20">
-              <div className="sticky top-14 z-30 -mx-4 border-b border-border bg-background/95 px-4 pt-4 backdrop-blur-md lg:top-0 lg:mx-0 lg:px-0 lg:pt-7">
-                <TabsList variant="line" className="h-12 w-full justify-start gap-7 px-2 lg:px-0">
-                  <TabsTrigger value="foundation" className="flex-none px-1 text-sm">
-                    {copy.tabs.foundation}
-                  </TabsTrigger>
-                  <TabsTrigger value="components" className="flex-none px-1 text-sm">
-                    {copy.tabs.components}
-                  </TabsTrigger>
-                </TabsList>
+            <main className="min-w-0 flex-1">
+              <div className="mx-auto w-full max-w-[1180px] px-5 pb-20 sm:px-8">
+                <TabsContent value="foundation">
+                  <TabPanel tab="foundation" />
+                </TabsContent>
+                <TabsContent value="components">
+                  <TabPanel tab="components" />
+                </TabsContent>
+
+                <footer className="pt-10 text-xs text-muted-foreground">{copy.footer}</footer>
               </div>
-
-              <TabsContent value="foundation">
-                <TabPanel tab="foundation" />
-              </TabsContent>
-              <TabsContent value="components">
-                <TabPanel tab="components" />
-              </TabsContent>
-
-              <footer className="px-1 pt-10 text-xs text-muted-foreground lg:px-2">
-                {copy.footer}
-              </footer>
             </main>
           </div>
         </Tabs>

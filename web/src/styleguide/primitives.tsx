@@ -73,11 +73,8 @@ export function Section({
   children: React.ReactNode
 }) {
   return (
-    <section
-      id={id}
-      className="scroll-mt-[136px] border-b border-border py-14 lg:scroll-mt-[104px]"
-    >
-      <div className="w-full px-1 lg:px-2">
+    <section id={id} className="scroll-mt-[84px] border-b border-border py-14">
+      <div className="w-full">
         <div className="mb-8 max-w-3xl">
           <div className="text-2xs font-bold tracking-[0.12em] text-muted-foreground uppercase">
             {kicker}
