@@ -99,6 +99,26 @@
   }
 }
 
+@utility scrollbar-slim {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: var(--radius-full);
+  }
+  &:hover::-webkit-scrollbar-thumb {
+    background: var(--color-border-strong);
+  }
+}
+
 /* Hardcoded dasharray avoids chromium bugs with pathLength + non-scaling-stroke. */
 @keyframes flow-pulse {
   0% {

@@ -211,7 +211,7 @@ function AppSidebar({
                             isActive={activeItem}
                             tooltip={t(n.labelKey)}
                             onClick={() => go(n.key)}
-                            className="relative px-2.5 py-1.5 group-data-[collapsible=icon]:justify-center data-active:bg-signal/10 data-active:font-medium data-active:text-signal data-active:before:absolute data-active:before:top-1/2 data-active:before:left-0 data-active:before:h-5 data-active:before:w-0.5 data-active:before:-translate-y-1/2 data-active:before:rounded-r-full data-active:before:bg-signal group-data-[collapsible=icon]:data-active:before:hidden data-active:hover:bg-signal/15 data-active:hover:text-signal"
+                            className="relative px-2.5 py-1.5 text-sidebar-foreground/75 group-data-[collapsible=icon]:justify-center hover:bg-sidebar-accent hover:text-sidebar-foreground data-active:border data-active:border-sidebar-border data-active:bg-card data-active:font-semibold data-active:text-sidebar-foreground data-active:shadow-xs data-active:hover:bg-card dark:data-active:bg-sidebar-accent dark:data-active:hover:bg-sidebar-accent data-active:[&_svg]:text-signal"
                           >
                             <Icon />
                             <span className="group-data-[collapsible=icon]:hidden">
@@ -234,7 +234,7 @@ function AppSidebar({
               render={
                 <SidebarMenuButton
                   size="lg"
-                  className="rounded-xl bg-sidebar-accent/50 p-2 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-0! data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                  className="rounded-xl border border-sidebar-border bg-card p-2 shadow-xs group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-0! data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground dark:bg-sidebar-accent/70"
                 />
               }
             >

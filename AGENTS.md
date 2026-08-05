@@ -161,13 +161,19 @@ npm run lint         # eslint .
 npm run lint:fix     # eslint . --fix
 npm run format       # prettier --write .
 npm run format:check # prettier --check .
-npm run check        # prettier --check . && eslint . && tsc -b   ← run before every commit
+npm run test         # vitest run
+npm run test:watch   # vitest in watch mode
+npm run check        # prettier --check . && eslint . && tsc -b && vitest run   ← run before every commit
 npm run preview      # preview a production build
 ```
 
 > `design-system/README.md` mentions `pnpm`. That is stale — **use npm**.
 
-There is no test runner in `web/` yet. The server test catalogue lives in `docs/system-design/13-test-specification.md`.
+`web/` runs **Vitest** over pure helpers only — number/unit formatting, status mapping, period translation, response parsing. There is no DOM test environment and no component testing; screens are verified by looking at them. The server test catalogue lives in `docs/system-design/13-test-specification.md`.
+
+### Frontend environment
+
+`web/.env.example` documents the two variables the app reads. Copy it to `web/.env.local`; `.env*` is gitignored apart from the example. `VITE_API_MODE=mock` serves fixtures in-process so the app runs before `server/` exists; `live` talks to `VITE_API_BASE_URL`. Only `VITE_`-prefixed variables reach the browser bundle, so no secret may ever be put there.
 
 ---
 

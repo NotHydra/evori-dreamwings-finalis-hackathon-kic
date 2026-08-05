@@ -6,15 +6,11 @@ export type IconTone = "neutral" | "success" | "warning" | "danger" | "info"
 export type IconTileSize = "xs" | "sm" | "md"
 
 const TONE: Record<IconTone, string> = {
-  neutral:
-    "border-border bg-linear-to-b from-accent to-accent/40 text-accent-foreground shadow-foreground/10 inset-shadow-white/70 dark:to-accent/70 dark:inset-shadow-white/10",
-  success:
-    "border-success/25 bg-linear-to-b from-success-subtle to-success/20 text-success-foreground shadow-success/30 inset-shadow-white/70 dark:inset-shadow-white/10",
-  warning:
-    "border-warning/30 bg-linear-to-b from-warning-subtle to-warning/25 text-warning-foreground shadow-warning/30 inset-shadow-white/70 dark:inset-shadow-white/10",
-  danger:
-    "border-destructive/25 bg-linear-to-b from-destructive-subtle to-destructive/20 text-destructive-text shadow-destructive/30 inset-shadow-white/70 dark:inset-shadow-white/10",
-  info: "border-info/25 bg-linear-to-b from-info-subtle to-info/20 text-info-foreground shadow-info/30 inset-shadow-white/70 dark:inset-shadow-white/10",
+  neutral: "border-border bg-card text-muted-foreground",
+  success: "border-success/25 bg-success-subtle text-success-foreground",
+  warning: "border-warning/30 bg-warning-subtle text-warning-foreground",
+  danger: "border-destructive/25 bg-destructive-subtle text-destructive-text",
+  info: "border-info/25 bg-info-subtle text-info-foreground",
 }
 
 const SIZE: Record<IconTileSize, string> = {
@@ -37,7 +33,7 @@ export function IconTile({
     <span
       data-slot="icon-tile"
       className={cn(
-        "flex shrink-0 items-center justify-center border shadow-sm inset-shadow-2xs",
+        "flex shrink-0 items-center justify-center border shadow-xs transition-[background-color,border-color,color,box-shadow]",
         SIZE[size],
         TONE[tone],
         className

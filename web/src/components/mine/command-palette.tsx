@@ -134,7 +134,7 @@ export function CommandPalette() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t("cmd.placeholder")}
-        className="flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-muted-foreground shadow-sm transition-colors hover:bg-muted/50"
+        className="flex h-9 w-full items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-muted-foreground shadow-xs transition-[background-color,border-color,box-shadow] hover:border-[var(--color-border-strong)] hover:bg-muted/50"
       >
         <Search className="size-4 shrink-0" />
         <span className="hidden flex-1 truncate text-left sm:block">{t("cmd.placeholder")}</span>

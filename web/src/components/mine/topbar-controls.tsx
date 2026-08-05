@@ -9,7 +9,6 @@ import { type Language, useI18n } from "@/i18n/i18n"
 import { Check, ChevronDown, Clock, Moon, Sun } from "@/lib/icons"
 import { useNow } from "@/lib/use-now"
 import { useTheme } from "@/lib/use-theme"
-import { cn } from "@/lib/utils"
 
 export function LiveClock() {
   const { formatDate, formatTime } = useI18n()
@@ -27,7 +26,7 @@ export function LiveClock() {
   })
 
   return (
-    <div className="hidden items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1 shadow-sm lg:flex">
+    <div className="hidden items-center gap-2 rounded-lg border border-border bg-card px-2.5 py-1 shadow-xs lg:flex">
       <Clock className="size-3.5 shrink-0 text-info-foreground" aria-hidden />
       <div className="flex flex-col leading-tight">
         <span className="text-2xs font-medium text-foreground">{date}</span>
@@ -76,9 +75,7 @@ export function LanguageSwitcher() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button variant="outline" size="sm" className="gap-1.5 shadow-sm" />}
-      >
+      <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="gap-1.5" />}>
         <Flag lang={language} />
         {language === "id" ? "ID" : "EN"}
         <ChevronDown className="size-3.5 text-muted-foreground" />
@@ -111,7 +108,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       variant="outline"
       size="icon-sm"
       onClick={toggle}
-      className={cn("shadow-sm", className)}
+      className={className}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Light mode" : "Dark mode"}
     >

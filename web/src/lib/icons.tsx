@@ -21,6 +21,7 @@ import {
   Clock01Icon,
   CloudRainIcon,
   ComputerIcon,
+  Copy01Icon,
   CpuIcon,
   DashboardSquare01Icon,
   DatabaseIcon,
@@ -38,6 +39,8 @@ import {
   Idea01Icon,
   InboxIcon,
   InformationCircleIcon,
+  Layers01Icon,
+  Link01Icon,
   Loading03Icon,
   Location01Icon,
   LockIcon,
@@ -176,6 +179,9 @@ export const FileSpreadsheet = make(FileSpreadsheetIcon)
 export const FileJson = make(FileCodeIcon)
 export const Palette = make(PaintBoardIcon)
 export const PanelLeftIcon = make(PanelLeftIconBase)
+export const Copy = make(Copy01Icon)
+export const Link = make(Link01Icon)
+export const Layers = make(Layers01Icon)
 
 export const User = make(UserIcon)
 export const LogOut = make(Logout01Icon)

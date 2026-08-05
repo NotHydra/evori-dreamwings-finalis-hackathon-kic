@@ -1,7 +1,7 @@
 :root {
   color-scheme: light;
 
-  --background: hsl(0, 0%, 100%);
+  --background: hsl(210, 10%, 98%);
   --foreground: hsl(210, 10%, 15%);
   --card: hsl(0, 0%, 100%);
   --card-foreground: hsl(210, 10%, 15%);
@@ -10,9 +10,9 @@
   /* Graphite by default; Kideco red lives in --signal, --ring and --destructive. */
   --primary: hsl(210, 10%, 18%);
   --primary-foreground: hsl(0, 0%, 100%);
-  --secondary: hsl(210, 10%, 96%);
+  --secondary: hsl(210, 10%, 95%);
   --secondary-foreground: hsl(210, 10%, 20%);
-  --muted: hsl(210, 10%, 97%);
+  --muted: hsl(210, 10%, 96%);
   --muted-foreground: hsl(210, 10%, 40%);
   --accent: hsl(210, 10%, 94%);
   --accent-foreground: hsl(210, 10%, 22%);
@@ -20,8 +20,8 @@
   --destructive-foreground: hsl(0, 0%, 100%);
   --destructive-subtle: hsl(0, 84%, 96%);
   --destructive-text: hsl(0, 74%, 38%);
-  --border: hsl(210, 10%, 90%);
-  --input: hsl(210, 10%, 90%);
+  --border: hsl(210, 10%, 89%);
+  --input: hsl(210, 10%, 92%);
   --ring: hsl(356, 84%, 48%);
   --signal: #eb1529;
   --signal-foreground: hsl(0, 0%, 100%);
@@ -34,9 +34,9 @@
   --sidebar-foreground: hsl(210, 10%, 20%);
   --sidebar-primary: hsl(210, 10%, 18%);
   --sidebar-primary-foreground: hsl(0, 0%, 100%);
-  --sidebar-accent: hsl(210, 10%, 94%);
+  --sidebar-accent: hsl(210, 10%, 95%);
   --sidebar-accent-foreground: hsl(210, 10%, 25%);
-  --sidebar-border: hsl(210, 10%, 92%);
+  --sidebar-border: hsl(210, 10%, 90%);
   --sidebar-ring: hsl(356, 84%, 48%);
 
   --color-red-25: hsl(356, 84%, 98%);
@@ -110,8 +110,8 @@
   --space-10: calc(var(--spacing) * 10);
   --space-12: calc(var(--spacing) * 12);
   --space-16: calc(var(--spacing) * 16);
-  /* Flattened so --radius-sm stays positive and -xl stays crisp. */
-  --radius: 0.25rem;
+  /* Medium corners keep controls friendly while preserving dashboard precision. */
+  --radius: 0.5rem;
   --radius-sm: calc(var(--radius) - 0.125rem);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 0.125rem);
@@ -122,19 +122,23 @@
   --radius-full: 9999px;
 
   --shadow-color: 0 0 0;
-  --shadow-opacity: 0.05;
-  --shadow-blur: 4px;
+  --shadow-opacity: 0.08;
+  --shadow-blur: 12px;
   --shadow-spread: 0px;
   --shadow-offset-x: 0px;
-  --shadow-offset-y: 1px;
-  --shadow-xs: 0 1px 2px rgb(var(--shadow-color) / 0.04);
-  /* Low per-layer opacity with growing blur: diffuse falloff, not a defined edge. */
+  --shadow-offset-y: 3px;
+  --shadow-xs:
+    0 1px 2px rgb(var(--shadow-color) / 0.06),
+    0 0 0 1px rgb(var(--shadow-color) / 0.015);
   --shadow-sm:
-    0 1px 2px -1px rgb(var(--shadow-color) / 0.06),
-    0 4px 8px -3px rgb(var(--shadow-color) / 0.05),
-    0 10px 20px -6px rgb(var(--shadow-color) / 0.04);
-  --shadow-md: 0 6px 18px -8px rgb(var(--shadow-color) / 0.18), 0 2px 8px -4px rgb(var(--shadow-color) / 0.12);
-  --shadow-lg: 0 16px 36px -16px rgb(var(--shadow-color) / 0.22), 0 6px 14px -8px rgb(var(--shadow-color) / 0.18);
+    0 1px 2px -1px rgb(var(--shadow-color) / 0.08),
+    0 6px 16px -6px rgb(var(--shadow-color) / 0.09);
+  --shadow-md:
+    0 2px 5px -2px rgb(var(--shadow-color) / 0.1),
+    0 12px 28px -10px rgb(var(--shadow-color) / 0.14);
+  --shadow-lg:
+    0 4px 10px -4px rgb(var(--shadow-color) / 0.12),
+    0 20px 44px -14px rgb(var(--shadow-color) / 0.2);
   --ring-focus: 0 0 0 3px color-mix(in srgb, var(--ring) 30%, transparent);
 
   --color-bg-default: var(--background);
@@ -169,7 +173,7 @@
   --component-card-text: var(--card-foreground);
   --component-card-border: var(--border);
   --component-card-shadow: var(--shadow-sm);
-  --component-button-primary-bg: var(--primary);
+  --component-button-primary-bg: var(--signal);
   --component-button-primary-bg-hover: var(--color-brand-primary-hover);
   --component-button-primary-text: var(--primary-foreground);
   --component-button-secondary-bg: var(--secondary);

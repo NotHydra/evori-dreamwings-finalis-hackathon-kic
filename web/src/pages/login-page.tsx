@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { type Language, useI18n } from "@/i18n/i18n"
+import { ApiError, authApi } from "@/lib/api"
 import { Fuel, LogIn, ShieldCheck, User } from "@/lib/icons"
 import { type Role, ROLES } from "@/lib/roles"
 import { useSession } from "@/state/session-store"
@@ -20,11 +21,32 @@ export function LoginPage() {
   const { signIn } = useSession()
   const { t, language, setLanguage } = useI18n()
   const [email, setEmail] = React.useState("")
+  const [password, setPassword] = React.useState("")
   const [role, setRole] = React.useState<Role>("admin")
+  const [pending, setPending] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    signIn({ email: email.trim() || "operator@kideco.co.id", role })
+    const address = email.trim() || "operator@kideco.co.id"
+    setPending(true)
+    setError(null)
+
+    authApi
+      .login({ email: address, password, role: role === "admin" ? "admin" : "operator" })
+      .then(({ data }) => {
+        signIn({
+          email: data.user.email,
+          name: data.user.fullName,
+          role: data.user.role === "admin" ? "admin" : "user",
+          accessToken: data.accessToken,
+          refreshToken: data.refreshToken,
+        })
+      })
+      .catch((cause: unknown) => {
+        setError(cause instanceof ApiError ? cause.message : t("login.failed"))
+        setPending(false)
+      })
   }
 
   return (
@@ -87,6 +109,10 @@ export function LoginPage() {
                 type="password"
                 autoComplete="current-password"
                 placeholder="........"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                }}
               />
             </div>
 
@@ -109,12 +135,15 @@ export function LoginPage() {
             </div>
           </div>
 
+          {error ? <p className="text-xs text-destructive">{error}</p> : null}
+
           <Button
             type="submit"
+            disabled={pending}
             className="w-full bg-signal text-signal-foreground hover:bg-signal/90"
           >
             <LogIn className="size-4" />
-            {t("login.submit")}
+            {pending ? t("login.pending") : t("login.submit")}
           </Button>
 
           <p className="text-2xs leading-relaxed text-muted-foreground">{t("login.note")}</p>

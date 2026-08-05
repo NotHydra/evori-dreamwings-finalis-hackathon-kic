@@ -44,6 +44,8 @@ const id = {
   "login.roleLabel": "Masuk sebagai",
   "login.note":
     "Halaman ini belum terhubung ke autentikasi. Peran dapat diganti kapan saja dari panel peran di dalam aplikasi.",
+  "login.pending": "Memproses...",
+  "login.failed": "Gagal masuk. Periksa email dan kata sandi.",
 
   "cmd.open": "Cari",
   "cmd.placeholder": "Cari halaman atau aksi...",
@@ -88,6 +90,72 @@ const id = {
   "common.language.indonesian": "Bahasa Indonesia",
   "common.language.english": "English",
 
+  "nav.ingest": "Impor Data",
+  "nav.review": "Tinjauan & Exception",
+  "nav.analitik": "Analitik & Forecast",
+
+  "prov.measured": "Terukur",
+  "prov.derived": "Turunan",
+  "prov.baseline": "Baseline",
+  "prov.forecast": "Forecast",
+  "prov.simulated": "Simulasi",
+  "prov.llm": "Narasi AI",
+  "prov.title": "Asal angka",
+  "prov.engine": "Versi engine",
+  "prov.spo": "Versi SPO",
+  "prov.denominator": "Penyebut produksi",
+  "prov.coverage": "Cakupan batch",
+  "prov.provisional": "Data provisional",
+  "prov.provisionalBody":
+    "Cakupan batch di bawah ambang. Angka pada halaman ini masih dapat berubah saat batch yang tertinggal masuk.",
+
+  "table.selectAll": "Pilih semua baris terlihat",
+  "table.selectRow": "Pilih baris",
+  "table.selectedCount": "{count} baris dipilih",
+  "table.clearSelection": "Batal pilih",
+  "table.previous": "Sebelumnya",
+  "table.next": "Berikutnya",
+  "table.rangeLabel": "Menampilkan {from}-{to} dari {total}",
+  "table.noData": "Tidak ada data pada filter ini.",
+
+  "state.loading": "Memuat data...",
+  "state.errorTitle": "Gagal memuat data",
+  "state.retry": "Coba lagi",
+  "state.requestId": "ID permintaan",
+
+  "ingest.dropzone.title": "Letakkan berkas shift di sini",
+  "ingest.dropzone.hint": "Format {types}, maksimum {max} MB",
+  "ingest.dropzone.badType": "Format berkas tidak didukung. Gunakan {types}.",
+  "ingest.dropzone.tooLarge": "Berkas melebihi batas {max} MB.",
+  "ingest.dropzone.remove": "Hapus berkas",
+  "ingest.accepted": "Diterima",
+  "ingest.quarantined": "Dikarantina",
+
+  "review.rawName": "Nama dari kontraktor",
+  "review.candidate": "Kandidat kanonik",
+  "review.noCandidate": "Tidak ada kandidat",
+  "review.normalizedTo": "Dinormalisasi menjadi",
+
+  "batch.uploaded": "Terunggah",
+  "batch.parsing": "Membaca berkas",
+  "batch.validating": "Validasi",
+  "batch.needsReview": "Perlu ditinjau",
+  "batch.accepted": "Diterima",
+  "batch.rejected": "Ditolak",
+  "batch.superseded": "Digantikan",
+
+  "review.pending": "Menunggu keputusan",
+  "review.resolved": "Sudah diputuskan",
+  "review.dismissed": "Diabaikan",
+
+  "severity.info": "Info",
+  "severity.warning": "Peringatan",
+  "severity.critical": "Kritis",
+
+  "fr.withinBaseline": "Sesuai baseline",
+  "fr.aboveBaseline": "Di atas baseline",
+  "fr.aboveAlert": "Melewati ambang",
+
   "page.soon.title": "Belum tersedia",
   "page.soon.body":
     "Halaman ini masih berupa kerangka. Komponennya akan diisi setelah rancangan fitur ditetapkan.",
@@ -95,6 +163,10 @@ const id = {
   "page.kontraktor.desc": "Perbandingan Fuel Ratio antar kontraktor.",
   "page.aktivitas.desc": "Konsumsi fuel per aktivitas: loading, hauling, supporting, dewatering.",
   "page.spo.desc": "Penyelarasan Fuel Ratio dengan Standar Parameter Operasi dan target produksi.",
+  "page.ingest.desc":
+    "Impor berkas shift kontraktor, pantau batch, dan perbaiki baris yang ditolak.",
+  "page.review.desc": "Antrean pemetaan nama unit dan pusat exception dari proses impor.",
+  "page.analitik.desc": "Forecast konsumsi fuel, emisi, dan biaya beserta interval ketidakpastian.",
   "page.referensi.desc": "Tabel referensi konsumsi fuel dan produktivitas unit.",
   "page.pengaturan.desc": "Konfigurasi sistem dan parameter global.",
 } as const
@@ -147,6 +219,8 @@ const en: Record<TranslationKey, string> = {
   "login.roleLabel": "Sign in as",
   "login.note":
     "This page is not wired to authentication yet. The role can be changed at any time from the role panel inside the app.",
+  "login.pending": "Signing in...",
+  "login.failed": "Sign-in failed. Check the email and password.",
 
   "cmd.open": "Search",
   "cmd.placeholder": "Search pages or actions...",
@@ -191,6 +265,72 @@ const en: Record<TranslationKey, string> = {
   "common.language.indonesian": "Bahasa Indonesia",
   "common.language.english": "English",
 
+  "nav.ingest": "Data Import",
+  "nav.review": "Review & Exceptions",
+  "nav.analitik": "Analytics & Forecast",
+
+  "prov.measured": "Measured",
+  "prov.derived": "Derived",
+  "prov.baseline": "Baseline",
+  "prov.forecast": "Forecast",
+  "prov.simulated": "Simulated",
+  "prov.llm": "AI narrative",
+  "prov.title": "Where the figures come from",
+  "prov.engine": "Engine version",
+  "prov.spo": "SPO version",
+  "prov.denominator": "Production denominator",
+  "prov.coverage": "Batch coverage",
+  "prov.provisional": "Provisional data",
+  "prov.provisionalBody":
+    "Batch coverage is below the floor. Figures on this page may still move as the missing batches arrive.",
+
+  "table.selectAll": "Select all visible rows",
+  "table.selectRow": "Select row",
+  "table.selectedCount": "{count} rows selected",
+  "table.clearSelection": "Clear selection",
+  "table.previous": "Previous",
+  "table.next": "Next",
+  "table.rangeLabel": "Showing {from}-{to} of {total}",
+  "table.noData": "No data for this filter.",
+
+  "state.loading": "Loading data...",
+  "state.errorTitle": "Could not load data",
+  "state.retry": "Try again",
+  "state.requestId": "Request ID",
+
+  "ingest.dropzone.title": "Drop the shift file here",
+  "ingest.dropzone.hint": "{types} format, {max} MB maximum",
+  "ingest.dropzone.badType": "Unsupported file type. Use {types}.",
+  "ingest.dropzone.tooLarge": "File exceeds the {max} MB limit.",
+  "ingest.dropzone.remove": "Remove file",
+  "ingest.accepted": "Accepted",
+  "ingest.quarantined": "Quarantined",
+
+  "review.rawName": "Name as supplied",
+  "review.candidate": "Canonical candidate",
+  "review.noCandidate": "No candidate",
+  "review.normalizedTo": "Normalized to",
+
+  "batch.uploaded": "Uploaded",
+  "batch.parsing": "Parsing",
+  "batch.validating": "Validating",
+  "batch.needsReview": "Needs review",
+  "batch.accepted": "Accepted",
+  "batch.rejected": "Rejected",
+  "batch.superseded": "Superseded",
+
+  "review.pending": "Pending decision",
+  "review.resolved": "Resolved",
+  "review.dismissed": "Dismissed",
+
+  "severity.info": "Info",
+  "severity.warning": "Warning",
+  "severity.critical": "Critical",
+
+  "fr.withinBaseline": "Within baseline",
+  "fr.aboveBaseline": "Above baseline",
+  "fr.aboveAlert": "Past alert threshold",
+
   "page.soon.title": "Not available yet",
   "page.soon.body":
     "This page is still a shell. Its components will be filled in once the feature design is settled.",
@@ -199,6 +339,9 @@ const en: Record<TranslationKey, string> = {
   "page.aktivitas.desc": "Fuel consumption per activity: loading, hauling, supporting, dewatering.",
   "page.spo.desc":
     "Fuel Ratio alignment with Standard Operating Parameters and production targets.",
+  "page.ingest.desc": "Import contractor shift files, track batches, and correct rejected rows.",
+  "page.review.desc": "Unit-name mapping queue and the exception centre from the import pipeline.",
+  "page.analitik.desc": "Fuel, emission and cost forecasts with their uncertainty intervals.",
   "page.referensi.desc": "Reference tables for unit fuel consumption and productivity.",
   "page.pengaturan.desc": "System configuration and global parameters.",
 }

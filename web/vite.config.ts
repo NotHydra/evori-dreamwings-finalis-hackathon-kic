@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import path from "node:path"
 
 import tailwindcss from "@tailwindcss/vite"
@@ -19,5 +20,10 @@ export default defineConfig({
     fs: {
       allow: [path.resolve(root, "..")],
     },
+  },
+  test: {
+    // Only pure helpers are unit-tested, so no DOM environment is needed.
+    environment: "node",
+    include: ["src/**/*.test.ts"],
   },
 })
