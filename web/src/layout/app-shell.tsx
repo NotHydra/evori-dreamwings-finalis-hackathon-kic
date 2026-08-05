@@ -74,7 +74,9 @@ export function AppShell() {
   const layout = VIEW_LAYOUT[view] ?? "default"
 
   const go = (k: ViewKey) => {
-    void navigate(viewToPath(k))
+    // The styleguide is not a router path; it lives on the login-free ?ds route.
+    if (k === "styleguide") window.open("?ds", "_blank", "noopener")
+    else void navigate(viewToPath(k))
   }
 
   return (
