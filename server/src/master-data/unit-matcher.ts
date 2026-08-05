@@ -4,6 +4,10 @@ export interface MatchCandidate {
   activity: string
   score: number
   reason: string
+  inferenceStatus?: "available" | "unavailable"
+  mlScore?: number
+  mlRank?: number
+  mlModelVersion?: string
 }
 
 export interface MatchInput {

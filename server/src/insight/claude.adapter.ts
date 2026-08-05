@@ -43,7 +43,6 @@ export class ClaudeNarrationAdapter implements ClaudeAdapter {
         body: JSON.stringify({
           model: this.config.get<string>("LLM_MODEL") ?? "claude-sonnet-5",
           max_tokens: 1024,
-          temperature: 0.2,
           system: SYSTEM_PROMPT,
           tools: [
             {

@@ -7,6 +7,7 @@ import { CalculationModule } from "@/calculation/calculation.module"
 import { validateEnvironment } from "@/config/environment"
 import { DatabaseModule } from "@/database/database.module"
 import { HealthModule } from "@/health/health.module"
+import { InferenceModule } from "@/inference/inference.module"
 import { IngestModule } from "@/ingest/ingest.module"
 import { InsightModule } from "@/insight/insight.module"
 import { MasterDataModule } from "@/master-data/master-data.module"
@@ -24,6 +25,7 @@ import { MasterDataModule } from "@/master-data/master-data.module"
     DatabaseModule,
     HealthModule,
     IngestModule,
+    InferenceModule,
     InsightModule,
     MasterDataModule,
   ],

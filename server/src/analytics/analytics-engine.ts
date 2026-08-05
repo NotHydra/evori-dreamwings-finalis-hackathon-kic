@@ -15,12 +15,19 @@ export interface ForecastPoint {
 }
 
 export interface ForecastResult {
-  method: ForecastMethod
-  params: Record<string, number>
+  method: string
+  params: Record<string, unknown>
   fitFrom: string
   fitTo: string
   points: ForecastPoint[]
   quality: { mape: number; rmse: number }
+  provenance?: {
+    artifactKind?: string
+    artifactHash?: string
+    modelVersion?: string
+    trainingSource?: string
+    findings?: string[]
+  }
 }
 
 interface Model {
@@ -152,7 +159,10 @@ export function forecastInputsHash(
   series: DailySeriesPoint[],
   contractorId: string | undefined,
   activity: string | undefined,
-  horizonDays: number
+  horizonDays: number,
+  method = "classic",
+  modelVersion?: string,
+  artifactHash?: string
 ): string {
   return calculationInputsHash({
     activity,
@@ -160,6 +170,9 @@ export function forecastInputsHash(
     engineVersion: ENGINE_VERSION,
     horizonDays,
     metric: "fuel_liters",
+    modelVersion,
+    artifactHash,
+    method,
     series,
   })
 }

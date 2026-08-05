@@ -43,6 +43,15 @@ export class ForecastEntity {
   @Column({ name: "inputs_hash", type: "text", nullable: true })
   inputsHash!: string | null
 
+  @Column({ name: "model_version", type: "text", nullable: true })
+  modelVersion!: string | null
+
+  @Column({ name: "artifact_hash", type: "text", nullable: true })
+  artifactHash!: string | null
+
+  @Column({ type: "jsonb", nullable: true })
+  provenance!: Record<string, unknown> | null
+
   @Column({ name: "source_from", type: "date", nullable: true })
   sourceFrom!: string | null
 

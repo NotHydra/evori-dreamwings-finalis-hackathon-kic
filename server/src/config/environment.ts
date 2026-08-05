@@ -59,6 +59,32 @@ function parseBoolean(value: unknown, key: string, fallback: boolean): boolean {
   throw new Error(`Environment variable ${key} must be true or false`)
 }
 
+function parseUrl(value: unknown, key: string, fallback: string): string {
+  if (value !== undefined && value !== "" && typeof value !== "string") {
+    throw new Error(`Environment variable ${key} must be a valid URL`)
+  }
+  const candidate = value === undefined || value === "" ? fallback : value.trim()
+  let parsed: URL
+  try {
+    parsed = new URL(candidate)
+  } catch {
+    throw new Error(`Environment variable ${key} must be a valid URL`)
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error(`Environment variable ${key} accepts only HTTP(S) URLs`)
+  }
+  return candidate.replace(/\/$/, "")
+}
+
+function parsePositiveInteger(value: unknown, key: string, fallback: number): number {
+  if (value === undefined || value === "") return fallback
+  const parsed = Number(value)
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new Error(`Environment variable ${key} must be a positive integer`)
+  }
+  return parsed
+}
+
 function parseNonNegativeInteger(value: unknown, key: string, fallback: number): number {
   if (value === undefined || value === "") return fallback
   const parsed = Number(value)
@@ -90,6 +116,19 @@ export function validateEnvironment(config: Record<string, unknown>): Record<str
       config.LLM_DAILY_CALL_CAP,
       "LLM_DAILY_CALL_CAP",
       50
+    ),
+    INFERENCE_ENABLED: parseBoolean(config.INFERENCE_ENABLED, "INFERENCE_ENABLED", false),
+    INFERENCE_SERVER_URL: parseUrl(
+      config.INFERENCE_SERVER_URL,
+      "INFERENCE_SERVER_URL",
+      "http://localhost:8001"
+    ),
+    INFERENCE_SERVER_TOKEN:
+      typeof config.INFERENCE_SERVER_TOKEN === "string" ? config.INFERENCE_SERVER_TOKEN.trim() : "",
+    INFERENCE_SERVER_TIMEOUT_MS: parsePositiveInteger(
+      config.INFERENCE_SERVER_TIMEOUT_MS,
+      "INFERENCE_SERVER_TIMEOUT_MS",
+      5000
     ),
     NODE_ENV: nodeEnv,
     PORT: parsePort(config.PORT),

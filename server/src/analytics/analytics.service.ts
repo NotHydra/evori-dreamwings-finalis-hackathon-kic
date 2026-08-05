@@ -6,6 +6,7 @@ import type { BaselineOverrides } from "@/calculation/calculation.types"
 import { ENGINE_VERSION, haulerProductivity } from "@/calculation/calculation-engine"
 import { DatabaseConnectionService } from "@/database/database-connection.service"
 import { Activity, PeriodType, ScopeType } from "@/database/entities/database.enums"
+import { InferenceClient } from "@/inference/inference.client"
 
 import {
   convertForecast,
@@ -14,7 +15,7 @@ import {
   forecastInputsHash,
   type ForecastResult,
 } from "./analytics-engine"
-import { AnalyticsMetric } from "./dto/analytics-query.dto"
+import { AnalyticsMetric, ForecastQueryMethod } from "./dto/analytics-query.dto"
 import type { SimulationInputDto } from "./dto/simulation-input.dto"
 
 interface ScopeQuery {
@@ -111,7 +112,8 @@ function asErrorDetails(error: unknown): { code: string; message: string } {
 export class AnalyticsService {
   constructor(
     private readonly connection: DatabaseConnectionService,
-    private readonly calculation: CalculationService
+    private readonly calculation: CalculationService,
+    private readonly inference: InferenceClient
   ) {}
 
   async emission(query: ScopeQuery) {
@@ -222,6 +224,7 @@ export class AnalyticsService {
     activity?: Activity
     periodType?: PeriodType
     metric: AnalyticsMetric
+    method?: ForecastQueryMethod
     horizonDays: number
     from?: string
     to?: string
@@ -231,17 +234,27 @@ export class AnalyticsService {
     const rows = await this.fuelRows(dataSource, { ...query, ...range })
     const series = this.series(rows)
     let forecast: ForecastResult
-    try {
-      forecast = await this.cachedForecast(
+    if (query.method === ForecastQueryMethod.Ml) {
+      forecast = await this.cachedMlForecast(
         dataSource,
         series,
         query.contractorId,
         query.activity,
         query.horizonDays
       )
-    } catch (error) {
-      const details = asErrorDetails(error)
-      throw new UnprocessableEntityException(details)
+    } else {
+      try {
+        forecast = await this.cachedForecast(
+          dataSource,
+          series,
+          query.contractorId,
+          query.activity,
+          query.horizonDays
+        )
+      } catch (error) {
+        const details = asErrorDetails(error)
+        throw new UnprocessableEntityException(details)
+      }
     }
     const factor =
       query.metric === AnalyticsMetric.EmissionKg
@@ -625,7 +638,7 @@ export class AnalyticsService {
       return {
         fitFrom: current.fit_from,
         fitTo: current.fit_to,
-        method: current.method as ForecastResult["method"],
+        method: current.method,
         params: current.params,
         points: current.points,
         quality: current.quality,
@@ -655,6 +668,123 @@ export class AnalyticsService {
       ]
     )
     return result
+  }
+
+  private async cachedMlForecast(
+    dataSource: DataSource,
+    series: DailySeriesPoint[],
+    contractorId: string | undefined,
+    activity: Activity | undefined,
+    horizonDays: number
+  ): Promise<ForecastResult> {
+    const readiness = await this.inference.readiness()
+    const model = readiness.models.forecast
+    const hash = forecastInputsHash(
+      series,
+      contractorId,
+      activity,
+      horizonDays,
+      ForecastQueryMethod.Ml,
+      model.model_version,
+      model.artifact_hash
+    )
+    const scope = scopeType(contractorId, activity)
+    const cached = await dataSource.query<
+      {
+        method: string
+        params: Record<string, unknown>
+        fit_from: string
+        fit_to: string
+        points: ForecastResult["points"]
+        quality: ForecastResult["quality"] | null
+        provenance: Record<string, unknown> | null
+      }[]
+    >(
+      `SELECT method, params, fit_from::text, fit_to::text, points, quality, provenance
+         FROM forecasts
+        WHERE scope_type = $1::scope_type_enum
+          AND contractor_id IS NOT DISTINCT FROM $2::uuid
+          AND activity IS NOT DISTINCT FROM $3::activity_enum
+          AND metric = 'fuel_liters'::metric_enum
+          AND inputs_hash = $4
+          AND model_version = $5
+          AND artifact_hash = $6
+        ORDER BY generated_at DESC LIMIT 1`,
+      [
+        scope,
+        contractorId ?? null,
+        activity ?? null,
+        hash,
+        model.model_version,
+        model.artifact_hash,
+      ]
+    )
+    const current = cached[0]
+    if (current !== undefined && current.quality !== null && current.provenance !== null) {
+      return {
+        fitFrom: current.fit_from,
+        fitTo: current.fit_to,
+        method: current.method,
+        params: current.params,
+        points: current.points,
+        provenance: current.provenance,
+        quality: current.quality,
+      }
+    }
+
+    const response = await this.inference.forecast({
+      horizon_days: horizonDays,
+      series: series.map(({ date, value }) => ({ date, value })),
+    })
+    const points = response.t.map((t, index) => ({
+      lower: response.lower[index] ?? 0,
+      t,
+      upper: response.upper[index] ?? 0,
+      yhat: response.yhat[index] ?? 0,
+    }))
+    const provenance = {
+      artifactHash: response.provenance.artifact_hash ?? model.artifact_hash,
+      artifactKind: response.provenance.artifact_kind ?? "forecast",
+      findings: response.provenance.findings ?? [],
+      modelVersion: response.model_version,
+      trainingSource: response.provenance.training_source,
+    }
+    await dataSource.query(
+      `INSERT INTO forecasts
+        (scope_type, contractor_id, activity, metric, method, params, fit_from, fit_to,
+         horizon_days, points, quality, inputs_hash, source_from, source_to,
+         model_version, artifact_hash, provenance)
+       VALUES ($1::scope_type_enum, $2::uuid, $3::activity_enum, 'fuel_liters'::metric_enum,
+               $4, $5::jsonb, $6::date, $7::date, $8, $9::jsonb, $10::jsonb, $11, $12::date,
+               $13::date, $14, $15, $16::jsonb)`,
+      [
+        scope,
+        contractorId ?? null,
+        activity ?? null,
+        response.method,
+        JSON.stringify(response.params),
+        response.fit_from,
+        response.fit_to,
+        horizonDays,
+        JSON.stringify(points),
+        JSON.stringify(response.quality),
+        hash,
+        series[0]?.date,
+        series.at(-1)?.date,
+        response.model_version,
+        provenance.artifactHash,
+        JSON.stringify(provenance),
+      ]
+    )
+    return {
+      fitFrom: response.fit_from,
+      fitTo: response.fit_to,
+      method: response.method,
+      params: response.params,
+      points,
+      provenance,
+      quality: response.quality,
+    }
   }
 
   private async fuelRows(dataSource: DataSource, query: ScopeQuery): Promise<FuelRow[]> {

@@ -8,6 +8,11 @@ export enum AnalyticsMetric {
   CostIdr = "cost_idr",
 }
 
+export enum ForecastQueryMethod {
+  Classic = "classic",
+  Ml = "ml",
+}
+
 export class AnalyticsQueryDto {
   @IsOptional()
   @IsUUID()
@@ -39,6 +44,10 @@ export class ForecastQueryDto extends AnalyticsQueryDto {
   @Min(1)
   @Max(180)
   horizonDays = 30
+
+  @IsOptional()
+  @IsEnum(ForecastQueryMethod)
+  method = ForecastQueryMethod.Classic
 }
 
 export class GapSolverQueryDto {

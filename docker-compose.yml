@@ -28,6 +28,9 @@ services:
         required: false
     environment:
       DATABASE_URL: postgres://kideco:${DB_PASSWORD}@db:5432/kideco_fr
+      INFERENCE_ENABLED: ${INFERENCE_ENABLED:-false}
+      INFERENCE_SERVER_TOKEN: ${INFERENCE_SERVER_TOKEN:-}
+      INFERENCE_SERVER_URL: http://inference:8001
       NODE_ENV: production
     healthcheck:
       test:
@@ -44,6 +47,33 @@ services:
     ports:
       - "3000:3000"
 
+  inference:
+    build:
+      context: ./inference-server
+    environment:
+      ALIAS_ARTIFACT_DRIVE_FILE_ID: ${ALIAS_ARTIFACT_DRIVE_FILE_ID:-}
+      FORECAST_ARTIFACT_DRIVE_FILE_ID: ${FORECAST_ARTIFACT_DRIVE_FILE_ID:-}
+      GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS:-}
+      INFERENCE_API_TOKEN: ${INFERENCE_SERVER_TOKEN:-}
+      MODEL_CACHE_DIR: /models
+      MODEL_DOWNLOAD_ON_START: ${MODEL_DOWNLOAD_ON_START:-true}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health/ready')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    volumes:
+      - modelcache:/models
+    expose:
+      - "8001"
+
   web:
     build:
       context: .
@@ -56,3 +86,4 @@ services:
 
 volumes:
   pgdata:
+  modelcache:
