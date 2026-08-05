@@ -3,6 +3,7 @@ import { DataSource } from "typeorm"
 import { InitialSchema1785890400000 } from "@/database/migrations/1785890400000-initial-schema"
 import { AddFuelReferenceEntries1785901200000 } from "@/database/migrations/1785901200000-add-fuel-reference-entries"
 import { AllowInvalidFuelReferenceSourceRanges1785904800000 } from "@/database/migrations/1785904800000-allow-invalid-fuel-reference-source-ranges"
+import { AddIngestIdempotencyAndReplacements1785912000000 } from "@/database/migrations/1785912000000-add-ingest-idempotency-and-replacements"
 
 const TEST_DATABASE_NAME = "kideco_migration_test"
 
@@ -98,6 +99,7 @@ describe("database migrations", () => {
         InitialSchema1785890400000,
         AddFuelReferenceEntries1785901200000,
         AllowInvalidFuelReferenceSourceRanges1785904800000,
+        AddIngestIdempotencyAndReplacements1785912000000,
       ],
       migrationsRun: false,
       migrationsTableName: "migrations",
@@ -115,7 +117,7 @@ describe("database migrations", () => {
   })
 
   it("creates every domain table, required extension, and monthly partition", async () => {
-    await expect(testDataSource.runMigrations()).resolves.toHaveLength(3)
+    await expect(testDataSource.runMigrations()).resolves.toHaveLength(4)
 
     const tableResult: unknown = await testDataSource.query(`
       SELECT tablename AS name

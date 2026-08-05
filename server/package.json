@@ -20,6 +20,7 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:auth": "jest --config ./test/jest-auth.json --runInBand",
     "test:master-data": "jest --config ./test/jest-master-data.json --runInBand",
+    "test:ingest": "jest --config ./test/jest-ingest.json --runInBand",
     "test:migration": "jest --config ./test/jest-migration.json --runInBand",
     "test:seed": "jest --config ./test/jest-seed.json --runInBand",
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
@@ -42,7 +43,8 @@
     "pg": "^8.22.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
-    "typeorm": "^0.3.31"
+    "typeorm": "^0.3.31",
+    "xlsx": "^0.18.5"
   },
   "jest": {
     "moduleFileExtensions": [
