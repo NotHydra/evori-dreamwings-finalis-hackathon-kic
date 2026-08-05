@@ -5,6 +5,7 @@ import { AddFuelReferenceEntries1785901200000 } from "@/database/migrations/1785
 import { AllowInvalidFuelReferenceSourceRanges1785904800000 } from "@/database/migrations/1785904800000-allow-invalid-fuel-reference-source-ranges"
 import { AddIngestIdempotencyAndReplacements1785912000000 } from "@/database/migrations/1785912000000-add-ingest-idempotency-and-replacements"
 import { AddCalculationResultMetadata1785926400000 } from "@/database/migrations/1785926400000-add-calculation-result-metadata"
+import { AddAnalyticsCacheMetadata1785930000000 } from "@/database/migrations/1785930000000-add-analytics-cache-metadata"
 
 const TEST_DATABASE_NAME = "kideco_migration_test"
 
@@ -102,6 +103,7 @@ describe("database migrations", () => {
         AllowInvalidFuelReferenceSourceRanges1785904800000,
         AddIngestIdempotencyAndReplacements1785912000000,
         AddCalculationResultMetadata1785926400000,
+        AddAnalyticsCacheMetadata1785930000000,
       ],
       migrationsRun: false,
       migrationsTableName: "migrations",
@@ -121,7 +123,7 @@ describe("database migrations", () => {
   })
 
   it("creates every domain table, required extension, and monthly partition", async () => {
-    await expect(testDataSource.runMigrations()).resolves.toHaveLength(5)
+    await expect(testDataSource.runMigrations()).resolves.toHaveLength(6)
 
     const tableResult: unknown = await testDataSource.query(`
       SELECT tablename AS name

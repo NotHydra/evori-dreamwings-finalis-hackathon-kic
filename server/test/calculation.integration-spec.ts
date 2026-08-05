@@ -6,6 +6,7 @@ import { Test } from "@nestjs/testing"
 import request from "supertest"
 import { DataSource } from "typeorm"
 
+import { AnalyticsModule } from "@/analytics/analytics.module"
 import { AuthModule } from "@/auth/auth.module"
 import type { AuthTokensResponse } from "@/auth/auth.types"
 import { CalculationModule } from "@/calculation/calculation.module"
@@ -30,6 +31,7 @@ import { AddFuelReferenceEntries1785901200000 } from "@/database/migrations/1785
 import { AllowInvalidFuelReferenceSourceRanges1785904800000 } from "@/database/migrations/1785904800000-allow-invalid-fuel-reference-source-ranges"
 import { AddIngestIdempotencyAndReplacements1785912000000 } from "@/database/migrations/1785912000000-add-ingest-idempotency-and-replacements"
 import { AddCalculationResultMetadata1785926400000 } from "@/database/migrations/1785926400000-add-calculation-result-metadata"
+import { AddAnalyticsCacheMetadata1785930000000 } from "@/database/migrations/1785930000000-add-analytics-cache-metadata"
 import { seedDatabase } from "@/database/seeds/seed-database"
 
 const TEST_DATABASE_NAME = "kideco_calculation_test"
@@ -111,6 +113,7 @@ describe("calculation and Fuel Ratio API", () => {
         AllowInvalidFuelReferenceSourceRanges1785904800000,
         AddIngestIdempotencyAndReplacements1785912000000,
         AddCalculationResultMetadata1785926400000,
+        AddAnalyticsCacheMetadata1785930000000,
       ],
       migrationsRun: false,
       migrationsTableName: "migrations",
@@ -163,7 +166,12 @@ describe("calculation and Fuel Ratio API", () => {
     )
 
     const moduleFixture = await Test.createTestingModule({
-      imports: [AuthModule, CalculationModule, ConfigModule.forRoot({ isGlobal: true })],
+      imports: [
+        AuthModule,
+        AnalyticsModule,
+        CalculationModule,
+        ConfigModule.forRoot({ isGlobal: true }),
+      ],
     })
       .overrideProvider(DATABASE_DATA_SOURCE)
       .useValue(dataSource)
@@ -229,6 +237,41 @@ describe("calculation and Fuel Ratio API", () => {
       .set("authorization", authorization)
       .expect(200)
     expect(envelope<{ attribution: unknown }>(deviation.body).meta.provenance).toBeDefined()
+  })
+
+  it("exposes derived analytics with honest missing-data states", async () => {
+    const tokens = await login()
+    const authorization = `Bearer ${tokens.accessToken}`
+    const query = {
+      contractorId: contractor.id,
+      from: "2026-08-05",
+      to: "2026-08-05",
+    }
+    const emission = await request(httpServer)
+      .get("/api/v1/emission")
+      .query(query)
+      .set("authorization", authorization)
+      .expect(200)
+    expect(
+      envelope<{ total: { emissionKgCo2e: number } }>(emission.body).data?.total.emissionKgCo2e
+    ).toBe(707.52)
+
+    const cost = await request(httpServer)
+      .get("/api/v1/cost")
+      .query(query)
+      .set("authorization", authorization)
+      .expect(200)
+    const costEnvelope = envelope<{ total: { costIdr: number | null }; findings: string[] }>(
+      cost.body
+    )
+    expect(costEnvelope.data?.total.costIdr).toBeNull()
+    expect(costEnvelope.data?.findings).toContain("PRICE_MISSING")
+
+    await request(httpServer)
+      .get("/api/v1/forecast")
+      .query({ ...query, metric: "fuel_liters", horizonDays: 7 })
+      .set("authorization", authorization)
+      .expect(422)
   })
 
   it("requires human authentication and keeps recomputation idempotent", async () => {

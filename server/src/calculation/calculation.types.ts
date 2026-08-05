@@ -48,3 +48,20 @@ export interface RollupValue {
   productionBcm: number
   ratio: number | null
 }
+
+export interface BaselineOverrides {
+  annualTargetBcm?: number
+  haulDistanceKm?: number
+  populationByUnitType?: Record<string, number>
+  fuelRateByUnitType?: Record<string, number>
+  availabilityByActivity?: Partial<Record<Activity, { pa: number; ua: number }>>
+}
+
+export interface BaselinePreview {
+  byActivity: Record<Activity, number | null>
+  total: number | null
+  denominator: number | null
+  monthlyPlanIds: string[]
+  spoVersionIds: string[]
+  targetIds: string[]
+}

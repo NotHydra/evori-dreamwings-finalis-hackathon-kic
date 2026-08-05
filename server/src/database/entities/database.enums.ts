@@ -57,3 +57,10 @@ export enum ScopeType {
   ContractorActivity = "contractor_activity",
   Activity = "activity",
 }
+
+export enum Metric {
+  FuelLiters = "fuel_liters",
+  EmissionKg = "emission_kg",
+  CostIdr = "cost_idr",
+  ProductionBcm = "production_bcm",
+}

@@ -4,7 +4,13 @@ import type { DataSource, EntityManager } from "typeorm"
 import { DatabaseConnectionService } from "@/database/database-connection.service"
 import { Activity, PeriodType, ScopeType } from "@/database/entities/database.enums"
 
-import type { CalculationFinding, CalculationRow, Coverage } from "./calculation.types"
+import type {
+  BaselineOverrides,
+  BaselinePreview,
+  CalculationFinding,
+  CalculationRow,
+  Coverage,
+} from "./calculation.types"
 import {
   actualProduction,
   attributeChain,
@@ -218,6 +224,68 @@ export class CalculationService {
 
   async recompute(query: FuelRatioQuery): Promise<AnalyticalSnapshot> {
     return this.calculate(query)
+  }
+
+  async previewBaseline(
+    query: Pick<FuelRatioQuery, "contractorId" | "from" | "to">,
+    overrides: BaselineOverrides = {}
+  ): Promise<BaselinePreview> {
+    const dataSource = await this.connection.getDataSource()
+    const plans = await this.plans(dataSource, {
+      ...query,
+      periodType: PeriodType.Month,
+    })
+    const targets = await this.targets(dataSource, {
+      ...query,
+      periodType: PeriodType.Month,
+    })
+    const target = targets[0] === undefined ? null : number(targets[0].target_bcm)
+    const denominator = overrides.annualTargetBcm ?? target
+    const adjustedPlans = plans.map((plan) => ({
+      ...plan,
+      haul_distance_km:
+        overrides.haulDistanceKm === undefined
+          ? plan.haul_distance_km
+          : String(overrides.haulDistanceKm),
+      planned_qty: overrides.populationByUnitType?.[plan.unit_type_id] ?? plan.planned_qty,
+      fuel_mid:
+        overrides.fuelRateByUnitType?.[plan.unit_type_id] === undefined
+          ? plan.fuel_mid
+          : String(overrides.fuelRateByUnitType[plan.unit_type_id]),
+      pa:
+        overrides.availabilityByActivity?.[plan.activity]?.pa === undefined
+          ? plan.pa
+          : String(overrides.availabilityByActivity[plan.activity]?.pa),
+      ua:
+        overrides.availabilityByActivity?.[plan.activity]?.ua === undefined
+          ? plan.ua
+          : String(overrides.availabilityByActivity[plan.activity]?.ua),
+    }))
+    const rows = this.baselineRows(adjustedPlans, denominator)
+    const byActivity = Object.fromEntries(
+      Object.values(Activity).map((activity) => [
+        activity,
+        activityIsFamilyA(activity)
+          ? familyA(rows.rows.get(activity) ?? [])
+          : familyB(rows.rows.get(activity) ?? [], denominator ?? 0),
+      ])
+    ) as Record<Activity, number | null>
+    return {
+      byActivity,
+      denominator,
+      monthlyPlanIds: [...new Set(plans.map((plan) => plan.plan_id))].sort(),
+      spoVersionIds: [
+        ...new Set(
+          plans.flatMap((plan) =>
+            [plan.availability_id, plan.fuel_spo_id, plan.productivity_spo_id].filter(
+              (value): value is string => value !== null
+            )
+          )
+        ),
+      ].sort(),
+      targetIds: targets.map((targetRow) => targetRow.id).sort(),
+      total: totalFromComponents(Object.values(byActivity)),
+    }
   }
 
   async refreshRollups(contractorId: string, businessDate: string): Promise<void> {

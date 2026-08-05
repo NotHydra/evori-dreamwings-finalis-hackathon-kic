@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common"
 import { ConfigModule } from "@nestjs/config"
 
+import { AnalyticsModule } from "@/analytics/analytics.module"
 import { AuthModule } from "@/auth/auth.module"
 import { CalculationModule } from "@/calculation/calculation.module"
 import { validateEnvironment } from "@/config/environment"
@@ -17,6 +18,7 @@ import { MasterDataModule } from "@/master-data/master-data.module"
       validate: validateEnvironment,
     }),
     AuthModule,
+    AnalyticsModule,
     CalculationModule,
     DatabaseModule,
     HealthModule,
