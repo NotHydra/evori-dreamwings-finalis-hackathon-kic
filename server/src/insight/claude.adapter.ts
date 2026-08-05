@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common"
+import { Inject, Injectable, Optional } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config"
 
 import { validateInsightContent } from "./content-validator"
@@ -6,6 +6,8 @@ import type { ClaudeAdapter, InsightContent, InsightPayload } from "./insight.ty
 import { validateNumericTokens } from "./numeric-guard"
 
 const SYSTEM_PROMPT = `Anda adalah mining operations analyst Kideco. Tulis insight dalam Bahasa Indonesia dengan technical terms Fuel Ratio, BCM, baseline, shift, dan SPO tetap dalam bahasa Inggris. Anda hanya boleh mengutip angka yang ada di payload. Jangan menghitung, mengestimasi, atau membuat angka baru. Hanya keluarkan JSON sesuai schema insight. Findings wajib mencantumkan path payload pada cites. Recommended checks hanya tindakan investigatif; jangan menuduh contractor dan jangan memberi rekomendasi komersial.`
+
+export const CLAUDE_REQUEST = "CLAUDE_REQUEST"
 
 export class ClaudeProviderError extends Error {
   constructor(message: string) {
@@ -20,7 +22,7 @@ export class ClaudeNarrationAdapter implements ClaudeAdapter {
 
   constructor(
     private readonly config: ConfigService,
-    request?: typeof fetch
+    @Optional() @Inject(CLAUDE_REQUEST) request?: typeof fetch
   ) {
     this.request = request ?? fetch
   }
