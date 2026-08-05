@@ -48,8 +48,8 @@ function Hero({ tab }: { tab: TabKey }) {
   const target = tabSectionIds(tab)[0]
 
   return (
-    <header className="border-b border-border py-12">
-      <div className="mx-auto w-full max-w-6xl px-6">
+    <header className="border-b border-border py-14">
+      <div className="w-full px-1 lg:px-2">
         <div className="text-2xs font-bold tracking-[0.12em] text-muted-foreground uppercase">
           {hero.kicker}
         </div>
@@ -162,8 +162,8 @@ export function DesignSystemPage() {
             </div>
           </div>
 
-          <div className="mx-auto flex w-full max-w-[1400px] gap-8 px-4 lg:px-8">
-            <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col gap-4 overflow-y-auto py-6 lg:flex">
+          <div className="mx-auto flex w-full max-w-[1720px] gap-8 px-4 lg:px-8">
+            <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col gap-4 overflow-y-auto py-7 lg:flex">
               <Wordmark />
               <div className="flex items-center gap-2">
                 <LanguageSwitcher />
@@ -173,8 +173,8 @@ export function DesignSystemPage() {
             </aside>
 
             <main className="min-w-0 flex-1 pb-20">
-              <div className="sticky top-14 z-30 -mx-4 border-b border-border bg-background/90 px-4 backdrop-blur-md lg:top-0 lg:mx-0 lg:px-0">
-                <TabsList variant="line" className="h-11 w-full justify-start gap-4 px-2 lg:px-6">
+              <div className="sticky top-14 z-30 -mx-4 border-b border-border bg-background/95 px-4 pt-4 backdrop-blur-md lg:top-0 lg:mx-0 lg:px-0 lg:pt-7">
+                <TabsList variant="line" className="h-12 w-full justify-start gap-7 px-2 lg:px-0">
                   <TabsTrigger value="foundation" className="flex-none px-1 text-sm">
                     {copy.tabs.foundation}
                   </TabsTrigger>
@@ -191,7 +191,9 @@ export function DesignSystemPage() {
                 <TabPanel tab="components" />
               </TabsContent>
 
-              <footer className="px-6 pt-10 text-xs text-muted-foreground">{copy.footer}</footer>
+              <footer className="px-1 pt-10 text-xs text-muted-foreground lg:px-2">
+                {copy.footer}
+              </footer>
             </main>
           </div>
         </Tabs>
