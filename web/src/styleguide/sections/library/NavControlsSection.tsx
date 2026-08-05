@@ -18,33 +18,40 @@ import {
 import { Check, Lock } from "@/lib/icons"
 import { cn } from "@/lib/utils"
 
-import { Section, SubCard } from "../primitives"
+import { useCopy, useEntryLabels } from "../../copy"
+import { ComponentEntry, type PropSpec } from "../../primitives"
+import { DocSection } from "../doc-section"
 
-const steps = [
-  { label: "Upload", meta: "data received", state: "done" },
-  { label: "Normalisasi", meta: "in progress", state: "active" },
-  { label: "Haul cycle", meta: "blocked, road", state: "blocked" },
-  { label: "Reconcile", meta: "not started", state: "upcoming" },
+const LINK_PROPS: PropSpec[] = [{ name: "isActive", type: "boolean", default: "false" }]
+
+const STEPS = [
+  { label: "Unggah", meta: "data diterima", state: "done" },
+  { label: "Normalisasi", meta: "sedang berjalan", state: "active" },
+  { label: "Hitung", meta: "menunggu", state: "blocked" },
+  { label: "Rekonsiliasi", meta: "belum mulai", state: "upcoming" },
 ] as const
 
-const dot: Record<string, string> = {
+const DOT: Record<string, string> = {
   done: "bg-success text-white",
   active: "bg-primary text-primary-foreground",
   blocked: "bg-destructive text-destructive-foreground",
   upcoming: "bg-muted text-muted-foreground",
 }
 
-export function NavigationSection() {
+export function NavControlsSection() {
+  const { entries } = useCopy().sections["nav-controls"]
+  const labels = useEntryLabels()
+
   return (
-    <Section
-      id="navigation"
-      kicker="10. Navigation"
-      title="Breadcrumb, pagination, and stepper"
-      lead="Hierarchical trails, paged data, and a lifecycle stepper for the data intake pipeline."
-    >
+    <DocSection id="nav-controls" group="navigation">
       <div className="flex flex-col gap-6">
         <div className="grid gap-6 lg:grid-cols-2">
-          <SubCard title="Breadcrumb">
+          <ComponentEntry
+            name="Breadcrumb"
+            purpose={entries.Breadcrumb}
+            importPath="@/components/ui/breadcrumb"
+            labels={labels}
+          >
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem>
@@ -56,13 +63,19 @@ export function NavigationSection() {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>HD-04</BreadcrumbPage>
+                  <BreadcrumbPage>Hauling</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
-          </SubCard>
+          </ComponentEntry>
 
-          <SubCard title="Pagination">
+          <ComponentEntry
+            name="Pagination"
+            purpose={entries.Pagination}
+            importPath="@/components/ui/pagination"
+            props={LINK_PROPS}
+            labels={labels}
+          >
             <Pagination className="justify-start">
               <PaginationContent>
                 <PaginationItem>
@@ -77,9 +90,6 @@ export function NavigationSection() {
                   <PaginationLink href="#">2</PaginationLink>
                 </PaginationItem>
                 <PaginationItem>
-                  <PaginationLink href="#">3</PaginationLink>
-                </PaginationItem>
-                <PaginationItem>
                   <PaginationEllipsis />
                 </PaginationItem>
                 <PaginationItem>
@@ -90,39 +100,39 @@ export function NavigationSection() {
                 </PaginationItem>
               </PaginationContent>
             </Pagination>
-          </SubCard>
+          </ComponentEntry>
         </div>
 
-        <SubCard title="Stepper" description="data intake lifecycle">
-          <ol className="flex flex-col gap-4 sm:flex-row sm:gap-2">
-            {steps.map((s, i) => (
-              <li key={s.label} className="flex flex-1 items-start gap-3 sm:flex-col sm:gap-2">
+        <ComponentEntry name="Stepper" purpose={entries.Stepper} labels={labels}>
+          <ol className="flex w-full flex-col gap-4 sm:flex-row sm:gap-2">
+            {STEPS.map((step, index) => (
+              <li key={step.label} className="flex flex-1 items-start gap-3 sm:flex-col sm:gap-2">
                 <div className="flex items-center gap-3 sm:w-full">
                   <span
                     className={cn(
                       "flex size-6 shrink-0 items-center justify-center rounded-full text-2xs font-bold",
-                      dot[s.state]
+                      DOT[step.state]
                     )}
                   >
-                    {s.state === "done" ? (
+                    {step.state === "done" ? (
                       <Check className="size-3.5" />
-                    ) : s.state === "blocked" ? (
+                    ) : step.state === "blocked" ? (
                       <Lock className="size-3" />
                     ) : (
-                      i + 1
+                      index + 1
                     )}
                   </span>
                   <span className="hidden h-px flex-1 bg-border sm:block" />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-sm font-medium">{s.label}</span>
-                  <span className="text-2xs text-muted-foreground">{s.meta}</span>
+                  <span className="text-sm font-medium">{step.label}</span>
+                  <span className="text-2xs text-muted-foreground">{step.meta}</span>
                 </div>
               </li>
             ))}
           </ol>
-        </SubCard>
+        </ComponentEntry>
       </div>
-    </Section>
+    </DocSection>
   )
 }

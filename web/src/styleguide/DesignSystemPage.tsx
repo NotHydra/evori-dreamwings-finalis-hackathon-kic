@@ -1,82 +1,32 @@
 import * as React from "react"
 
+import { LanguageSwitcher, ThemeToggle } from "@/components/mine/topbar-controls"
 import { Button } from "@/components/ui/button"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { Fuel, Moon, Sun } from "@/lib/icons"
-import { useTheme } from "@/lib/use-theme"
+import { Fuel } from "@/lib/icons"
 import { cn } from "@/lib/utils"
 
-import { BadgesSection } from "./sections/BadgesSection"
-import { ButtonsSection } from "./sections/ButtonsSection"
-import { ChartsSection } from "./sections/ChartsSection"
-import { ColorsSection } from "./sections/ColorsSection"
-import { ControlsSection } from "./sections/ControlsSection"
-import { DataSection } from "./sections/DataSection"
-import { DisclosureSection } from "./sections/DisclosureSection"
-import { DomainContentSection } from "./sections/DomainContentSection"
-import { DomainDataSection } from "./sections/DomainDataSection"
-import { DomainProgressSection } from "./sections/DomainProgressSection"
-import { DomainScoresSection } from "./sections/DomainScoresSection"
-import { DomainStatusSection } from "./sections/DomainStatusSection"
-import { FeedbackSection } from "./sections/FeedbackSection"
-import { FormsSection } from "./sections/FormsSection"
-import { IconsSection } from "./sections/IconsSection"
-import { NavigationSection } from "./sections/NavigationSection"
-import { OverlaysSection } from "./sections/OverlaysSection"
-import { ShellSection } from "./sections/ShellSection"
-import { SurfacesSection } from "./sections/SurfacesSection"
-import { TokensSection } from "./sections/TokensSection"
-import { TypographySection } from "./sections/TypographySection"
+import { useCopy } from "./copy"
+import { type TabKey, TABS, tabSectionIds } from "./registry"
 
-const NAV_GROUPS = [
-  { group: "Overview", links: [["overview", "Introduction"]] },
-  {
-    group: "Foundations",
-    links: [
-      ["colors", "Colors"],
-      ["type", "Typography"],
-      ["tokens", "Tokens"],
-      ["icons", "Icons"],
-    ],
-  },
-  {
-    group: "Components",
-    links: [
-      ["buttons", "Buttons"],
-      ["badges", "Badges"],
-      ["forms", "Forms"],
-      ["controls", "Controls"],
-      ["disclosure", "Disclosure"],
-      ["navigation", "Navigation"],
-      ["feedback", "Feedback"],
-      ["data", "Data"],
-      ["surfaces", "Surfaces"],
-      ["overlays", "Overlays"],
-      ["charts", "Charts"],
-    ],
-  },
-  {
-    group: "Patterns",
-    links: [
-      ["shell", "App Shell"],
-      ["domain-status", "Status & Labels"],
-      ["domain-scores", "Metrics"],
-      ["domain-progress", "Progress & Bars"],
-      ["domain-content", "Content & Layout"],
-      ["domain-data", "Tables"],
-    ],
-  },
-] as const
+function isTabKey(value: string | null): value is TabKey {
+  return value === "foundation" || value === "components"
+}
 
-const ALL_IDS = NAV_GROUPS.flatMap((g) => g.links.map((l) => l[0]))
+function initialTab(): TabKey {
+  const value = new URLSearchParams(window.location.search).get("tab")
+  return isTabKey(value) ? value : "foundation"
+}
 
 function useScrollSpy(ids: readonly string[]) {
-  const [active, setActive] = React.useState<string>(ids[0])
+  const [seen, setSeen] = React.useState<string | null>(null)
+
   React.useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) setActive(entry.target.id)
+          if (entry.isIntersecting) setSeen(entry.target.id)
         }
       },
       { rootMargin: "0px 0px -78% 0px", threshold: 0 }
@@ -87,151 +37,164 @@ function useScrollSpy(ids: readonly string[]) {
     })
     return () => observer.disconnect()
   }, [ids])
-  return active
+
+  // Falls back to the first id so switching tabs cannot leave a stale highlight.
+  return seen && ids.includes(seen) ? seen : ids[0]
 }
 
-function ThemeToggle() {
-  const { resolvedTheme, toggle } = useTheme()
-  const isDark = resolvedTheme === "dark"
+function Hero({ tab }: { tab: TabKey }) {
+  const copy = useCopy()
+  const hero = tab === "foundation" ? copy.hero.foundation : copy.hero.components
+  const target = tabSectionIds(tab)[0]
+
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={toggle}
-      className="w-full justify-start gap-2"
-      aria-label="Toggle theme"
-    >
-      {isDark ? <Sun /> : <Moon />}
-      {isDark ? "Light mode" : "Dark mode"}
-    </Button>
+    <header className="border-b border-border py-12">
+      <div className="mx-auto w-full max-w-6xl px-6">
+        <div className="text-2xs font-bold tracking-[0.12em] text-muted-foreground uppercase">
+          {hero.kicker}
+        </div>
+        <h1 className="mt-3 max-w-2xl font-heading text-3xl font-bold tracking-tight sm:text-4xl">
+          {hero.title}
+        </h1>
+        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+          {hero.lead}
+        </p>
+        <div className="mt-6">
+          <Button render={<a href={`#${target}`} />}>{hero.cta}</Button>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+function Wordmark({ compact }: { compact?: boolean }) {
+  const copy = useCopy()
+  return (
+    <a href="#top" className="flex items-center gap-2">
+      <span
+        className={cn(
+          "flex items-center justify-center rounded-lg bg-primary text-primary-foreground",
+          compact ? "size-7" : "size-8"
+        )}
+      >
+        <Fuel className="size-4" />
+      </span>
+      <span className="flex flex-col leading-tight">
+        <span className="text-sm font-bold">{copy.brand.product}</span>
+        <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
+          {copy.brand.kind}
+        </span>
+      </span>
+    </a>
+  )
+}
+
+function SectionNav({ tab, active }: { tab: TabKey; active: string }) {
+  const copy = useCopy()
+
+  return (
+    <nav className="flex flex-col gap-3">
+      {TABS[tab].map((group) => (
+        <div key={group.group}>
+          <div className="px-2 pb-1.5 text-2xs font-bold tracking-wider text-muted-foreground uppercase">
+            {copy.groups[group.group]}
+          </div>
+          <ul className="flex flex-col gap-0.5">
+            {group.entries.map((entry) => (
+              <li key={entry.id}>
+                <a
+                  href={`#${entry.id}`}
+                  aria-current={active === entry.id ? "true" : undefined}
+                  className={cn(
+                    "block rounded-md px-2.5 py-1.5 text-sm transition-colors",
+                    active === entry.id
+                      ? "bg-accent font-medium text-accent-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                >
+                  {copy.sections[entry.id].label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  )
+}
+
+function TabPanel({ tab }: { tab: TabKey }) {
+  return (
+    <>
+      <Hero tab={tab} />
+      {TABS[tab].flatMap((group) => group.entries.map((entry) => entry.render()))}
+    </>
   )
 }
 
 export function DesignSystemPage() {
-  const active = useScrollSpy(ALL_IDS)
+  const copy = useCopy()
+  const [tab, setTab] = React.useState<TabKey>(initialTab)
+  const ids = React.useMemo(() => tabSectionIds(tab), [tab])
+  const active = useScrollSpy(ids)
+
+  const changeTab = React.useCallback((next: TabKey) => {
+    setTab(next)
+    const params = new URLSearchParams(window.location.search)
+    params.set("tab", next)
+    window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`)
+    window.scrollTo({ top: 0 })
+  }, [])
 
   return (
     <TooltipProvider>
-      <div className="min-h-svh bg-background text-foreground">
-        {/* Mobile top bar */}
-        <div className="sticky top-0 z-40 flex h-14 items-center justify-between gap-3 border-b border-border bg-background/90 px-4 backdrop-blur-md lg:hidden">
-          <a href="#overview" className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Fuel className="size-4" />
-            </span>
-            <span className="text-sm font-bold">
-              Fuel Ratio <span className="font-medium text-muted-foreground">Design System</span>
-            </span>
-          </a>
-          <ThemeToggle />
-        </div>
+      <div id="top" className="min-h-svh bg-background text-foreground">
+        <Tabs
+          value={tab}
+          onValueChange={(value) => changeTab(value as TabKey)}
+          className="gap-0 data-horizontal:flex-col"
+        >
+          <div className="sticky top-0 z-40 flex h-14 items-center justify-between gap-3 border-b border-border bg-background/90 px-4 backdrop-blur-md lg:hidden">
+            <Wordmark compact />
+            <div className="flex items-center gap-2">
+              <LanguageSwitcher />
+              <ThemeToggle />
+            </div>
+          </div>
 
-        <div className="mx-auto flex w-full max-w-[1400px] gap-8 px-4 lg:px-8">
-          {/* Floating sidebar (desktop) */}
-          <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col gap-4 overflow-y-auto py-6 lg:flex">
-            <a href="#overview" className="flex items-center gap-2 px-2">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Fuel className="size-4" />
-              </span>
-              <span className="flex flex-col leading-tight">
-                <span className="text-sm font-bold">Fuel Ratio Monitoring</span>
-                <span className="font-mono text-2xs tracking-wider text-muted-foreground uppercase">
-                  Design System
-                </span>
-              </span>
-            </a>
-
-            <ThemeToggle />
-
-            <nav className="flex flex-col gap-3">
-              {NAV_GROUPS.map((g) => (
-                <div key={g.group}>
-                  <div className="px-2 pb-1.5 text-2xs font-bold tracking-wider text-muted-foreground uppercase">
-                    {g.group}
-                  </div>
-                  <ul className="flex flex-col gap-0.5">
-                    {g.links.map(([id, label]) => (
-                      <li key={id}>
-                        <a
-                          href={`#${id}`}
-                          aria-current={active === id ? "true" : undefined}
-                          className={cn(
-                            "block rounded-md px-2.5 py-1.5 text-sm transition-colors",
-                            active === id
-                              ? "bg-accent font-medium text-accent-foreground"
-                              : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                          )}
-                        >
-                          {label}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </nav>
-          </aside>
-
-          {/* Content */}
-          <main className="min-w-0 flex-1 pb-20">
-            <header id="overview" className="scroll-mt-16 border-b border-border py-14">
-              <div className="text-xs font-bold tracking-[0.12em] text-muted-foreground uppercase">
-                Design System &amp; Component Library
+          <div className="mx-auto flex w-full max-w-[1400px] gap-8 px-4 lg:px-8">
+            <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col gap-4 overflow-y-auto py-6 lg:flex">
+              <Wordmark />
+              <div className="flex items-center gap-2">
+                <LanguageSwitcher />
+                <ThemeToggle />
               </div>
-              <h1 className="mt-3 max-w-2xl font-heading text-3xl font-bold tracking-tight sm:text-5xl">
-                Industrial intelligence UI with a precise red signal.
-              </h1>
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-                A living design system on shadcn/ui (Base UI primitives), driven by the tokens in{" "}
-                <code className="font-mono text-foreground">design-system/styles/tokens.css</code>.
-                Every component below is the real primitive styled by that token contract: edit the
-                tokens and this page changes with the app.
-              </p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Button render={<a href="#colors" />}>Browse foundations</Button>
-                <Button
-                  variant="outline"
-                  render={
-                    <a
-                      href="https://tweakcn.com/themes/cmqey7r21000204l709hdgsiy"
-                      target="_blank"
-                      rel="noreferrer"
-                    />
-                  }
-                >
-                  Open tweakcn theme
-                </Button>
+              <SectionNav tab={tab} active={active} />
+            </aside>
+
+            <main className="min-w-0 flex-1 pb-20">
+              <div className="sticky top-14 z-30 -mx-4 border-b border-border bg-background/90 px-4 backdrop-blur-md lg:top-0 lg:mx-0 lg:px-0">
+                <TabsList variant="line" className="h-11 w-full justify-start gap-4 px-2 lg:px-6">
+                  <TabsTrigger value="foundation" className="flex-none px-1 text-sm">
+                    {copy.tabs.foundation}
+                  </TabsTrigger>
+                  <TabsTrigger value="components" className="flex-none px-1 text-sm">
+                    {copy.tabs.components}
+                  </TabsTrigger>
+                </TabsList>
               </div>
-            </header>
 
-            <ColorsSection />
-            <TypographySection />
-            <TokensSection />
-            <IconsSection />
-            <ButtonsSection />
-            <BadgesSection />
-            <FormsSection />
-            <ControlsSection />
-            <DisclosureSection />
-            <NavigationSection />
-            <FeedbackSection />
-            <DataSection />
-            <SurfacesSection />
-            <OverlaysSection />
-            <ChartsSection />
-            <ShellSection />
-            <DomainStatusSection />
-            <DomainScoresSection />
-            <DomainProgressSection />
-            <DomainContentSection />
-            <DomainDataSection />
+              <TabsContent value="foundation">
+                <TabPanel tab="foundation" />
+              </TabsContent>
+              <TabsContent value="components">
+                <TabPanel tab="components" />
+              </TabsContent>
 
-            <footer className="pt-10 text-xs text-muted-foreground">
-              Fuel Ratio Monitoring Design System. Tokens sourced from{" "}
-              <code className="font-mono">design-system/styles/tokens.css</code>
-            </footer>
-          </main>
-        </div>
+              <footer className="px-6 pt-10 text-xs text-muted-foreground">{copy.footer}</footer>
+            </main>
+          </div>
+        </Tabs>
       </div>
     </TooltipProvider>
   )
