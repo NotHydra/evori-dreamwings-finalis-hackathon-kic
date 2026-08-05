@@ -21,7 +21,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 
 import { useCopy, useEntryLabels } from "../../copy"
-import { ComponentEntry, type PropSpec } from "../../primitives"
+import { ComponentEntry, type PropSpec, Specimen } from "../../primitives"
 import { DocSection } from "../doc-section"
 
 const FIELD_PROPS: PropSpec[] = [
@@ -156,10 +156,20 @@ export function FormsSection() {
             props={TOGGLE_PROPS}
             labels={labels}
           >
-            <Field orientation="horizontal">
-              <Switch id="sync" defaultChecked />
-              <FieldLabel htmlFor="sync">Sinkron otomatis</FieldLabel>
-            </Field>
+            <Specimen label="state">
+              <Field orientation="horizontal">
+                <Switch id="sync" defaultChecked />
+                <FieldLabel htmlFor="sync">Aktif</FieldLabel>
+              </Field>
+              <Field orientation="horizontal">
+                <Switch id="sync-off" />
+                <FieldLabel htmlFor="sync-off">Nonaktif</FieldLabel>
+              </Field>
+              <Field orientation="horizontal">
+                <Switch id="sync-disabled" disabled />
+                <FieldLabel htmlFor="sync-disabled">Disabled</FieldLabel>
+              </Field>
+            </Specimen>
           </ComponentEntry>
 
           <ComponentEntry

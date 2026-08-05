@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 export type MineStatus = "active" | "normal" | "watch" | "critical" | "draft"
 
 const statusStyles: Record<MineStatus, string> = {
-  active: "border-primary/25 bg-accent text-accent-foreground",
+  active: "border-signal/25 bg-signal/10 text-signal",
   normal: "border-success/25 bg-success-subtle text-success-foreground",
   watch: "border-warning/30 bg-warning-subtle text-warning-foreground",
   critical: "border-destructive/30 bg-destructive/10 text-destructive",

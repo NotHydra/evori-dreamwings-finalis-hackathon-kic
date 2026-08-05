@@ -128,8 +128,8 @@ const id = {
     },
     shape: {
       label: "Radius dan elevasi",
-      title: "Sudut kecil, bayangan tipis",
-      lead: "Radius dasar 0.25rem, sengaja tegas agar terbaca sebagai perkakas industri. Bayangan dipakai hemat: sebagian besar permukaan cukup memakai garis rambut dan latar muted.",
+      title: "Sudut medium, bayangan lembut",
+      lead: "Radius dasar 0.5rem menjaga kontrol tetap ramah tanpa mengurangi presisi dashboard. Elevasi dibangun dari border tipis dan ambient shadow berlapis.",
       entries: {
         radius: "Skala radius. Setiap langkah dihitung dari `--radius`.",
         recipe: "Bahan bayangan. Ubah di sini kalau ingin menggeser seluruh elevasi sekaligus.",
@@ -224,11 +224,12 @@ const id = {
     "container-surfaces": {
       label: "Kartu dan permukaan",
       title: "Kartu dan permukaan",
-      lead: "Kartu memakai garis rambut, bukan bayangan tebal. Bayangan disimpan untuk elemen yang benar-benar melayang.",
+      lead: "Kartu memakai border tipis, ambient shadow, dan header band untuk memperjelas hierarki tanpa permukaan yang berat.",
       entries: {
         Card: "Wadah dasar. Susun dari header, konten, dan footer.",
         Separator: "Garis pemisah antar kelompok konten.",
-        IconTile: "Ubin ikon berwarna sebagai penanda visual kategori.",
+        IconTile:
+          "Ubin ikon tonal untuk KPI dan empty state. Navigasi dan tombol memakai ikon tanpa ubin.",
       },
     },
     "container-disclosure": {
@@ -503,8 +504,8 @@ const en: StyleguideCopy = {
     },
     shape: {
       label: "Radius and elevation",
-      title: "Small corners, thin shadows",
-      lead: "The base radius is 0.25rem, deliberately crisp so it reads as industrial tooling. Shadows are rationed: most surfaces need only a hairline and a muted background.",
+      title: "Medium corners, soft shadows",
+      lead: "The 0.5rem base radius keeps controls approachable without reducing dashboard precision. Elevation combines a thin border with layered ambient shadows.",
       entries: {
         radius: "The radius scale. Every step is derived from `--radius`.",
         recipe: "Shadow ingredients. Change these to shift every elevation at once.",
@@ -600,11 +601,12 @@ const en: StyleguideCopy = {
     "container-surfaces": {
       label: "Cards and surfaces",
       title: "Cards and surfaces",
-      lead: "Cards use a hairline, not a heavy shadow. Shadows are saved for things that genuinely float.",
+      lead: "Cards use a thin border, ambient shadow, and header band to clarify hierarchy without heavy surfaces.",
       entries: {
         Card: "The base container. Compose it from header, content, and footer.",
         Separator: "A rule between groups of content.",
-        IconTile: "A colored icon tile used as a category marker.",
+        IconTile:
+          "A tonal icon tile for KPIs and empty states. Navigation and buttons use bare icons.",
       },
     },
     "container-disclosure": {

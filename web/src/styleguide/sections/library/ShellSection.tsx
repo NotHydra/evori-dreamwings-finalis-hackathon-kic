@@ -44,7 +44,7 @@ export function ShellSection() {
                     <span
                       key={label}
                       data-active={active}
-                      className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium text-sidebar-foreground data-[active=false]:hover:bg-muted data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground"
+                      className="flex items-center gap-2 rounded-lg border border-transparent px-2.5 py-2 text-sm font-medium text-sidebar-foreground/75 data-[active=false]:hover:bg-sidebar-accent data-[active=true]:border-sidebar-border data-[active=true]:bg-card data-[active=true]:font-semibold data-[active=true]:text-sidebar-foreground data-[active=true]:shadow-xs data-[active=true]:[&_svg]:text-signal"
                     >
                       <Icon className="size-4" />
                       {label}

@@ -21,7 +21,7 @@ export function MineCardHeader({
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-3 border-b border-border p-4",
+        "flex items-center justify-between gap-3 border-b border-border/80 bg-muted/35 p-4",
         className
       )}
     >
@@ -35,7 +35,7 @@ export function MineCardHeader({
           <div className="flex items-center gap-2">
             <span className="font-heading text-sm font-semibold">{title}</span>
             {count != null ? (
-              <span className="rounded-full bg-muted px-1.5 text-2xs font-semibold text-muted-foreground tabular-nums">
+              <span className="rounded-full border border-border bg-card px-1.5 text-2xs font-semibold text-muted-foreground tabular-nums">
                 {count}
               </span>
             ) : null}

@@ -6,9 +6,10 @@ source:
   tweakcn_theme: "https://tweakcn.com/themes/cmqey7r21000204l709hdgsiy"
   theme_id: "cmqey7r21000204l709hdgsiy"
   reused_from: "co-miner-prototype (see docs/DESIGN_SYSTEM_PROVENANCE.md)"
+  visual_reference: "Zellify dashboard screenshots supplied by the team, structure only"
 colors:
   # tweakcn / shadcn semantic tokens - light
-  background: "hsl(0, 0%, 100%)"
+  background: "hsl(210, 10%, 98%)"
   foreground: "hsl(210, 10%, 15%)"
   card: "hsl(0, 0%, 100%)"
   card-foreground: "hsl(210, 10%, 15%)"
@@ -18,15 +19,15 @@ colors:
   primary-foreground: "hsl(0, 0%, 100%)"
   signal: "#eb1529"
   signal-foreground: "hsl(0, 0%, 100%)"
-  secondary: "hsl(210, 10%, 96%)"
+  secondary: "hsl(210, 10%, 95%)"
   secondary-foreground: "hsl(210, 10%, 20%)"
-  muted: "hsl(210, 10%, 97%)"
+  muted: "hsl(210, 10%, 96%)"
   muted-foreground: "hsl(210, 10%, 40%)"
   accent: "hsl(210, 10%, 94%)"
   accent-foreground: "hsl(210, 10%, 22%)"
   destructive: "hsl(0, 84%, 60%)"
-  border: "hsl(210, 10%, 90%)"
-  input: "hsl(210, 10%, 90%)"
+  border: "hsl(210, 10%, 89%)"
+  input: "hsl(210, 10%, 92%)"
   ring: "hsl(356, 84%, 48%)"
   # tweakcn / shadcn semantic tokens - dark
   dark-background: "hsl(210, 10%, 4%)"
@@ -62,21 +63,21 @@ typography:
     fontWeight: 600
     lineHeight: 1.25
 rounded:
-  sm: 0.125rem
-  md: 0.25rem
-  lg: 0.375rem
-  xl: 0.5rem
+  sm: 0.375rem
+  md: 0.5rem
+  lg: 0.625rem
+  xl: 0.75rem
   full: 9999px
 spacing:
   base: 0.28rem
 components:
   button:
-    height: 40px
-    rounded: "{rounded.md}"
+    height: 36px
+    rounded: "{rounded.lg}"
     typography: "{typography.label}"
   input:
-    height: 40px
-    rounded: "{rounded.md}"
+    height: 36px
+    rounded: "{rounded.lg}"
   card:
     rounded: "{rounded.xl}"
 ---
@@ -215,30 +216,38 @@ Pola layout awal:
 
 - App shell: sidebar 280px + topbar 64px.
 - Content: max width nyaman untuk tabel dan kartu KPI.
-- Cards: radius 1rem, border tipis, shadow rendah.
+- Cards: radius 0.75rem, border tipis, ambient shadow rendah.
 - Tables: header muted, row hover lembut, numeric right aligned.
 - Forms: label di atas field, help/error text kecil di bawah.
 
 ## Elevation
 
-Shadow mengikuti tweakcn:
+Elevation memakai border tipis dan ambient shadow berlapis:
 
-- Light: shadow hitam opacity rendah (`0.05`), blur 4px, offset 0 1px.
-- Dark: shadow hitam lebih kuat (`0.4`), blur 8px, offset 0 2px.
+- `shadow-xs` untuk field, tombol outline, dan active navigation.
+- `shadow-sm` untuk card dan table container.
+- `shadow-md` untuk dropdown, popover, dan floating control.
+- `shadow-lg` untuk modal dan drawer.
 
-Pakai elevation seperlunya. Banyak area cukup memakai border dan background
-muted. Modal, popover, drawer, dan dropdown boleh memakai shadow yang lebih
-tegas.
+Shadow harus lembut dan menyebar. Hindari satu bayangan hitam pekat. Permukaan
+yang menetap tetap memakai border sebagai pembentuk utama, sedangkan overlay
+boleh memakai shadow yang lebih tegas.
+
+Pada dark mode, kedalaman tidak bergantung pada shadow. Susun permukaan dari
+`background` yang paling gelap, lalu `card`, `sidebar-accent`, dan `input` untuk
+kontrol interaktif. Border tipis menjaga batas antarlapisan. Token `signal`
+tetap sama agar identitas Kideco konsisten di kedua tema.
 
 ## Shapes
 
-Radius dasar dibuat **tipis** (`0.25rem`), terinspirasi cantor8 (UI mereka
-berkisar 3-4px). Tangga radius diratakan agar `sm` tetap positif dan `xl` tetap
-crisp, bukan membulat. Tujuannya tampilan industrial/presisi, bukan lembut.
+Radius dasar memakai `0.5rem`. Tangga radius dibuat medium agar affordance
+interaktif mudah dikenali, tetapi tetap terukur dan sesuai dashboard operasional.
+Referensi Zellify hanya memengaruhi grammar corner dan elevation. Warna, font,
+aset, serta identitas merek mereka tidak digunakan.
 
-- `sm` untuk badge kecil dan chip.
-- `md` untuk button, input, select.
-- `lg` untuk compact card dan toolbar.
+- `sm` untuk badge kecil dan kontrol internal.
+- `md` untuk item menu dan action kecil.
+- `lg` untuk button, input, select, dan tabs.
 - `xl` untuk card utama dan panel.
 - `full` untuk pill, avatar, dan status dot.
 
