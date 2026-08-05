@@ -69,7 +69,7 @@ Read-only inspection — `git status`, `git log`, `git diff`, `git show`, `git l
 | `docs/` | Verified calculation model, two expert transcripts, 14 system-design documents — **complete** |
 | `design-system/` | Token contract and design rules — **complete** |
 | `web/` | App shell, design-system component layer, routing, i18n, theming — **built**. Feature pages are empty stubs rendering `PlaceholderPage` |
-| `server/` | Phase 6 analytics backend, Phase 5 calculation engine, roll-ups, versioned FR results, and analytical APIs complete; see `server/AGENTS.md` |
+| `server/` | Phase 7 insight backend with deterministic flags, optional Claude narration, guardrails, caching, and notifications complete; see `server/AGENTS.md` |
 
 ---
 

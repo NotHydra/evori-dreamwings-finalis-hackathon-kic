@@ -52,6 +52,21 @@ function parseCorsOrigins(value: string): string {
   return origins.join(",")
 }
 
+function parseBoolean(value: unknown, key: string, fallback: boolean): boolean {
+  if (value === undefined || value === "") return fallback
+  if (value === true || value === "true") return true
+  if (value === false || value === "false") return false
+  throw new Error(`Environment variable ${key} must be true or false`)
+}
+
+function parseNonNegativeInteger(value: unknown, key: string, fallback: number): number {
+  if (value === undefined || value === "") return fallback
+  const parsed = Number(value)
+  if (!Number.isInteger(parsed) || parsed < 0)
+    throw new Error(`Environment variable ${key} must be a non-negative integer`)
+  return parsed
+}
+
 export function validateEnvironment(config: Record<string, unknown>): Record<string, unknown> {
   const nodeEnv = typeof config.NODE_ENV === "string" ? config.NODE_ENV : "development"
   if (!NODE_ENVIRONMENTS.has(nodeEnv)) {
@@ -66,6 +81,16 @@ export function validateEnvironment(config: Record<string, unknown>): Record<str
     ...config,
     ...required,
     CORS_ORIGINS: parseCorsOrigins(required.CORS_ORIGINS),
+    LLM_ENABLED: parseBoolean(config.LLM_ENABLED, "LLM_ENABLED", false),
+    LLM_MODEL:
+      typeof config.LLM_MODEL === "string" && config.LLM_MODEL.trim() !== ""
+        ? config.LLM_MODEL.trim()
+        : "claude-sonnet-5",
+    LLM_DAILY_CALL_CAP: parseNonNegativeInteger(
+      config.LLM_DAILY_CALL_CAP,
+      "LLM_DAILY_CALL_CAP",
+      50
+    ),
     NODE_ENV: nodeEnv,
     PORT: parsePort(config.PORT),
   }

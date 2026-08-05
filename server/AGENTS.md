@@ -26,7 +26,9 @@ PostgreSQL connectivity, TypeORM migration bootstrap, `GET /health/ready`, and D
 
 **Phase 5 is complete:** the calculation engine is the sole numeric origin for shared-denominator actual FR, SPO/plan baselines, cycle-time hauling productivity, roll-ups, coverage/provisional state, deterministic lever attribution, and hash-versioned `fr_results`. The human-authenticated Fuel Ratio, breakdown, and deviation endpoints expose provenance metadata; accepted ingest refreshes roll-ups and recomputes results.
 
-**Phase 6 is complete:** the analytics layer exposes deterministic daily fuel forecasting, effect-dated emission and cost derivation, dashboard summary, stateless baseline simulation, productivity gap-solving, and fuel-claim reporting. Forecast cache invalidation is input-hash based; all analytical responses expose provenance. LLM insight generation remains a later phase.
+**Phase 6 is complete:** the analytics layer exposes deterministic daily fuel forecasting, effect-dated emission and cost derivation, dashboard summary, stateless baseline simulation, productivity gap-solving, and fuel-claim reporting. Forecast cache invalidation is input-hash based; all analytical responses expose provenance.
+
+**Phase 7 is complete:** deterministic insight flags, bounded payloads, Indonesian fallback narration, optional Claude narration with numeric guardrails, payload-hash caching, on-demand rate limiting, batch-summary degradation, insight provenance metadata, and owner-scoped notifications are implemented.
 
 **Phase 2 is complete:** password/JWT primitives, human session endpoints, capability RBAC, and contractor-scoped API tokens are implemented. Login, atomic refresh rotation, current-device logout, `/auth/me`, database-current role checks, refresh-token hashing, admin-only token management, deny-by-default capability metadata, FMS route boundary enforcement, and authentication/token audit events have integration coverage.
 

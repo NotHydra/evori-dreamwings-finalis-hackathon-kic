@@ -6,6 +6,7 @@ import { AllowInvalidFuelReferenceSourceRanges1785904800000 } from "@/database/m
 import { AddIngestIdempotencyAndReplacements1785912000000 } from "@/database/migrations/1785912000000-add-ingest-idempotency-and-replacements"
 import { AddCalculationResultMetadata1785926400000 } from "@/database/migrations/1785926400000-add-calculation-result-metadata"
 import { AddAnalyticsCacheMetadata1785930000000 } from "@/database/migrations/1785930000000-add-analytics-cache-metadata"
+import { AddInsightMetadata1785933600000 } from "@/database/migrations/1785933600000-add-insight-metadata"
 
 const TEST_DATABASE_NAME = "kideco_migration_test"
 
@@ -104,6 +105,7 @@ describe("database migrations", () => {
         AddIngestIdempotencyAndReplacements1785912000000,
         AddCalculationResultMetadata1785926400000,
         AddAnalyticsCacheMetadata1785930000000,
+        AddInsightMetadata1785933600000,
       ],
       migrationsRun: false,
       migrationsTableName: "migrations",
@@ -123,7 +125,7 @@ describe("database migrations", () => {
   })
 
   it("creates every domain table, required extension, and monthly partition", async () => {
-    await expect(testDataSource.runMigrations()).resolves.toHaveLength(6)
+    await expect(testDataSource.runMigrations()).resolves.toHaveLength(7)
 
     const tableResult: unknown = await testDataSource.query(`
       SELECT tablename AS name
@@ -190,6 +192,22 @@ describe("database migrations", () => {
         AND column_name = 'production_bcm'
     `)
     expect(nameRows(nullability).map(({ name }) => name)).toEqual(["YES"])
+  })
+
+  it("adds auditable insight source and ownership metadata", async () => {
+    const result: unknown = await testDataSource.query(`
+      SELECT column_name AS name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'insights'
+        AND column_name IN ('requested_by', 'source', 'provenance', 'payload_metadata')
+      ORDER BY column_name
+    `)
+    expect(nameRows(result).map(({ name }) => name)).toEqual([
+      "payload_metadata",
+      "provenance",
+      "requested_by",
+      "source",
+    ])
   })
 
   it("enforces the haul-distance floor", async () => {

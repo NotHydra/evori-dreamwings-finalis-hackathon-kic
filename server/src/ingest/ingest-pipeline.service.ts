@@ -26,6 +26,7 @@ import { SpoFuelRangeEntity } from "@/database/entities/spo-fuel-range.entity"
 import { SpoProductivityEntity } from "@/database/entities/spo-productivity.entity"
 import { UnitProfileEntity } from "@/database/entities/unit-profile.entity"
 import { UnitTypeEntity } from "@/database/entities/unit-type.entity"
+import { InsightService } from "@/insight/insight.service"
 import { AliasResolutionService } from "@/master-data/alias-resolution.service"
 
 import type { IngestPayloadDto, IngestRowDto } from "./dto/ingest-payload.dto"
@@ -100,7 +101,8 @@ export class IngestPipelineService {
   constructor(
     private readonly connection: DatabaseConnectionService,
     private readonly aliases: AliasResolutionService,
-    private readonly calculation: CalculationService
+    private readonly calculation: CalculationService,
+    private readonly insights: InsightService
   ) {}
 
   async ingest(
@@ -411,6 +413,9 @@ export class IngestPipelineService {
       periodType: PeriodType.Month,
       to: payload.businessDate,
     })
+    if (result.status === BatchStatus.Accepted) {
+      void this.insights.queueBatchSummary(result.id, options.actorUserId).catch(() => undefined)
+    }
     return result
   }
 
