@@ -1,5 +1,16 @@
 import type { TranslationKey } from "@/i18n/i18n"
-import { Database, Fuel, Gauge, LayoutDashboard, Palette, Scale, Settings } from "@/lib/icons"
+import {
+  Database,
+  FileSpreadsheet,
+  Fuel,
+  Gauge,
+  LayoutDashboard,
+  Palette,
+  Scale,
+  Settings,
+  Sparkles,
+  TriangleAlert,
+} from "@/lib/icons"
 import type { Capability } from "@/lib/roles"
 import type { ViewKey } from "@/state/views"
 
@@ -17,7 +28,10 @@ export const NAV: NavItem[] = [
   { key: "dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard, group: "overview" },
   { key: "kontraktor", labelKey: "nav.kontraktor", icon: Scale, group: "monitoring" },
   { key: "aktivitas", labelKey: "nav.aktivitas", icon: Fuel, group: "monitoring" },
+  { key: "ingest", labelKey: "nav.ingest", icon: FileSpreadsheet, group: "monitoring" },
+  { key: "review", labelKey: "nav.review", icon: TriangleAlert, group: "monitoring" },
   { key: "spo", labelKey: "nav.spo", icon: Gauge, group: "analysis" },
+  { key: "analitik", labelKey: "nav.analitik", icon: Sparkles, group: "analysis" },
   {
     key: "referensi",
     labelKey: "nav.referensi",

@@ -1,5 +1,6 @@
 import * as React from "react"
 
+import { setAccessToken } from "@/lib/api"
 import { isRole, type Role } from "@/lib/roles"
 import { readJSON, remove, STORAGE_KEYS, writeJSON } from "@/lib/storage"
 
@@ -8,11 +9,19 @@ export interface Session {
   email: string
   role: Role
   signedInAt: string
+  accessToken?: string
+  refreshToken?: string
 }
 
 interface SessionContextValue {
   session: Session | null
-  signIn: (input: { email: string; name?: string; role: Role }) => void
+  signIn: (input: {
+    email: string
+    name?: string
+    role: Role
+    accessToken?: string
+    refreshToken?: string
+  }) => void
   signOut: () => void
   /** Switch role without signing out. Drives the floating role switcher. */
   setRole: (role: Role) => void
@@ -40,22 +49,31 @@ function nameFromEmail(email: string): string {
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = React.useState<Session | null>(() => {
     const stored = readJSON<unknown>(STORAGE_KEYS.session, null)
-    return isSession(stored) ? stored : null
+    if (!isSession(stored)) return null
+    if (stored.accessToken) setAccessToken(stored.accessToken)
+    return stored
   })
 
-  const signIn = React.useCallback<SessionContextValue["signIn"]>(({ email, name, role }) => {
-    const next: Session = {
-      email,
-      name: name?.trim() || nameFromEmail(email),
-      role,
-      signedInAt: new Date().toISOString(),
-    }
-    setSession(next)
-    writeJSON(STORAGE_KEYS.session, next)
-  }, [])
+  const signIn = React.useCallback<SessionContextValue["signIn"]>(
+    ({ email, name, role, accessToken, refreshToken }) => {
+      const next: Session = {
+        email,
+        name: name?.trim() || nameFromEmail(email),
+        role,
+        signedInAt: new Date().toISOString(),
+        accessToken,
+        refreshToken,
+      }
+      setSession(next)
+      setAccessToken(accessToken ?? null)
+      writeJSON(STORAGE_KEYS.session, next)
+    },
+    []
+  )
 
   const signOut = React.useCallback(() => {
     setSession(null)
+    setAccessToken(null)
     remove(STORAGE_KEYS.session)
   }, [])
 
