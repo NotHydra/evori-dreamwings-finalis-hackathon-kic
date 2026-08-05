@@ -26,7 +26,15 @@ const TONE: Record<Tone, string> = {
   info: "bg-info-subtle text-info-foreground",
 }
 
-export function NotificationCenter({ items = [] }: { items?: Notification[] }) {
+export function NotificationCenter({
+  items = [],
+  onItemClick,
+  onMarkAllRead,
+}: {
+  items?: Notification[]
+  onItemClick?: (id: string) => void
+  onMarkAllRead?: () => void
+}) {
   const { t } = useI18n()
   const unread = items.filter((n) => n.unread).length
 
@@ -69,6 +77,10 @@ export function NotificationCenter({ items = [] }: { items?: Notification[] }) {
             return (
               <button
                 key={n.id}
+                type="button"
+                onClick={() => {
+                  onItemClick?.(n.id)
+                }}
                 className={cn(
                   "flex w-full items-start gap-2.5 px-3 py-2.5 text-left transition-colors hover:bg-muted/50",
                   n.unread && "bg-muted/30"
@@ -92,10 +104,16 @@ export function NotificationCenter({ items = [] }: { items?: Notification[] }) {
           })}
         </div>
 
-        {items.length > 0 ? (
+        {items.length > 0 && onMarkAllRead ? (
           <div className="border-t border-border px-3 py-2">
-            <Button variant="ghost" size="sm" className="w-full">
-              {t("notif.viewAll")}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full"
+              disabled={unread === 0}
+              onClick={onMarkAllRead}
+            >
+              {t("notif.markAllRead")}
             </Button>
           </div>
         ) : null}

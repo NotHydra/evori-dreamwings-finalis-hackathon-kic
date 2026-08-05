@@ -2,7 +2,7 @@ import { type CSSProperties, Suspense, useState } from "react"
 import { Outlet, useLocation, useNavigate } from "react-router-dom"
 
 import { CommandPalette } from "@/components/mine/command-palette"
-import { NotificationCenter } from "@/components/mine/notification-center"
+import { ConnectedNotificationCenter } from "@/components/mine/notification-center-connected"
 import { RouteFallback } from "@/components/mine/route-fallback"
 import { Flag, LiveClock } from "@/components/mine/topbar-controls"
 import { RoleIsland } from "@/components/shell/role-island"
@@ -117,7 +117,7 @@ export function AppShell() {
             {/* Right: clock and notifications */}
             <div className="flex flex-1 items-center justify-end gap-2">
               <LiveClock />
-              <NotificationCenter />
+              <ConnectedNotificationCenter />
             </div>
           </header>
 
