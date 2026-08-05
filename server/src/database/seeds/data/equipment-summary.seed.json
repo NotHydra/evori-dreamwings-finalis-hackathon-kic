@@ -1,0 +1,515 @@
+{
+  "source": "docs/01_FUEL_RATIO_CALCULATION.xlsx#Equipment Summary",
+  "rows": [
+    {
+      "sourceRowNumber": 4,
+      "code": "EX26007",
+      "normalizedName": "EX26007",
+      "itemClass": "Excavator OB",
+      "activity": "loading",
+      "quantity": 3,
+      "productivityBcmPerHour": "920",
+      "note": null
+    },
+    {
+      "sourceRowNumber": 5,
+      "code": "PC125011R",
+      "normalizedName": "PC125011R",
+      "itemClass": "Excavator OB",
+      "activity": "loading",
+      "quantity": 18,
+      "productivityBcmPerHour": "310",
+      "note": null
+    },
+    {
+      "sourceRowNumber": 6,
+      "code": "PC1250SP8",
+      "normalizedName": "PC1250SP8",
+      "itemClass": "Excavator OB",
+      "activity": "loading",
+      "quantity": 12,
+      "productivityBcmPerHour": "320",
+      "note": null
+    },
+    {
+      "sourceRowNumber": 7,
+      "code": "PC200011R",
+      "normalizedName": "PC200011R",
+      "itemClass": "Excavator OB",
+      "activity": "loading",
+      "quantity": 18,
+      "productivityBcmPerHour": "820",
+      "note": null
+    },
+    {
+      "sourceRowNumber": 8,
+      "code": "PC20008",
+      "normalizedName": "PC20008",
+      "itemClass": "Excavator OB",
+      "activity": "loading",
+      "quantity": 16,
+      "productivityBcmPerHour": "480",
+      "note": null
+    },
+    {
+      "sourceRowNumber": 9,
+      "code": "PC3400",
+      "normalizedName": "PC3400",
+      "itemClass": "Excavator OB",
+      "activity": "loading",
+      "quantity": 2,
+      "productivityBcmPerHour": "940",
+      "note": null
+    },
+    {
+      "sourceRowNumber": 10,
+      "code": "PC3400EX11",
+      "normalizedName": "PC3400EX11",
+      "itemClass": "Excavator OB",
+      "activity": "loading",
+      "quantity": 1,
+      "productivityBcmPerHour": "1160",
+      "note": null
+    },
+    {
+      "sourceRowNumber": 11,
+      "code": "HD7857",
+      "normalizedName": "HD7857",
+      "itemClass": "Dump Truck OB",
+      "activity": "hauling",
+      "quantity": 400,
+      "productivityBcmPerHour": "109.56521739130436",
+      "note": "Based on distance"
+    },
+    {
+      "sourceRowNumber": 12,
+      "code": "HD7858",
+      "normalizedName": "HD7858",
+      "itemClass": "Dump Truck OB",
+      "activity": "hauling",
+      "quantity": 15,
+      "productivityBcmPerHour": "109.56521739130436",
+      "note": "Based on distance"
+    },
+    {
+      "sourceRowNumber": 13,
+      "code": "DNDLSA6X8",
+      "normalizedName": "DNDLSA6X8",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 6,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 14,
+      "code": "DREDGER 12/1",
+      "normalizedName": "DREDGER121",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 2,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 15,
+      "code": "DREDGERPUMP",
+      "normalizedName": "DREDGERPUMP",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 7,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 16,
+      "code": "DRHY85160B",
+      "normalizedName": "DRHY85160B",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 9,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 17,
+      "code": "EGS380-6",
+      "normalizedName": "EGS3806",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 3,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 18,
+      "code": "EWP420",
+      "normalizedName": "EWP420",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 40,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 19,
+      "code": "KSB",
+      "normalizedName": "KSB",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 6,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 20,
+      "code": "MEB420EXHV",
+      "normalizedName": "MEB420EXHV",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 30,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 21,
+      "code": "MF420E",
+      "normalizedName": "MF420E",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 12,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 22,
+      "code": "MF-420E",
+      "normalizedName": "MF420E",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 3,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 23,
+      "code": "MF420EX",
+      "normalizedName": "MF420EX",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 6,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 24,
+      "code": "MF420EXHV",
+      "normalizedName": "MF420EXHV",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 20,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 25,
+      "code": "MFV290",
+      "normalizedName": "MFV290",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 2,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 26,
+      "code": "MFV290C",
+      "normalizedName": "MFV290C",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 4,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 27,
+      "code": "MFV420EXHV",
+      "normalizedName": "MFV420EXHV",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 20,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 28,
+      "code": "RF85MW",
+      "normalizedName": "RF85MW",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 10,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 29,
+      "code": "RF-85MW",
+      "normalizedName": "RF85MW",
+      "itemClass": "Water Pump",
+      "activity": "dewatering",
+      "quantity": 5,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 30,
+      "code": "FMX440WT",
+      "normalizedName": "FMX440WT",
+      "itemClass": "Water truck",
+      "activity": "supporting",
+      "quantity": 2,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 31,
+      "code": "FM9",
+      "normalizedName": "FM9",
+      "itemClass": "Fuel truck",
+      "activity": "supporting",
+      "quantity": 2,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 32,
+      "code": "FM9 ",
+      "normalizedName": "FM9",
+      "itemClass": "Fuel truck",
+      "activity": "supporting",
+      "quantity": 1,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 33,
+      "code": "FMX440FT",
+      "normalizedName": "FMX440FT",
+      "itemClass": "Fuel truck",
+      "activity": "supporting",
+      "quantity": 20,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 34,
+      "code": "HD7857WT",
+      "normalizedName": "HD7857WT",
+      "itemClass": "Water truck",
+      "activity": "supporting",
+      "quantity": 22,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 35,
+      "code": "P360CB6X6",
+      "normalizedName": "P360CB6X6",
+      "itemClass": "Water truck",
+      "activity": "supporting",
+      "quantity": 3,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 36,
+      "code": "P360CB6X6WT",
+      "normalizedName": "P360CB6X6WT",
+      "itemClass": "Water truck",
+      "activity": "supporting",
+      "quantity": 6,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 37,
+      "code": "P360CB8X4",
+      "normalizedName": "P360CB8X4",
+      "itemClass": "Fuel truck",
+      "activity": "supporting",
+      "quantity": 3,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 38,
+      "code": "P380CB6X6",
+      "normalizedName": "P380CB6X6",
+      "itemClass": "Fuel truck",
+      "activity": "supporting",
+      "quantity": 3,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 39,
+      "code": "PC200SC",
+      "normalizedName": "PC200SC",
+      "itemClass": "Excavator Coal",
+      "activity": "supporting",
+      "quantity": 9,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 40,
+      "code": "PC300",
+      "normalizedName": "PC300",
+      "itemClass": "Excavator Coal",
+      "activity": "supporting",
+      "quantity": 61,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 41,
+      "code": "PC400",
+      "normalizedName": "PC400",
+      "itemClass": "Excavator Mud",
+      "activity": "supporting",
+      "quantity": 3,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 42,
+      "code": "PC400DF",
+      "normalizedName": "PC400DF",
+      "itemClass": "Excavator Mud",
+      "activity": "supporting",
+      "quantity": 6,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 43,
+      "code": "PC800SC",
+      "normalizedName": "PC800SC",
+      "itemClass": "Hydraulic Excavators",
+      "activity": "supporting",
+      "quantity": 2,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 44,
+      "code": "PC8508R1",
+      "normalizedName": "PC8508R1",
+      "itemClass": "Excavator Support",
+      "activity": "supporting",
+      "quantity": 1,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 45,
+      "code": "PC850SP8",
+      "normalizedName": "PC850SP8",
+      "itemClass": "Excavator Support",
+      "activity": "supporting",
+      "quantity": 2,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 46,
+      "code": "CAT14M3",
+      "normalizedName": "CAT14M3",
+      "itemClass": "Motor Grader",
+      "activity": "supporting",
+      "quantity": 3,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 47,
+      "code": "D155-6",
+      "normalizedName": "D1556",
+      "itemClass": "Bulldozer",
+      "activity": "supporting",
+      "quantity": 8,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 48,
+      "code": "D155A6A",
+      "normalizedName": "D155A6A",
+      "itemClass": "Bulldozer, Bulldozers",
+      "activity": "supporting",
+      "quantity": 4,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 49,
+      "code": "D155A6R",
+      "normalizedName": "D155A6R",
+      "itemClass": "Bulldozers",
+      "activity": "supporting",
+      "quantity": 36,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 50,
+      "code": "D155A-6R",
+      "normalizedName": "D155A6R",
+      "itemClass": "Bulldozer",
+      "activity": "supporting",
+      "quantity": 9,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 51,
+      "code": "D375-6",
+      "normalizedName": "D3756",
+      "itemClass": "Bulldozer",
+      "activity": "supporting",
+      "quantity": 10,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 52,
+      "code": "D375A6R",
+      "normalizedName": "D375A6R",
+      "itemClass": "Bulldozers",
+      "activity": "supporting",
+      "quantity": 20,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 53,
+      "code": "D85ESS2",
+      "normalizedName": "D85ESS2",
+      "itemClass": "Bulldozer, Bulldozers",
+      "activity": "supporting",
+      "quantity": 3,
+      "productivityBcmPerHour": null,
+      "note": null
+    },
+    {
+      "sourceRowNumber": 54,
+      "code": "GD825A2",
+      "normalizedName": "GD825A2",
+      "itemClass": "Motor Grader",
+      "activity": "supporting",
+      "quantity": 49,
+      "productivityBcmPerHour": null,
+      "note": null
+    }
+  ]
+}

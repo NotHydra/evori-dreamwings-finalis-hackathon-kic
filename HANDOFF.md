@@ -66,7 +66,7 @@ Two roles, **both internal Kideco staff**:
 | Part | State | Notes |
 |---|---|---|
 | `docs/02_FUEL_RATIO_CALCULATION.md` | ✅ Complete | Audited model, 11 defects catalogued, golden values verified. **The numeric authority** |
-| `docs/03_REFERENCE_FUEL_CONSUMPTION.md` | ✅ Complete | 524 unit types deduplicated from 1,154 rows; 131 flagged as conflicted |
+| `docs/03_REFERENCE_FUEL_CONSUMPTION.md` | ✅ Complete | 524 source lookup entries deduplicated from 1,154 rows; 131 flagged as conflicted and four invalid range orderings retained for review |
 | `docs/transcript/` | ✅ Complete | Two domain-expert discussions; the manual transcript of the second is authoritative |
 | `docs/system-design/` | ✅ Complete | 14 documents, cross-verified: golden values recomputed, OpenAPI parsed, all links and section refs resolve |
 | `design-system/` | ✅ Complete | `design-system/styles/tokens.css` is the single source of truth for every style value |
@@ -152,7 +152,7 @@ flowchart LR
 | Phase | Build | Read | Done when |
 |---|---|---|---|
 | **0** | NestJS scaffold, `common/` envelope interceptor + exception filter + validation pipe, config module, `docker-compose.yml`, `.env.example` | `01`, `12` | `npm run check` passes; `GET /health/live` and `/health/ready` respond; compose brings up Postgres + server |
-| **1** | Entities, migrations (28 tables, enums, indexes, monthly partition on `hourly_facts`), seeds from `docs/03_REFERENCE_FUEL_CONSUMPTION.md` and the equipment list | `02`, `03` | Migrations run clean on an empty database; seeds are idempotent; 524 unit types and their SPO ranges are present, with the 131 conflicted values recorded in `source_note` |
+| **1** | Entities, migrations (28 logical tables, enums, indexes, monthly partition on `hourly_facts`), seeds from `docs/03_REFERENCE_FUEL_CONSUMPTION.md` and the equipment list | `02`, `03` | Migrations run clean on an empty database; seeds are idempotent; all 524 source entries are preserved; operational unit types come from the equipment list; only deterministic mappings produce SPO; 131 source conflicts and four invalid range orderings remain visible for review |
 | **2** | JWT access + refresh, password hashing, guards, RBAC matrix, contractor API tokens | `11`, `09 §2` | Admin-only endpoints reject an operator with `403`; an API token can call only `POST /ingest/fms`, and only for its own contractor |
 | **3** | Canonical unit registry, normalization, fuzzy matching, review queue, decision persistence, replay | `05`, `03 §5.2` | Test group A passes — including that `DREDGER 12/1` goes to review rather than auto-mapping, and that cross-activity auto-mapping is refused |
 | **4** | Three ingest doors into one pipeline; batch lifecycle; Excel parser; validation rules; exception taxonomy | `04`, `03 §6` | Test group B passes; a batch with 7 bad rows of 100 yields 93 facts **and** 7 visible exceptions |
@@ -206,7 +206,7 @@ The organizers planted these. Handling them is scored, not incidental — and th
 
 ### Reference-value conflicts
 
-**131 of 524** unit types carry more than one fuel-consumption value — `KSB LCC-H200` appears as 20, 25 and 40 L/hr. The workbook's `VLOOKUP` silently took whichever row came first. Seed the first-match value, record every conflicting value in `source_note`, and flag the type for admin resolution.
+**131 of 524** fuel-reference source entries carry more than one fuel-consumption value — `KSB LCC-H200` appears as 20, 25 and 40 L/hr. Four more entries violate `Low ≤ Avg ≤ High`. Preserve every source entry, generate an SPO only after deterministic canonical mapping, record conflicts in `source_note`, and route invalid or unresolved entries to review.
 
 ### Workbook defects you must not reproduce
 
