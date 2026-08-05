@@ -1,6 +1,7 @@
 # Fuel Ratio (FR) Calculation Model — Verified Specification
 
 > **Source:** `01_FUEL_RATIO_CALCULATION.xlsx` (sheets: `Summary v1`, `Equipment Summary`, `Ref_Prodty Hauler per 100mtr`, `Ref_fuel`, `DUMMY DATA`), fully extracted and audited on 2026-08-05.
+> **Supplementary source:** [`transcript/03-transcript-short-discussion-with-domain-expert.md`](./transcript/03-transcript-short-discussion-with-domain-expert.md) — domain-expert clarifications (incorporated throughout, marked "per expert").
 > **Companion file:** [`03_REFERENCE_FUEL_CONSUMPTION.md`](./03_REFERENCE_FUEL_CONSUMPTION.md) — full deduplicated unit fuel-consumption reference (524 unit types).
 > **Business context:** see [`00_CASE_STUDY.md`](./00_CASE_STUDY.md) — PT. X forecasts operational Fuel Ratio **17% over** the annual plan; this workbook is the reference model for an activity-based FR monitoring system.
 
@@ -15,6 +16,8 @@ This document is the **authoritative, machine-friendly restatement** of the fuel
 | **RECONSTRUCTED** | The workbook value is unrecoverable (`#REF!` — a referenced sheet was deleted); the value was rebuilt from the surviving inputs plus the `Ref_fuel` reference table. Treat as an estimate. |
 
 All defects are cataloged in [§9 Data-quality register](#9-data-quality-register). The equipment population is explicitly labeled **"DUMMY"** in the workbook — treat quantities as placeholder/sample data for the hackathon, not as the real 2026 fleet.
+
+A follow-up discussion with the Kideco domain experts (see transcript link above) clarified three things that this revision incorporates: (1) the duplicate/variant unit names are **intentional test cases** planted by the organizers; (2) the `DUMMY DATA` sheet is an example of the **operational input-data format**, while `Summary v1` is the **calculation target**; (3) the ×1.05 factor in the workbook's denominator is a **writing mistake with no business meaning** — the denominator is simply the annual production target input. Team decision (2026-08-05): **use 86,930,000 BCM as the denominator** for all CORRECTED/RECONSTRUCTED figures; AS PUBLISHED figures still reproduce the workbook's behavior (which includes the erroneous ×1.05).
 
 ## 2. Core concept
 
@@ -51,18 +54,17 @@ EWH  = effective working hours per unit per year
      = PA × UA × 24 h × 360 days
 PA   = Physical Availability
 UA   = Utilization of Availability
-Prod_annual = 1.05 × 86,930,000 = 91,276,500 BCM
+Prod_annual = 86,930,000 BCM   (annual production target — a plain input)
 ```
 
-The denominator is the annual production plan (86.93 M BCM) with a **+5% factor** applied (workbook formula `=1.05*86930000`; the workbook does not state why — plausibly a stretch/over-achievement assumption).
+The denominator is the **annual production target** — per the domain expert it is an ordinary input value ("berapa ajalah produksinya"), annual scale. The workbook's cell actually computes `=1.05*86930000 = 91,276,500`, but the expert confirmed the ×1.05 factor is a **writing mistake to ignore** ("abaikan aja"). Final decision: CORRECTED/RECONSTRUCTED figures use **86,930,000 BCM**; only AS PUBLISHED figures keep the workbook's 91,276,500 so they remain bit-for-bit reproductions.
 
 ## 3. Global parameters
 
 | Parameter | Value | Applies to | Source |
 |---|---:|---|---|
-| Annual production plan | 86,930,000 BCM | Supporting, Dewatering denominator | `Summary v1!O26` |
-| Production uplift factor | 1.05 | Supporting, Dewatering denominator | `Summary v1!O26` |
-| Effective denominator | 91,276,500 BCM | Supporting, Dewatering | derived |
+| Annual production target (denominator, **final**) | 86,930,000 BCM | Supporting, Dewatering — all CORRECTED figures | `Summary v1!O26`; ×1.05 dropped per expert |
+| Workbook's published denominator | 91,276,500 BCM (`=1.05×86,930,000`) | AS PUBLISHED figures only — ×1.05 is a confirmed mistake (D11) | `Summary v1!O26` |
 | Calendar basis | 24 h/day × 360 days/yr | EWH | `Summary v1` M/V columns |
 | PA (Physical Availability) | 0.90 | Supporting and Dewatering | `Summary v1` K/T columns |
 | UA — Supporting | 0.53 | Supporting EWH | `Summary v1` L column |
@@ -116,11 +118,11 @@ Because fuel and productivity are identical for both rows, the weighted formula 
 |---|---|---:|
 | AS PUBLISHED = CORRECTED | 77 ÷ 109.565217 | **0.702778 L/BCM** |
 
-**Caveats:** (a) the row labels in column A of the workbook (`FM9CT`, `FMX440`) are stale leftovers — the actual lookup keys are HD7857/HD7858; (b) a single fixed distance for all 415 trucks is a strong simplification — Hauling FR is *the* dominant component (≈43% of corrected total) and scales almost linearly with haul distance (see §7).
+**Caveats:** (a) the row labels in column A of the workbook (`FM9CT`, `FMX440`) are stale leftovers — the actual lookup keys are HD7857/HD7858; (b) a single fixed distance for all 415 trucks is a strong simplification — Hauling FR is *the* dominant component (≈42% of corrected total) and scales almost linearly with haul distance (see §7).
 
 ## 6. Supporting FR
 
-**Formula (Family B):** `FR = Σ(qᵢ × EWH × fᵢ) / 91,276,500`, with EWH = **4,121.28 hr/yr** (PA 0.90, UA 0.53).
+**Formula (Family B):** `FR = Σ(qᵢ × EWH × fᵢ) / 86,930,000`, with EWH = **4,121.28 hr/yr** (PA 0.90, UA 0.53). (AS PUBLISHED figures divide by the workbook's erroneous 91,276,500 — see D11.)
 
 ### Input fleet (as listed in `Summary v1`)
 
@@ -145,16 +147,16 @@ Because fuel and productivity are identical for both rows, the weighted formula 
 
 ### Result
 
-| Status | Annual fuel (L) | FR |
-|---|---:|---:|
-| AS PUBLISHED (rows 1–8 only, mismatched names → 0 qty) | 20,074,755 | **0.219933 L/BCM** |
-| CORRECTED (all 14 rows + qty fixes) | 33,246,366 | **0.364238 L/BCM** |
+| Status | Annual fuel (L) | Denominator (BCM) | FR |
+|---|---:|---:|---:|
+| AS PUBLISHED (rows 1–8 only, mismatched names → 0 qty) | 20,074,755 | 91,276,500 | **0.219933 L/BCM** |
+| CORRECTED (all 14 rows + qty fixes + final denominator) | 33,246,366 | 86,930,000 | **0.382450 L/BCM** |
 
-The published value understates Supporting FR by **~40%**. Additionally, the table itself covers only part of the Supporting fleet in `Equipment Summary` — coal/mud/support excavators (PC200SC ×9, PC300 ×61, PC400 ×3, PC400DF ×6, PC800SC ×2, PC8508R1 ×1, PC850SP8 ×2) and several fuel trucks (P360CB8X4 ×3, P380CB6X6 ×3, FM9 ×3) — 93 units in total — are omitted entirely (defect D6). The CORRECTED figure fixes the model's internal errors but does **not** extend coverage beyond the units the model chose to include.
+The published value understates Supporting FR by **~42%** (range bug + name mismatches + wrong denominator). Additionally, the table itself covers only part of the Supporting fleet in `Equipment Summary` — coal/mud/support excavators (PC200SC ×9, PC300 ×61, PC400 ×3, PC400DF ×6, PC800SC ×2, PC8508R1 ×1, PC850SP8 ×2) and several fuel trucks (P360CB8X4 ×3, P380CB6X6 ×3, FM9 ×3) — 93 units in total — are omitted entirely (defect D6). The CORRECTED figure fixes the model's internal errors but does **not** extend coverage beyond the units the model chose to include.
 
 ## 7. Dewatering FR — RECONSTRUCTED
 
-**Formula (Family B):** `FR = Σ(qᵢ × EWH × fᵢ) / 91,276,500`, with EWH = **4,898.88 hr/yr** (PA 0.90, UA 0.63).
+**Formula (Family B):** `FR = Σ(qᵢ × EWH × fᵢ) / 86,930,000`, with EWH = **4,898.88 hr/yr** (PA 0.90, UA 0.63).
 
 **The workbook's dewatering branch is entirely broken:** every fuel-consumption lookup is `=VLOOKUP(...,#REF!,5,)` — the sheet they pointed to was deleted — so Dewatering FR and Total FR both evaluate to `#REF!`. The unit list, quantities, and EWH survive; fuel values below were **reconstructed** by matching each pump's descriptive lookup label (still present in the workbook's column Q) against `Ref_fuel`.
 
@@ -180,11 +182,11 @@ The published value understates Supporting FR by **~40%**. Additionally, the tab
 
 ### Result
 
-| Status | Fleet size | Annual fuel (L) | FR |
+| Status | Fleet size | Annual fuel (L) | FR (÷ 86,930,000) |
 |---|---:|---:|---:|
 | AS PUBLISHED | — | — | **`#REF!` (broken)** |
-| RECONSTRUCTED, published quantities | 175 | 34,150,092 | **0.374139 L/BCM** |
-| RECONSTRUCTED + qty fixes | 185 | 36,697,510 | **0.402048 L/BCM** |
+| RECONSTRUCTED, published quantities | 175 | 34,150,092 | **0.392846 L/BCM** |
+| RECONSTRUCTED + qty fixes | 185 | 36,697,510 | **0.422150 L/BCM** |
 
 ## 8. Hauler productivity model (`Ref_Prodty Hauler per 100mtr`)
 
@@ -241,7 +243,7 @@ Defects found in the source workbook, verified by independent recomputation. **D
 
 | ID | Location | Defect | Impact | Resolution in this document |
 |---|---|---|---|---|
-| D1 | `Summary v1!P26` | Supporting `SUMPRODUCT` range covers only 8 of the 14 listed rows (rows 26–33; rows 34–39 with the water/fuel trucks excluded). | Supporting FR understated ~40% (0.2199 vs 0.3488 before qty fixes). | CORRECTED value sums all 14 rows. |
+| D1 | `Summary v1!P26` | Supporting `SUMPRODUCT` range covers only 8 of the 14 listed rows (rows 26–33; rows 34–39 with the water/fuel trucks excluded). | The range bug alone hides ~37% of listed supporting fuel (20.07 M vs 31.84 M L/yr, before qty fixes). | CORRECTED value sums all 14 rows. |
 | D2 | `Summary v1!E31:E32` | Loading fuel lookups keyed on wrong labels: PC3400 gets PC 200-8's 12 L/hr; PC3400EX11 gets PC300-8's 21 L/hr. | Loading FR understated ~9%. | CORRECTED uses PC3400 = 195 L/hr for both (flagged estimate for PC3400EX11). |
 | D3 | `Summary v1` cols W (dewatering) | All dewatering fuel lookups reference a deleted sheet → `#REF!`; Dewatering and Total FR uncomputable. | Total FR broken in workbook. | RECONSTRUCTED from `Ref_fuel` (§7). |
 | D4 | `Summary v1!I32`, `R27` | Lookup names don't match `Equipment Summary` spellings: `D85ESS-2` vs `D85ESS2` (3 units), `DREDGER 12/10` vs `DREDGER 12/1` (2 units); `HD7857OTD` doesn't exist in the equipment list at all. | Those units silently contribute qty 0. | CORRECTED quantities restore them (HD7857OTD stays 0 — nothing to restore). |
@@ -250,21 +252,24 @@ Defects found in the source workbook, verified by independent recomputation. **D
 | D7 | `Summary v1` N/W columns | Proxy fuel values: D155-6 borrows D155A6A's rate, D375-6 borrows D375A6R's, P360CB6X6 borrows the WT variant's, HD7857OTD borrows HD7857WT's. | Minor; rates are for similar machines. | Kept, flagged ⚠️ in tables. |
 | D8 | `Ref_fuel` | 1,154 rows collapse to 524 distinct types; **131 types carry conflicting Average values** (e.g. `KSB LCC-H200`: 20/25/40; generic `Water Pump`: 2–40). VLOOKUP silently returns the first match. | Any lookup against a conflicted type is arbitrary. | First-match value used (matching workbook behavior); every conflict flagged in `03_REFERENCE_FUEL_CONSUMPTION.md`. |
 | D9 | `Summary v1!A46:A49` | Stale labels (`FM9CT`, `FMX440`) in the Hauling block's first column. | Cosmetic; actual keys in col C are correct. | Ignored. |
-| D10 | `Equipment Summary` vs `DUMMY DATA` | Two mutually inconsistent fleet lists coexist (e.g. 415 vs 233 haul trucks; different loader mix and fuel rates). | Ambiguity about which fleet is "the" input. | Model uses `Equipment Summary`; `DUMMY DATA` documented separately in §11. |
+| D10 | `Equipment Summary` vs `DUMMY DATA` | Two mutually inconsistent fleet lists coexist (e.g. 415 vs 233 haul trucks; different loader mix and fuel rates). | Ambiguity about which fleet is "the" input. | **Resolved per expert:** they serve different roles — `DUMMY DATA` is an example of the operational *input* format; `Summary v1`/`Equipment Summary` define the calculation target (§11). |
+| D11 | `Summary v1!O26` | Denominator formula `=1.05*86930000` embeds a ×1.05 multiplier. | Inflates the denominator, deflating Supporting/Dewatering FR by ~5%. | **Confirmed a writing mistake by the domain expert ("abaikan aja")** — CORRECTED figures use 86,930,000 BCM; a monitoring system must treat the production target as a plain user input with no hidden multiplier. |
+
+> **Note on intent (per expert):** the name-duplication and aliasing defects (D4, D5, D8) are **intentional test cases** planted by the organizers to mirror real vendor-data messiness — "ada case kemungkinan unit type-nya sama datanya beda, atau sebaliknya datanya beda namanya sama." A solution is expected to handle both directions: merge different names that denote the same unit, and split same-named units whose parameters (PA/UA/flow) differ. For dewatering pumps, the meaningful identity is **capacity/flow**, not the type name.
 
 ## 10. Results summary and management interpretation
 
 ### Final figures
 
-| Component | AS PUBLISHED (workbook) | CORRECTED / RECONSTRUCTED | Formula family |
+| Component | AS PUBLISHED (workbook, ÷ 91,276,500) | CORRECTED / RECONSTRUCTED (÷ 86,930,000) | Formula family |
 |---|---:|---:|---|
 | Loading FR | 0.154965 | 0.169304 | A (production-weighted) |
 | Hauling FR | 0.702778 | 0.702778 | A |
-| Supporting FR | 0.219933 | 0.364238 | B (annual fuel / annual production) |
-| Dewatering FR | `#REF!` | 0.402048 (reconstructed) | B |
-| **Total Activity-based FR** | **`#REF!`** (≈1.4518 if dewatering is reconstructed with published quantities) | **≈ 1.6384 L/BCM** | — |
+| Supporting FR | 0.219933 | 0.382450 | B (annual fuel / annual production) |
+| Dewatering FR | `#REF!` | 0.422150 (reconstructed) | B |
+| **Total Activity-based FR** | **`#REF!`** (≈1.4518 if dewatering is reconstructed with published quantities and the workbook's own denominator) | **≈ 1.6767 L/BCM** | — |
 
-Hauling is the largest single component (≈43% of the corrected total) and is highly sensitive to haul distance; Supporting + Dewatering together contribute ≈47%, driven by fleet size × EWH, which is exactly the "high support/dewatering population" problem named in the case study.
+Hauling is the largest single component (≈42% of the corrected total) and is highly sensitive to haul distance; Supporting + Dewatering together contribute ≈48%, driven by fleet size × EWH, which is exactly the "high support/dewatering population" problem named in the case study.
 
 ### Management interpretation rules (from `Summary v1` rows 58–62, verbatim intent)
 
@@ -276,9 +281,9 @@ How the Operational Fuel Ratio helps management analyze:
 
 These are the three monitoring levers the hackathon system should expose: compare actual productivity, population, and per-unit burn rate against the Standard Operating Parameters (SPO) baselines in this document.
 
-## 11. Alternative fleet snapshot (`DUMMY DATA` sheet)
+## 11. Input-data format example (`DUMMY DATA` sheet)
 
-A second, self-contained fleet list exists in the workbook. It is **not referenced by any formula** and is inconsistent with `Equipment Summary` (different unit granularity, quantities, and fuel rates — e.g. 233 haul trucks vs 415; PC2000 at 125 L/hr vs 100). It looks like a snapshot of an *actual* fleet (fractional averaged fuel rates suggest telemetry-derived values) versus `Equipment Summary`'s planning placeholders. Recorded here for completeness:
+**Role clarified by the domain expert:** this sheet is an example of the **operational input data** ("data inputan biasanya") that a fuel-ratio monitoring system would ingest — a reference for filling fuel-consumption figures — while `Summary v1` is the calculation **target**. The expected architecture therefore is: *ingest data shaped like this sheet → compute FR shaped like Summary*. The fractional fuel rates suggest telemetry-derived averages (vs `Equipment Summary`'s planning placeholders), and it is intentionally inconsistent with `Equipment Summary` (e.g. 233 haul trucks vs 415; PC2000 at 125 L/hr vs 100). It is not referenced by any workbook formula. Full content:
 
 | Unit | Qty | Activity | Fuel (L/hr) |
 |---|---:|---|---:|
@@ -329,11 +334,11 @@ A second, self-contained fleet list exists in the workbook. It is **not referenc
 model: activity_based_fuel_ratio
 units: L_per_BCM
 source: 01_FUEL_RATIO_CALCULATION.xlsx
+supplementary_source: transcript/03-transcript-short-discussion-with-domain-expert.md
 extracted: 2026-08-05
 production:
-  annual_plan_bcm: 86930000
-  uplift_factor: 1.05
-  denominator_bcm: 91276500
+  annual_target_bcm: 86930000        # FINAL denominator (team decision 2026-08-05); plain user input, annual
+  workbook_denominator_bcm: 91276500 # =1.05*86930000 — the x1.05 is a confirmed mistake (D11); AS PUBLISHED only
 ewh:
   hours_per_day: 24
   days_per_year: 360
@@ -352,24 +357,27 @@ hauling:
   productivity_bcm_per_hr: 109.565217
 formulas:
   loading_hauling: "FR = sum(q_i*f_i) / sum(q_i*p_i)"
-  supporting_dewatering: "FR = sum(q_i*EWH*f_i) / denominator_bcm"
+  supporting_dewatering: "FR = sum(q_i*EWH*f_i) / annual_target_bcm"
 results:
-  as_published:            # workbook values, defects included
+  as_published:            # workbook values, defects included (denominator 91,276,500)
     loading: 0.154965
     hauling: 0.702778
     supporting: 0.219933   # range bug D1: only 8 of 14 rows summed
     dewatering: null       # '#REF!' — broken (D3)
     total: null
-  corrected:               # defects D1-D5 fixed; dewatering reconstructed
+  corrected:               # defects D1-D5 + D11 fixed; dewatering reconstructed; denominator 86,930,000
     loading: 0.169304
     hauling: 0.702778
-    supporting: 0.364238
-    dewatering: 0.402048   # RECONSTRUCTED estimate
-    total: 1.638368
+    supporting: 0.382450
+    dewatering: 0.422150   # RECONSTRUCTED estimate
+    total: 1.676682
 caveats:
   - equipment quantities are workbook 'DUMMY' placeholder data
   - dewatering fuel rates reconstructed from Ref_fuel (workbook lookups broken)
   - supporting table omits 93 supporting units present in Equipment Summary (D6)
   - single fixed 3.9 km haul distance for entire 415-truck fleet
   - 131 of 524 Ref_fuel unit types have conflicting L/hr values (see 03_REFERENCE_FUEL_CONSUMPTION.md)
+  - per expert - name duplication (D4/D5/D8) is an intentional test case; systems must support alias merge/split
+  - per expert - DUMMY DATA sheet is the input-data format example; Summary v1 is the calculation target
+  - production target is a plain annual user input; never apply a hidden x1.05 multiplier (D11)
 ```
