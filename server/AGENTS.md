@@ -14,9 +14,9 @@ Instructions for AI coding agents and contributors working on the backend. Read 
 
 ## 1. Status
 
-**Checkpoint 1 is scaffolded.** The NestJS application now has its strict TypeScript/npm toolchain, validated environment configuration, global response envelope, request correlation, exception handling, boundary validation, and `GET /health/live`.
+**Phase 0 is scaffolded.** The NestJS application now has its strict TypeScript/npm toolchain, validated environment configuration, global response envelope, request correlation, structured request logging, exception handling, boundary validation, and health endpoints.
 
-PostgreSQL connectivity, migrations, `GET /health/ready`, Docker packaging, and all domain modules remain unimplemented. Build those in the documented phases; do not replace the scaffold.
+PostgreSQL connectivity, TypeORM migration bootstrap, `GET /health/ready`, and Docker packaging for Postgres/server/web are implemented. The Phase 1 schema migrations, reference seeds, and all domain modules remain unimplemented; build those on this scaffold.
 
 The design is finished and complete. Do not invent architecture; implement what `docs/system-design/` specifies.
 

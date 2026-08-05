@@ -1,4 +1,4 @@
-import { BadRequestException } from "@nestjs/common"
+import { BadRequestException, ServiceUnavailableException } from "@nestjs/common"
 
 import { normalizeException, successEnvelope } from "@/common/http/api-envelope"
 
@@ -33,6 +33,23 @@ describe("API envelope", () => {
       error: {
         code: "INTERNAL_ERROR",
         message: "An unexpected error occurred",
+      },
+    })
+  })
+
+  it("preserves a stable service error code and safe readiness detail", () => {
+    const exception = new ServiceUnavailableException({
+      code: "SERVICE_UNAVAILABLE",
+      details: { check: "database" },
+      message: "Service is not ready",
+    })
+
+    expect(normalizeException(exception)).toEqual({
+      status: 503,
+      error: {
+        code: "SERVICE_UNAVAILABLE",
+        details: { check: "database" },
+        message: "Service is not ready",
       },
     })
   })

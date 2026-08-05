@@ -49,11 +49,30 @@ function messageFromResponse(response: unknown, fallback: string): string {
 }
 
 function detailsFromResponse(response: unknown): unknown {
-  if (typeof response !== "object" || response === null || !("message" in response)) {
+  if (typeof response !== "object" || response === null) {
     return undefined
   }
 
-  return Array.isArray(response.message) ? { messages: response.message } : undefined
+  if ("details" in response) {
+    return response.details
+  }
+
+  return "message" in response && Array.isArray(response.message)
+    ? { messages: response.message }
+    : undefined
+}
+
+function codeFromResponse(response: unknown, status: number): string {
+  if (
+    typeof response === "object" &&
+    response !== null &&
+    "code" in response &&
+    typeof response.code === "string"
+  ) {
+    return response.code
+  }
+
+  return STATUS_CODES[status] ?? "HTTP_ERROR"
 }
 
 export function createMeta(requestId: string, generatedAt = new Date()): ApiMeta {
@@ -80,7 +99,7 @@ export function normalizeException(exception: unknown): NormalizedException {
     return {
       status,
       error: {
-        code: STATUS_CODES[status] ?? "HTTP_ERROR",
+        code: codeFromResponse(response, status),
         message: messageFromResponse(response, exception.message),
         ...(details === undefined ? {} : { details }),
       },
