@@ -1,0 +1,77 @@
+import { z } from "zod"
+
+export const pageSchema = z.object({
+  number: z.number().int(),
+  size: z.number().int(),
+  totalItems: z.number().int(),
+  totalPages: z.number().int(),
+})
+
+/** What the figures were computed from. Mandatory on analytical responses. */
+export const provenanceSchema = z.object({
+  engineVersion: z.string(),
+  spoVersion: z.string().nullish(),
+  monthlyPlanId: z.string().nullish(),
+  denominatorBcm: z.number(),
+  batchCoveragePct: z.number(),
+  openExceptions: z.number().int(),
+  provisional: z.boolean(),
+})
+
+export const metaSchema = z.object({
+  requestId: z.string(),
+  generatedAt: z.string(),
+  page: pageSchema.optional(),
+  provenance: provenanceSchema.optional(),
+})
+
+export const apiErrorSchema = z.object({
+  code: z.string(),
+  message: z.string(),
+  details: z
+    .array(z.object({ field: z.string().optional(), issue: z.string(), value: z.unknown() }))
+    .optional(),
+})
+
+export type Page = z.infer<typeof pageSchema>
+export type Provenance = z.infer<typeof provenanceSchema>
+export type Meta = z.infer<typeof metaSchema>
+export type ApiErrorBody = z.infer<typeof apiErrorSchema>
+
+/** The envelope shell. `data` is parsed separately so failures point at the payload, not the wrapper. */
+export const envelopeShellSchema = z.object({
+  data: z.unknown(),
+  meta: metaSchema,
+  error: z.null(),
+})
+
+export const errorEnvelopeSchema = z.object({
+  data: z.null(),
+  meta: metaSchema.partial().optional(),
+  error: apiErrorSchema,
+})
+
+export const ERROR_CODES = [
+  "VALIDATION_ERROR",
+  "UNAUTHENTICATED",
+  "FORBIDDEN",
+  "NOT_FOUND",
+  "BATCH_DUPLICATE",
+  "BATCH_CONFLICT",
+  "ALIAS_CONFLICT",
+  "UNIT_UNKNOWN",
+  "UNIT_AMBIGUOUS",
+  "SPO_MISSING",
+  "PLAN_MISSING",
+  "PRICE_MISSING",
+  "INSUFFICIENT_HISTORY",
+  "RATE_LIMITED",
+  "INTERNAL_ERROR",
+  "LLM_UNAVAILABLE",
+] as const
+
+export type ErrorCode = (typeof ERROR_CODES)[number]
+
+export function isErrorCode(value: string): value is ErrorCode {
+  return (ERROR_CODES as readonly string[]).includes(value)
+}
