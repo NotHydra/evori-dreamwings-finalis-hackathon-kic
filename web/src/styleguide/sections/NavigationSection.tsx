@@ -1,4 +1,3 @@
-import { Section, SubCard } from "../primitives"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -16,8 +15,10 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination"
-import { cn } from "@/lib/utils"
 import { Check, Lock } from "@/lib/icons"
+import { cn } from "@/lib/utils"
+
+import { Section, SubCard } from "../primitives"
 
 const steps = [
   { label: "Upload", meta: "data received", state: "done" },

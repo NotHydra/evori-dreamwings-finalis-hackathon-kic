@@ -11,9 +11,7 @@ export function TypographySection() {
       <div className="grid gap-6 lg:grid-cols-2">
         <SubCard title="Type scale">
           <div className="flex flex-col gap-3">
-            <div className="text-5xl leading-none font-bold tracking-tighter">
-              Display
-            </div>
+            <div className="text-5xl leading-none font-bold tracking-tighter">Display</div>
             <div className="text-4xl font-bold tracking-tight">Heading 1</div>
             <div className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
               Page title: MinePageHeader
@@ -22,8 +20,7 @@ export function TypographySection() {
             <div className="text-2xl font-semibold tracking-tight">Heading 3</div>
             <div className="text-xl font-semibold">Heading 4</div>
             <p className="text-sm text-muted-foreground">
-              Body text stays calm and compact for dashboards, long tables, and
-              engineering notes.
+              Body text stays calm and compact for dashboards, long tables, and engineering notes.
             </p>
             <div className="text-2xs font-bold tracking-wide text-muted-foreground uppercase">
               Label / caption

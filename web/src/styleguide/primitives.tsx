@@ -74,9 +74,7 @@ export function SubCard({
     >
       <div>
         <div className="font-heading text-sm font-semibold">{title}</div>
-        {description ? (
-          <div className="text-xs text-muted-foreground">{description}</div>
-        ) : null}
+        {description ? <div className="text-xs text-muted-foreground">{description}</div> : null}
       </div>
       {children}
     </div>
@@ -104,15 +102,7 @@ export function Specimen({
   )
 }
 
-export function Swatch({
-  name,
-  value,
-  sub,
-}: {
-  name: string
-  value: string
-  sub?: string
-}) {
+export function Swatch({ name, value, sub }: { name: string; value: string; sub?: string }) {
   return (
     <div className="overflow-hidden rounded-lg ring-1 ring-foreground/10">
       <div className="h-16" style={{ background: value }} />
@@ -124,11 +114,7 @@ export function Swatch({
   )
 }
 
-export function SwatchGrid({
-  items,
-}: {
-  items: readonly (readonly [string, string])[]
-}) {
+export function SwatchGrid({ items }: { items: readonly (readonly [string, string])[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {items.map(([name, value]) => (

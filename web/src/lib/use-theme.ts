@@ -33,9 +33,7 @@ function resolve(pref: ThemePref): ResolvedTheme {
 
 export function useTheme() {
   const [theme, setThemeState] = useState<ThemePref>(getInitialPref)
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
-    resolve(getInitialPref())
-  )
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => resolve(getInitialPref()))
 
   useEffect(() => {
     const apply = () => {

@@ -1,13 +1,12 @@
-import { Bell, type LucideIcon } from "@/lib/icons"
-
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { cn } from "@/lib/utils"
 import { useI18n } from "@/i18n/i18n"
+import { Bell, type LucideIcon } from "@/lib/icons"
+import { cn } from "@/lib/utils"
 
 type Tone = "critical" | "warning" | "info"
 
@@ -35,12 +34,17 @@ export function NotificationCenter({ items = [] }: { items?: Notification[] }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="outline" size="icon" className="relative size-9 shadow-sm" aria-label={t("notif.title")} />
+          <Button
+            variant="outline"
+            size="icon"
+            className="relative size-9 shadow-sm"
+            aria-label={t("notif.title")}
+          />
         }
       >
         <Bell />
         {unread > 0 && (
-          <span className="absolute right-1 top-1 size-1.5 rounded-full bg-signal ring-2 ring-background" />
+          <span className="absolute top-1 right-1 size-1.5 rounded-full bg-signal ring-2 ring-background" />
         )}
       </DropdownMenuTrigger>
 
@@ -56,7 +60,9 @@ export function NotificationCenter({ items = [] }: { items?: Notification[] }) {
 
         <div className="max-h-80 overflow-y-auto">
           {items.length === 0 ? (
-            <p className="px-3 py-6 text-center text-xs text-muted-foreground">{t("notif.empty")}</p>
+            <p className="px-3 py-6 text-center text-xs text-muted-foreground">
+              {t("notif.empty")}
+            </p>
           ) : null}
           {items.map((n) => {
             const Icon = n.icon
@@ -68,7 +74,12 @@ export function NotificationCenter({ items = [] }: { items?: Notification[] }) {
                   n.unread && "bg-muted/30"
                 )}
               >
-                <span className={cn("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg", TONE[n.tone])}>
+                <span
+                  className={cn(
+                    "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg",
+                    TONE[n.tone]
+                  )}
+                >
                   <Icon className="size-3.5" aria-hidden />
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">

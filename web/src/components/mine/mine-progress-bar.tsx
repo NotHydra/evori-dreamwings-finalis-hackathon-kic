@@ -41,20 +41,10 @@ export function MineProgressBar({
       className={cn("block h-5 w-full overflow-visible", className)}
     >
       <defs>
-        <pattern
-          id={trackPattern}
-          patternUnits="userSpaceOnUse"
-          width={STEP}
-          height="100%"
-        >
+        <pattern id={trackPattern} patternUnits="userSpaceOnUse" width={STEP} height="100%">
           <rect width={BAR} height="100%" rx={RADIUS} fill="var(--muted)" />
         </pattern>
-        <pattern
-          id={fillPattern}
-          patternUnits="userSpaceOnUse"
-          width={STEP}
-          height="100%"
-        >
+        <pattern id={fillPattern} patternUnits="userSpaceOnUse" width={STEP} height="100%">
           <rect width={BAR} height="100%" rx={RADIUS} fill={fill} />
         </pattern>
       </defs>

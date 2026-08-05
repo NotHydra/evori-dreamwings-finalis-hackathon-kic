@@ -1,6 +1,7 @@
-import { Section, SubCard } from "../primitives"
-import { Slider } from "@/components/ui/slider"
 import { Kbd } from "@/components/ui/kbd"
+import { Slider } from "@/components/ui/slider"
+
+import { Section, SubCard } from "../primitives"
 
 export function ControlsSection() {
   return (

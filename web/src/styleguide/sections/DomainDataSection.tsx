@@ -1,5 +1,6 @@
-import { MineTable, type MineColumn } from "@/components/mine/mine-table"
-import { MineStatusBadge, type MineStatus } from "@/components/mine/mine-status-badge"
+import { type MineStatus, MineStatusBadge } from "@/components/mine/mine-status-badge"
+import { type MineColumn, MineTable } from "@/components/mine/mine-table"
+
 import { Section, SubCard } from "../primitives"
 
 interface UnitRow {

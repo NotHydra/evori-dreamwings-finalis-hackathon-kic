@@ -1,12 +1,12 @@
 import * as React from "react"
 
-import { Card } from "@/components/ui/card"
 import { EmptyState } from "@/components/mine/empty-state"
-import { MinePageHeader } from "@/components/mine/mine-page-header"
 import { MineFilterBar } from "@/components/mine/filter-bar"
-import type { Period } from "@/lib/period"
+import { MinePageHeader } from "@/components/mine/mine-page-header"
+import { Card } from "@/components/ui/card"
+import { type TranslationKey, useI18n } from "@/i18n/i18n"
 import { Inbox } from "@/lib/icons"
-import { useI18n, type TranslationKey } from "@/i18n/i18n"
+import type { Period } from "@/lib/period"
 
 export function PlaceholderPage({
   titleKey,

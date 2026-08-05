@@ -1,24 +1,13 @@
-import { Suspense, useState, type CSSProperties } from "react"
+import { type CSSProperties, Suspense, useState } from "react"
 import { Outlet, useLocation, useNavigate } from "react-router-dom"
-import {
-  ChevronsUpDown,
-  CircleHelp,
-  Fuel,
-  LogOut,
-  Monitor,
-  Moon,
-  Sun,
-  User,
-} from "@/lib/icons"
 
-import { Flag, LiveClock } from "@/components/mine/topbar-controls"
 import { CommandPalette } from "@/components/mine/command-palette"
 import { NotificationCenter } from "@/components/mine/notification-center"
 import { RouteFallback } from "@/components/mine/route-fallback"
+import { Flag, LiveClock } from "@/components/mine/topbar-controls"
 import { RoleIsland } from "@/components/shell/role-island"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   Dialog,
   DialogClose,
@@ -31,12 +20,13 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Separator } from "@/components/ui/separator"
 import {
   Sidebar,
   SidebarContent,
@@ -51,14 +41,15 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { Separator } from "@/components/ui/separator"
+import { GROUP_LABEL, GROUPS, NAV, type NavItem } from "@/data/nav"
+import { type Language, useI18n } from "@/i18n/i18n"
+import { ChevronsUpDown, CircleHelp, Fuel, LogOut, Monitor, Moon, Sun, User } from "@/lib/icons"
 import { can, type Role } from "@/lib/roles"
-import { NAV, GROUPS, GROUP_LABEL, type NavItem } from "@/data/nav"
+import { type ThemePref, useTheme } from "@/lib/use-theme"
 import { useSession } from "@/state/session-store"
-import { pathToView, viewToPath, type ViewKey } from "@/state/views"
-import { useI18n, type Language } from "@/i18n/i18n"
-import { useTheme, type ThemePref } from "@/lib/use-theme"
+import { pathToView, type ViewKey, viewToPath } from "@/state/views"
 
 // Per-view layout for the <main> content area
 type MainLayout = "default" | "wide" | "full"
@@ -105,7 +96,10 @@ export function AppShell() {
             {/* Left */}
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <SidebarTrigger size="icon-lg" className="-ml-2 shrink-0 [&_svg]:size-5!" />
-              <Separator orientation="vertical" className="h-6 shrink-0 data-vertical:self-center" />
+              <Separator
+                orientation="vertical"
+                className="h-6 shrink-0 data-vertical:self-center"
+              />
               <span className="truncate font-heading text-lg font-semibold tracking-tight">
                 {active ? t(active.labelKey) : t("nav.dashboard")}
               </span>
@@ -176,7 +170,7 @@ function AppSidebar({
   return (
     <>
       <Sidebar collapsible="icon">
-        <SidebarHeader className="h-16 justify-center border-b border-sidebar-border p-4 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:items-center">
+        <SidebarHeader className="h-16 justify-center border-b border-sidebar-border p-4 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-0">
           <div className="flex items-center gap-2 group-data-[collapsible=icon]:justify-center">
             <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground shadow-sm">
               <Fuel className="size-4" />
@@ -215,10 +209,12 @@ function AppSidebar({
                             isActive={activeItem}
                             tooltip={t(n.labelKey)}
                             onClick={() => go(n.key)}
-                            className="relative px-2.5 py-1.5 group-data-[collapsible=icon]:justify-center data-active:bg-signal/10 data-active:font-medium data-active:text-signal data-active:hover:bg-signal/15 data-active:hover:text-signal data-active:before:absolute data-active:before:left-0 data-active:before:top-1/2 data-active:before:h-5 data-active:before:w-0.5 data-active:before:-translate-y-1/2 data-active:before:rounded-r-full data-active:before:bg-signal group-data-[collapsible=icon]:data-active:before:hidden"
+                            className="relative px-2.5 py-1.5 group-data-[collapsible=icon]:justify-center data-active:bg-signal/10 data-active:font-medium data-active:text-signal data-active:before:absolute data-active:before:top-1/2 data-active:before:left-0 data-active:before:h-5 data-active:before:w-0.5 data-active:before:-translate-y-1/2 data-active:before:rounded-r-full data-active:before:bg-signal group-data-[collapsible=icon]:data-active:before:hidden data-active:hover:bg-signal/15 data-active:hover:text-signal"
                           >
                             <Icon />
-                            <span className="group-data-[collapsible=icon]:hidden">{t(n.labelKey)}</span>
+                            <span className="group-data-[collapsible=icon]:hidden">
+                              {t(n.labelKey)}
+                            </span>
                           </SidebarMenuButton>
                         </SidebarMenuItem>
                       )
@@ -248,7 +244,9 @@ function AppSidebar({
                 <AvatarFallback className="rounded-lg">{name.charAt(0)}</AvatarFallback>
               </Avatar>
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 leading-tight group-data-[collapsible=icon]:hidden">
-                <span className="truncate text-[15px] font-bold text-sidebar-foreground">{name}</span>
+                <span className="truncate text-[15px] font-bold text-sidebar-foreground">
+                  {name}
+                </span>
                 <span className="font-mono text-[10px] tracking-wide text-signal uppercase">
                   {currentRoleLabel}
                 </span>
@@ -260,7 +258,9 @@ function AppSidebar({
               <DropdownMenuGroup>
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col">
-                    <span className="pb-0.5 text-[15px] leading-tight font-bold text-foreground">{name}</span>
+                    <span className="pb-0.5 text-[15px] leading-tight font-bold text-foreground">
+                      {name}
+                    </span>
                     <span className="-mt-0.5 font-mono text-[11px] leading-tight tracking-wide text-signal uppercase">
                       {currentRoleLabel}
                     </span>
@@ -353,7 +353,9 @@ function AppSidebar({
             </Avatar>
             <div className="flex flex-col">
               <span className="text-base leading-tight font-bold text-foreground">{name}</span>
-              <span className="font-mono text-2xs tracking-wide text-signal uppercase">{currentRoleLabel}</span>
+              <span className="font-mono text-2xs tracking-wide text-signal uppercase">
+                {currentRoleLabel}
+              </span>
             </div>
           </div>
           <dl className="flex flex-col gap-2 text-sm">

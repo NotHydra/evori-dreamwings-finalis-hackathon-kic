@@ -53,13 +53,9 @@ export function TokensSection() {
           <div className="flex flex-col gap-2">
             {spacing.map((n) => (
               <div key={n} className="flex items-center gap-3">
-                <span className="w-10 font-mono text-2xs text-muted-foreground">
-                  {n}
-                </span>
+                <span className="w-10 font-mono text-2xs text-muted-foreground">{n}</span>
                 <div className="h-3 rounded-sm bg-primary/30" style={{ width: `${n * 4}px` }} />
-                <span className="font-mono text-2xs text-muted-foreground">
-                  {n * 4}px
-                </span>
+                <span className="font-mono text-2xs text-muted-foreground">{n * 4}px</span>
               </div>
             ))}
           </div>

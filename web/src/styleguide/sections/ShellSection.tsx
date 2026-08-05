@@ -1,7 +1,7 @@
+import { MineMetricCard } from "@/components/mine/mine-metric-card"
+import { Button } from "@/components/ui/button"
 import { Bell, Fuel, Gauge, LayoutDashboard, Scale } from "@/lib/icons"
 
-import { Button } from "@/components/ui/button"
-import { MineMetricCard } from "@/components/mine/mine-metric-card"
 import { Section } from "../primitives"
 
 const nav = [
@@ -83,7 +83,12 @@ export function ShellSection() {
               <div className="grid gap-4 sm:grid-cols-3">
                 <MineMetricCard label="Total FR" value="1.638" meta="L/BCM" trend="down" />
                 <MineMetricCard label="Hauling" value="0.703" meta="43% of total" />
-                <MineMetricCard label="Over plan" value="17%" meta="vs annual target" trend="down" />
+                <MineMetricCard
+                  label="Over plan"
+                  value="17%"
+                  meta="vs annual target"
+                  trend="down"
+                />
               </div>
             </div>
           </div>

@@ -1,6 +1,4 @@
 /** Icon compatibility shim: HugeIcons behind lucide-react's API */
-import { HugeiconsIcon } from "@hugeicons/react"
-import type { HugeiconsIconProps } from "@hugeicons/react"
 import {
   Activity01Icon,
   Alert02Icon,
@@ -50,9 +48,9 @@ import {
   Maximize01Icon,
   MinusSignCircleIcon,
   MinusSignIcon,
+  Moon02Icon,
   MoreHorizontalIcon as MoreHorizontalIconBase,
   MountainIcon,
-  Moon02Icon,
   Notification02Icon,
   PaintBoardIcon,
   PanelLeftIcon as PanelLeftIconBase,
@@ -71,10 +69,10 @@ import {
   Settings01Icon,
   Shield01Icon,
   SlidersHorizontalIcon,
-  Target02Icon,
   SparklesIcon,
   StarIcon,
   Sun03Icon,
+  Target02Icon,
   Tick02Icon,
   Timer01Icon,
   TranslateIcon,
@@ -83,15 +81,15 @@ import {
   UserIcon,
   WeightScaleIcon,
 } from "@hugeicons/core-free-icons"
+import type { HugeiconsIconProps } from "@hugeicons/react"
+import { HugeiconsIcon } from "@hugeicons/react"
 
 export type IconProps = Omit<HugeiconsIconProps, "icon">
 export type LucideIcon = (props: IconProps) => React.ReactElement
 
 // HugeIcons strokes default to 1.5; lucide used 2
 function make(icon: HugeiconsIconProps["icon"]): LucideIcon {
-  return (props: IconProps) => (
-    <HugeiconsIcon icon={icon} strokeWidth={2} {...props} />
-  )
+  return (props: IconProps) => <HugeiconsIcon icon={icon} strokeWidth={2} {...props} />
 }
 
 export const ArrowDown = make(ArrowDown02Icon)

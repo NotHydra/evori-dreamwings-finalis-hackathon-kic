@@ -1,8 +1,9 @@
 import { MiniSparkline, type SparkPoint } from "@/components/mine/charts/mini-sparkline"
 import {
-  ProductionTrendChart,
   type ProductionPoint,
+  ProductionTrendChart,
 } from "@/components/mine/charts/production-trend-chart"
+
 import { Section, SubCard } from "../primitives"
 
 const SPARK_A: SparkPoint[] = [62, 64, 61, 66, 70, 68, 72, 75, 74, 78].map((value, i) => ({

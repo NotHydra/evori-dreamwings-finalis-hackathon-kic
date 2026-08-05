@@ -1,8 +1,8 @@
 import * as React from "react"
-import { ArrowDown, ArrowUp } from "@/lib/icons"
 
-import { Card } from "@/components/ui/card"
 import { IconTile, type IconTone } from "@/components/mine/icon-tile"
+import { Card } from "@/components/ui/card"
+import { ArrowDown, ArrowUp } from "@/lib/icons"
 import { cn } from "@/lib/utils"
 
 type Trend = "up" | "down" | "flat"
@@ -49,8 +49,12 @@ export function MineMetricCard({
     <Card className={cn("gap-0 py-3.5", className)}>
       <div className="flex items-start justify-between gap-2 px-4">
         <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-2xs font-bold tracking-wide text-muted-foreground uppercase">{label}</span>
-          <span className="font-mono text-[1.75rem] leading-none font-bold tabular-nums text-foreground">{value}</span>
+          <span className="text-2xs font-bold tracking-wide text-muted-foreground uppercase">
+            {label}
+          </span>
+          <span className="font-mono text-[1.75rem] leading-none font-bold text-foreground tabular-nums">
+            {value}
+          </span>
           {meta || delta ? (
             <div className="flex items-center gap-1.5">
               {delta ? (

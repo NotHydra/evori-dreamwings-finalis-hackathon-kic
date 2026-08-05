@@ -1,7 +1,14 @@
 import * as React from "react"
 
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { EmptyState } from "@/components/mine/empty-state"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 
 export interface MineColumn<T> {
@@ -33,7 +40,10 @@ export function MineTable<T>({
       <TableHeader className="sticky top-0 z-10 [&_th]:bg-card [&_th]:shadow-[inset_0_-1px_0_var(--border)]">
         <TableRow className="hover:bg-transparent">
           {columns.map((c) => (
-            <TableHead key={c.key} className={cn(c.align === "right" && "text-right", c.headClassName)}>
+            <TableHead
+              key={c.key}
+              className={cn(c.align === "right" && "text-right", c.headClassName)}
+            >
               {c.header}
             </TableHead>
           ))}
@@ -50,7 +60,10 @@ export function MineTable<T>({
           rows.map((row, i) => (
             <TableRow key={getRowKey(row, i)}>
               {columns.map((c) => (
-                <TableCell key={c.key} className={cn(c.align === "right" && "text-right", c.cellClassName)}>
+                <TableCell
+                  key={c.key}
+                  className={cn(c.align === "right" && "text-right", c.cellClassName)}
+                >
                   {c.cell(row)}
                 </TableCell>
               ))}

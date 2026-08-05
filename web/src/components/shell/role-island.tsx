@@ -1,10 +1,10 @@
 import * as React from "react"
 
-import { Lock, ShieldCheck, User } from "@/lib/icons"
-import { cn } from "@/lib/utils"
-import { ROLES, type Role } from "@/lib/roles"
-import { useSession } from "@/state/session-store"
 import { useI18n } from "@/i18n/i18n"
+import { Lock, ShieldCheck, User } from "@/lib/icons"
+import { type Role, ROLES } from "@/lib/roles"
+import { cn } from "@/lib/utils"
+import { useSession } from "@/state/session-store"
 
 const ROLE_ICON: Record<Role, typeof User> = {
   admin: ShieldCheck,

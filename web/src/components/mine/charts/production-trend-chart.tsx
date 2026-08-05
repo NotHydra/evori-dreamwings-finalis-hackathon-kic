@@ -2,12 +2,12 @@ import * as React from "react"
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
 import {
+  type ChartConfig,
   ChartContainer,
   ChartLegend,
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
-  type ChartConfig,
 } from "@/components/ui/chart"
 import { cn } from "@/lib/utils"
 
@@ -24,7 +24,13 @@ const config = {
   target: { label: "Target", color: "var(--muted-foreground)" },
 } satisfies ChartConfig
 
-export function ProductionTrendChart({ data, className }: { data: ProductionPoint[]; className?: string }) {
+export function ProductionTrendChart({
+  data,
+  className,
+}: {
+  data: ProductionPoint[]
+  className?: string
+}) {
   const fillId = React.useId()
 
   return (

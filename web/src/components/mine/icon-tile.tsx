@@ -14,8 +14,7 @@ const TONE: Record<IconTone, string> = {
     "border-warning/30 bg-linear-to-b from-warning-subtle to-warning/25 text-warning-foreground shadow-warning/30 inset-shadow-white/70 dark:inset-shadow-white/10",
   danger:
     "border-destructive/25 bg-linear-to-b from-destructive-subtle to-destructive/20 text-destructive-text shadow-destructive/30 inset-shadow-white/70 dark:inset-shadow-white/10",
-  info:
-    "border-info/25 bg-linear-to-b from-info-subtle to-info/20 text-info-foreground shadow-info/30 inset-shadow-white/70 dark:inset-shadow-white/10",
+  info: "border-info/25 bg-linear-to-b from-info-subtle to-info/20 text-info-foreground shadow-info/30 inset-shadow-white/70 dark:inset-shadow-white/10",
 }
 
 const SIZE: Record<IconTileSize, string> = {

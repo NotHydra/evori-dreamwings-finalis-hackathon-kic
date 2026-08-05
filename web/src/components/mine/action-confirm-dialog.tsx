@@ -1,6 +1,6 @@
 import * as React from "react"
-import { CircleCheck } from "@/lib/icons"
 
+import { EntityChips } from "@/components/mine/readable-content"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -11,8 +11,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { EntityChips } from "@/components/mine/readable-content"
 import { useI18n } from "@/i18n/i18n"
+import { CircleCheck } from "@/lib/icons"
 
 export interface MineAction {
   id: string

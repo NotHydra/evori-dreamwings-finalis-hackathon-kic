@@ -1,6 +1,7 @@
 import { MineProgressBar } from "@/components/mine/mine-progress-bar"
 import { SegmentBar } from "@/components/mine/segment-bar"
-import { Section, SubCard, Specimen } from "../primitives"
+
+import { Section, Specimen, SubCard } from "../primitives"
 
 export function DomainProgressSection() {
   return (

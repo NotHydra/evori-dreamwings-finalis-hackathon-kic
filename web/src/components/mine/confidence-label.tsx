@@ -1,4 +1,4 @@
-import { MineStatusBadge, type MineStatus } from "@/components/mine/mine-status-badge"
+import { type MineStatus, MineStatusBadge } from "@/components/mine/mine-status-badge"
 import { useI18n } from "@/i18n/i18n"
 import { cn } from "@/lib/utils"
 

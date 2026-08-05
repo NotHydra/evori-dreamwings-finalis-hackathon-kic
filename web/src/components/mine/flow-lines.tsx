@@ -95,12 +95,7 @@ export function FlowLines({ className }: { className?: string }) {
               opacity={route.accent ? 0.12 : 0.08}
             />
             {/* main line */}
-            <path
-              d={d}
-              stroke={strokeMain}
-              strokeWidth={0.4}
-              opacity={route.accent ? 0.5 : 0.16}
-            />
+            <path d={d} stroke={strokeMain} strokeWidth={0.4} opacity={route.accent ? 0.5 : 0.16} />
           </g>
         )
       })}

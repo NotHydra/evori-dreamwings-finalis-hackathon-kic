@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { type Language, useI18n } from "@/i18n/i18n"
 import { Fuel, LogIn, ShieldCheck, User } from "@/lib/icons"
-import { ROLES, type Role } from "@/lib/roles"
+import { type Role, ROLES } from "@/lib/roles"
 import { useSession } from "@/state/session-store"
-import { useI18n, type Language } from "@/i18n/i18n"
 
 const ROLE_ICON: Record<Role, typeof User> = {
   admin: ShieldCheck,
@@ -34,7 +34,7 @@ export function LoginPage() {
         <FlowLines />
 
         <div className="relative flex items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-primary-foreground/10 ring-1 ring-inset ring-primary-foreground/20">
+          <div className="flex size-9 items-center justify-center rounded-lg bg-primary-foreground/10 ring-1 ring-primary-foreground/20 ring-inset">
             <Fuel className="size-4.5" />
           </div>
           <div className="flex flex-col leading-tight">
@@ -61,7 +61,9 @@ export function LoginPage() {
       <div className="flex flex-col items-center justify-center gap-6 p-6 sm:p-10">
         <form onSubmit={onSubmit} className="flex w-full max-w-sm flex-col gap-6">
           <div className="flex flex-col gap-1.5">
-            <h1 className="font-heading text-2xl font-semibold tracking-tight">{t("login.title")}</h1>
+            <h1 className="font-heading text-2xl font-semibold tracking-tight">
+              {t("login.title")}
+            </h1>
             <p className="text-sm text-muted-foreground">{t("login.subtitle")}</p>
           </div>
 
@@ -80,7 +82,12 @@ export function LoginPage() {
 
             <div className="flex flex-col gap-2">
               <Label htmlFor="password">{t("login.password")}</Label>
-              <Input id="password" type="password" autoComplete="current-password" placeholder="........" />
+              <Input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                placeholder="........"
+              />
             </div>
 
             <div className="flex flex-col gap-2">
@@ -102,7 +109,10 @@ export function LoginPage() {
             </div>
           </div>
 
-          <Button type="submit" className="w-full bg-signal text-signal-foreground hover:bg-signal/90">
+          <Button
+            type="submit"
+            className="w-full bg-signal text-signal-foreground hover:bg-signal/90"
+          >
             <LogIn className="size-4" />
             {t("login.submit")}
           </Button>

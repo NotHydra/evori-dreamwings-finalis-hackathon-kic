@@ -1,10 +1,6 @@
+import { type MineStatus, MineStatusBadge } from "@/components/mine/mine-status-badge"
+import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarGroupCount,
-} from "@/components/ui/avatar"
 import {
   Table,
   TableBody,
@@ -14,10 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import {
-  MineStatusBadge,
-  type MineStatus,
-} from "@/components/mine/mine-status-badge"
+
 import { Section, SubCard } from "../primitives"
 
 const rows: {
@@ -67,12 +60,8 @@ export function DataSection() {
                   <TableCell>
                     <MineStatusBadge status={r.status}>{r.label}</MineStatusBadge>
                   </TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">
-                    {r.util}
-                  </TableCell>
-                  <TableCell className="text-right font-mono tabular-nums">
-                    {r.risk}
-                  </TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">{r.util}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">{r.risk}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

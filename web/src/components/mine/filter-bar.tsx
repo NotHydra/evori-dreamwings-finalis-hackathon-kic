@@ -1,8 +1,6 @@
 import * as React from "react"
-import { Search } from "@/lib/icons"
 
 import { Input } from "@/components/ui/input"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   Select,
   SelectContent,
@@ -11,9 +9,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useI18n } from "@/i18n/i18n"
-import { cn } from "@/lib/utils"
+import { Search } from "@/lib/icons"
 import type { Period } from "@/lib/period"
+import { cn } from "@/lib/utils"
 
 export interface FilterTab {
   key: string
@@ -71,7 +71,7 @@ export function MineFilterBar({
               <TabsTrigger
                 key={tab.key}
                 value={tab.key}
-                className="data-active:text-signal after:bg-signal after:shadow-[0_0_7px_color-mix(in_oklch,var(--signal),transparent_25%)]"
+                className="after:bg-signal after:shadow-[0_0_7px_color-mix(in_oklch,var(--signal),transparent_25%)] data-active:text-signal"
               >
                 {tab.label}
                 {tab.count != null ? (

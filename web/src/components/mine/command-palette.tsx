@@ -1,22 +1,17 @@
 import * as React from "react"
 import { useNavigate } from "react-router-dom"
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Kbd } from "@/components/ui/kbd"
-import { Languages, Moon, Palette, Search, ShieldCheck, type LucideIcon } from "@/lib/icons"
-import { cn } from "@/lib/utils"
 import { NAV } from "@/data/nav"
+import { useI18n } from "@/i18n/i18n"
+import { Languages, type LucideIcon, Moon, Palette, Search, ShieldCheck } from "@/lib/icons"
 import { can } from "@/lib/roles"
+import { useTheme } from "@/lib/use-theme"
+import { cn } from "@/lib/utils"
 import { useSession } from "@/state/session-store"
 import { viewToPath } from "@/state/views"
-import { useI18n } from "@/i18n/i18n"
-import { useTheme } from "@/lib/use-theme"
 
 type Group = "pages" | "actions"
 
@@ -81,7 +76,9 @@ export function CommandPalette() {
         },
         {
           id: "act-role",
-          label: t("cmd.switchRole", { role: t(nextRole === "admin" ? "role.admin" : "role.user") }),
+          label: t("cmd.switchRole", {
+            role: t(nextRole === "admin" ? "role.admin" : "role.user"),
+          }),
           icon: ShieldCheck,
           run: () => setRole(nextRole),
         },
@@ -175,7 +172,9 @@ export function CommandPalette() {
 
           <div className="max-h-[60vh] overflow-y-auto p-2">
             {commands.length === 0 ? (
-              <p className="px-3 py-8 text-center text-sm text-muted-foreground">{t("cmd.empty")}</p>
+              <p className="px-3 py-8 text-center text-sm text-muted-foreground">
+                {t("cmd.empty")}
+              </p>
             ) : (
               commands.map((cmd, i) => {
                 const prev = commands[i - 1]

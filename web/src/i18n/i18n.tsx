@@ -2,7 +2,7 @@ import * as React from "react"
 
 import { readJSON, STORAGE_KEYS, writeJSON } from "@/lib/storage"
 
-import { translations, type TranslationKey } from "./translations"
+import { type TranslationKey, translations } from "./translations"
 
 export type Language = "id" | "en"
 

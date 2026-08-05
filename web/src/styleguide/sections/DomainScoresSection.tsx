@@ -1,7 +1,7 @@
-import { Fuel, Gauge, Scale, TrendingDown } from "@/lib/icons"
-
 import { MineMetricCard } from "@/components/mine/mine-metric-card"
 import { MineStatusBadge } from "@/components/mine/mine-status-badge"
+import { Fuel, Gauge, Scale, TrendingDown } from "@/lib/icons"
+
 import { Section, SubCard } from "../primitives"
 
 export function DomainScoresSection() {

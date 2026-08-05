@@ -1,5 +1,5 @@
-import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
+import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -15,8 +15,7 @@ const alertVariants = cva(
           "border-success/30 bg-success-subtle text-success-foreground *:data-[slot=alert-description]:text-success-foreground/80 *:[svg]:text-current",
         warning:
           "border-warning/30 bg-warning-subtle text-warning-foreground *:data-[slot=alert-description]:text-warning-foreground/80 *:[svg]:text-current",
-        info:
-          "border-info/30 bg-info-subtle text-info-foreground *:data-[slot=alert-description]:text-info-foreground/80 *:[svg]:text-current",
+        info: "border-info/30 bg-info-subtle text-info-foreground *:data-[slot=alert-description]:text-info-foreground/80 *:[svg]:text-current",
       },
     },
     defaultVariants: {
@@ -53,10 +52,7 @@ function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function AlertDescription({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+function AlertDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-description"
@@ -71,12 +67,8 @@ function AlertDescription({
 
 function AlertAction({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div
-      data-slot="alert-action"
-      className={cn("absolute top-2 right-2", className)}
-      {...props}
-    />
+    <div data-slot="alert-action" className={cn("absolute top-2 right-2", className)} {...props} />
   )
 }
 
-export { Alert, AlertTitle, AlertDescription, AlertAction }
+export { Alert, AlertAction, AlertDescription, AlertTitle }

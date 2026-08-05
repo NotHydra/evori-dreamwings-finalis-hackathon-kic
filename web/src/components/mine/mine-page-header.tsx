@@ -26,8 +26,14 @@ export function MinePageHeader({
     >
       {hasHeading && (
         <div className="flex flex-col gap-1">
-          {title && <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>}
-          {description && <p className="max-w-prose text-sm text-muted-foreground">{description}</p>}
+          {title && (
+            <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+              {title}
+            </h1>
+          )}
+          {description && (
+            <p className="max-w-prose text-sm text-muted-foreground">{description}</p>
+          )}
         </div>
       )}
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}

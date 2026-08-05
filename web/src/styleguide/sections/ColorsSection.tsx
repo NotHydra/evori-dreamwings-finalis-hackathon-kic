@@ -25,9 +25,7 @@ const states = [
   ["info-subtle", "var(--info-subtle)"],
 ] as const
 
-const charts = [1, 2, 3, 4, 5].map(
-  (n) => [`chart-${n}`, `var(--chart-${n})`] as const
-)
+const charts = [1, 2, 3, 4, 5].map((n) => [`chart-${n}`, `var(--chart-${n})`] as const)
 
 const redRamp = [
   ["red-25", "hsl(356,84%,98%)"],

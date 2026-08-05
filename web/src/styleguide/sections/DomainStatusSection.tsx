@@ -1,6 +1,7 @@
-import { MineStatusBadge } from "@/components/mine/mine-status-badge"
 import { ConfidenceLabel } from "@/components/mine/confidence-label"
-import { Section, SubCard, Specimen } from "../primitives"
+import { MineStatusBadge } from "@/components/mine/mine-status-badge"
+
+import { Section, Specimen, SubCard } from "../primitives"
 
 export function DomainStatusSection() {
   return (

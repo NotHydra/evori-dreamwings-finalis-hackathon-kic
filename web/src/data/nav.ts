@@ -1,16 +1,7 @@
-import {
-  Database,
-  Fuel,
-  Gauge,
-  LayoutDashboard,
-  Palette,
-  Scale,
-  Settings,
-} from "@/lib/icons"
-
+import type { TranslationKey } from "@/i18n/i18n"
+import { Database, Fuel, Gauge, LayoutDashboard, Palette, Scale, Settings } from "@/lib/icons"
 import type { Capability } from "@/lib/roles"
 import type { ViewKey } from "@/state/views"
-import type { TranslationKey } from "@/i18n/i18n"
 
 export interface NavItem {
   key: ViewKey

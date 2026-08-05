@@ -1,28 +1,28 @@
 import {
-  LayoutDashboard,
-  Truck,
-  Map as MapIcon,
-  ShieldAlert,
-  Scale,
-  CloudRain,
-  Lightbulb,
-  GitCompareArrows,
-  Bot,
-  Download,
-  SlidersHorizontal,
-  Palette,
-  Mountain,
-  Gauge,
-  TriangleAlert,
-  CircleCheck,
+  Activity,
   Bell,
+  Bot,
+  ChevronRight,
+  CircleCheck,
+  Clock,
+  CloudRain,
+  Download,
+  Fuel,
+  Gauge,
+  GitCompareArrows,
+  LayoutDashboard,
+  Lightbulb,
+  Map as MapIcon,
+  MapPin,
+  Mountain,
+  Palette,
+  Scale,
   Search,
   Settings,
-  Clock,
-  MapPin,
-  Fuel,
-  Activity,
-  ChevronRight,
+  ShieldAlert,
+  SlidersHorizontal,
+  TriangleAlert,
+  Truck,
 } from "@/lib/icons"
 
 import { Section } from "../primitives"
@@ -69,9 +69,7 @@ export function IconsSection() {
             className="flex flex-col items-center gap-2 rounded-lg bg-card p-3 text-center ring-1 ring-foreground/10"
           >
             <Icon className="size-5 text-foreground" />
-            <span className="font-mono text-2xs leading-tight text-muted-foreground">
-              {name}
-            </span>
+            <span className="font-mono text-2xs leading-tight text-muted-foreground">{name}</span>
           </div>
         ))}
       </div>

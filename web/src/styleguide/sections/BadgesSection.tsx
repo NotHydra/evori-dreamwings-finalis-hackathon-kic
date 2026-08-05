@@ -1,5 +1,6 @@
-import { Badge } from "@/components/ui/badge"
 import { MineStatusBadge } from "@/components/mine/mine-status-badge"
+import { Badge } from "@/components/ui/badge"
+
 import { Section, Specimen, SubCard } from "../primitives"
 
 export function BadgesSection() {

@@ -1,7 +1,12 @@
 import * as React from "react"
 import { Area, AreaChart, XAxis } from "recharts"
 
-import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
+import {
+  type ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart"
 import { cn } from "@/lib/utils"
 
 export interface SparkPoint {
@@ -34,7 +39,10 @@ export function MiniSparkline({
           </linearGradient>
         </defs>
         <XAxis dataKey="t" hide />
-        <ChartTooltip cursor={{ stroke: "var(--border)", strokeWidth: 1 }} content={<ChartTooltipContent indicator="dot" />} />
+        <ChartTooltip
+          cursor={{ stroke: "var(--border)", strokeWidth: 1 }}
+          content={<ChartTooltipContent indicator="dot" />}
+        />
         <Area
           dataKey="value"
           type="monotone"

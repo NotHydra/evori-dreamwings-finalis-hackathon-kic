@@ -42,7 +42,8 @@ const id = {
   "login.emailPlaceholder": "nama@kideco.co.id",
   "login.submit": "Masuk ke sistem",
   "login.roleLabel": "Masuk sebagai",
-  "login.note": "Halaman ini belum terhubung ke autentikasi. Peran dapat diganti kapan saja dari panel peran di dalam aplikasi.",
+  "login.note":
+    "Halaman ini belum terhubung ke autentikasi. Peran dapat diganti kapan saja dari panel peran di dalam aplikasi.",
 
   "cmd.open": "Cari",
   "cmd.placeholder": "Cari halaman atau aksi...",
@@ -62,7 +63,8 @@ const id = {
   "actions.title": "Aksi",
   "actions.more": "Aksi lainnya",
   "actions.affectedUnits": "Unit terdampak",
-  "actions.readOnlyNote": "Sistem ini bersifat pendukung keputusan. Aksi dicatat, bukan dieksekusi ke unit.",
+  "actions.readOnlyNote":
+    "Sistem ini bersifat pendukung keputusan. Aksi dicatat, bukan dieksekusi ke unit.",
   "actions.applied": "{label} tercatat.",
   "actions.applyNow": "Terapkan",
   "actions.notNow": "Nanti saja",
@@ -87,7 +89,8 @@ const id = {
   "common.language.english": "English",
 
   "page.soon.title": "Belum tersedia",
-  "page.soon.body": "Halaman ini masih berupa kerangka. Komponennya akan diisi setelah rancangan fitur ditetapkan.",
+  "page.soon.body":
+    "Halaman ini masih berupa kerangka. Komponennya akan diisi setelah rancangan fitur ditetapkan.",
   "page.dashboard.desc": "Ringkasan Fuel Ratio berbasis aktivitas produksi.",
   "page.kontraktor.desc": "Perbandingan Fuel Ratio antar kontraktor.",
   "page.aktivitas.desc": "Konsumsi fuel per aktivitas: loading, hauling, supporting, dewatering.",
@@ -142,7 +145,8 @@ const en: Record<TranslationKey, string> = {
   "login.emailPlaceholder": "name@kideco.co.id",
   "login.submit": "Sign in",
   "login.roleLabel": "Sign in as",
-  "login.note": "This page is not wired to authentication yet. The role can be changed at any time from the role panel inside the app.",
+  "login.note":
+    "This page is not wired to authentication yet. The role can be changed at any time from the role panel inside the app.",
 
   "cmd.open": "Search",
   "cmd.placeholder": "Search pages or actions...",
@@ -162,7 +166,8 @@ const en: Record<TranslationKey, string> = {
   "actions.title": "Actions",
   "actions.more": "More actions",
   "actions.affectedUnits": "Affected units",
-  "actions.readOnlyNote": "This system supports decisions. Actions are recorded, not executed on the units.",
+  "actions.readOnlyNote":
+    "This system supports decisions. Actions are recorded, not executed on the units.",
   "actions.applied": "{label} recorded.",
   "actions.applyNow": "Apply",
   "actions.notNow": "Not now",
@@ -187,11 +192,13 @@ const en: Record<TranslationKey, string> = {
   "common.language.english": "English",
 
   "page.soon.title": "Not available yet",
-  "page.soon.body": "This page is still a shell. Its components will be filled in once the feature design is settled.",
+  "page.soon.body":
+    "This page is still a shell. Its components will be filled in once the feature design is settled.",
   "page.dashboard.desc": "Activity-based Fuel Ratio summary.",
   "page.kontraktor.desc": "Fuel Ratio comparison across contractors.",
   "page.aktivitas.desc": "Fuel consumption per activity: loading, hauling, supporting, dewatering.",
-  "page.spo.desc": "Fuel Ratio alignment with Standard Operating Parameters and production targets.",
+  "page.spo.desc":
+    "Fuel Ratio alignment with Standard Operating Parameters and production targets.",
   "page.referensi.desc": "Reference tables for unit fuel consumption and productivity.",
   "page.pengaturan.desc": "System configuration and global parameters.",
 }

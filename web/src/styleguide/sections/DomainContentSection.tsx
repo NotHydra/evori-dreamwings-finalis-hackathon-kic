@@ -1,16 +1,11 @@
-import { Fuel, Inbox, ListFilter } from "@/lib/icons"
-
+import { EmptyState } from "@/components/mine/empty-state"
+import { MineCardHeader } from "@/components/mine/mine-card-header"
+import { MinePageHeader } from "@/components/mine/mine-page-header"
+import { EntityChips, FactGrid, InfoBlock, StatusSummary } from "@/components/mine/readable-content"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { MinePageHeader } from "@/components/mine/mine-page-header"
-import { MineCardHeader } from "@/components/mine/mine-card-header"
-import { EmptyState } from "@/components/mine/empty-state"
-import {
-  EntityChips,
-  FactGrid,
-  InfoBlock,
-  StatusSummary,
-} from "@/components/mine/readable-content"
+import { Fuel, Inbox, ListFilter } from "@/lib/icons"
+
 import { Section, SubCard } from "../primitives"
 
 export function DomainContentSection() {
@@ -56,27 +51,32 @@ export function DomainContentSection() {
         <div className="grid gap-6 lg:grid-cols-2">
           <SubCard title="InfoBlock & FactGrid" description="labelled prose + key/value grid">
             <InfoBlock title="Recommended action">
-              Merge the RF85MW and RF-85MW spellings to recover 5 uncounted units
-              lost to the queue at the primary crusher.
+              Merge the RF85MW and RF-85MW spellings to recover 5 uncounted units lost to the queue
+              at the primary crusher.
             </InfoBlock>
             <FactGrid
               className="sm:grid-cols-3"
               items={[
                 { label: "Confidence", value: <span className="font-mono tabular-nums">82%</span> },
-                { label: "Units affected", value: <span className="font-mono tabular-nums">3</span> },
-                { label: "Model priority", value: <span className="font-mono tabular-nums">7.4</span>, subtle: true },
+                {
+                  label: "Units affected",
+                  value: <span className="font-mono tabular-nums">3</span>,
+                },
+                {
+                  label: "Model priority",
+                  value: <span className="font-mono tabular-nums">7.4</span>,
+                  subtle: true,
+                },
               ]}
             />
           </SubCard>
 
-          <SubCard title="EntityChips & StatusSummary" description="entity lists + a compact summary tile">
+          <SubCard
+            title="EntityChips & StatusSummary"
+            description="entity lists + a compact summary tile"
+          >
             <EntityChips items={["HD-04", "HD-09", "HD-11", "HD-14", "HD-22"]} limit={3} />
-            <StatusSummary
-              score={72}
-              status="watch"
-              statusLabel="Watch"
-              confidence={0.74}
-            />
+            <StatusSummary score={72} status="watch" statusLabel="Watch" confidence={0.74} />
           </SubCard>
         </div>
 

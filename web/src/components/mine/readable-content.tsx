@@ -1,7 +1,7 @@
 import * as React from "react"
 
 import { ConfidenceLabel } from "@/components/mine/confidence-label"
-import { MineStatusBadge, type MineStatus } from "@/components/mine/mine-status-badge"
+import { type MineStatus, MineStatusBadge } from "@/components/mine/mine-status-badge"
 import { useI18n } from "@/i18n/i18n"
 import { cn } from "@/lib/utils"
 
@@ -33,8 +33,15 @@ export function FactGrid({
     <dl className={cn("grid grid-cols-2 gap-2", className)}>
       {items.map((item, index) => (
         <div key={index} className="rounded-lg border border-border bg-card px-3 py-2">
-          <dt className="text-2xs font-bold tracking-wide text-muted-foreground uppercase">{item.label}</dt>
-          <dd className={cn("mt-1 text-sm font-medium text-foreground", item.subtle && "font-normal text-muted-foreground")}>
+          <dt className="text-2xs font-bold tracking-wide text-muted-foreground uppercase">
+            {item.label}
+          </dt>
+          <dd
+            className={cn(
+              "mt-1 text-sm font-medium text-foreground",
+              item.subtle && "font-normal text-muted-foreground"
+            )}
+          >
             {item.value}
           </dd>
         </div>
@@ -99,20 +106,33 @@ export function StatusSummary({
   const { t } = useI18n()
   const displayLabel = label ?? t("common.score")
   return (
-    <div className={cn("grid grid-cols-2 gap-2 rounded-lg border border-border bg-card p-2 sm:grid-cols-3", className)}>
+    <div
+      className={cn(
+        "grid grid-cols-2 gap-2 rounded-lg border border-border bg-card p-2 sm:grid-cols-3",
+        className
+      )}
+    >
       <div className="rounded-md bg-muted/40 px-2.5 py-2">
-        <div className="text-2xs font-bold tracking-wide text-muted-foreground uppercase">{displayLabel}</div>
-        <div className="mt-0.5 font-mono text-base font-bold tabular-nums text-foreground">{score}</div>
+        <div className="text-2xs font-bold tracking-wide text-muted-foreground uppercase">
+          {displayLabel}
+        </div>
+        <div className="mt-0.5 font-mono text-base font-bold text-foreground tabular-nums">
+          {score}
+        </div>
       </div>
       <div className="rounded-md bg-muted/40 px-2.5 py-2">
-        <div className="text-2xs font-bold tracking-wide text-muted-foreground uppercase">{t("common.status")}</div>
+        <div className="text-2xs font-bold tracking-wide text-muted-foreground uppercase">
+          {t("common.status")}
+        </div>
         <div className="mt-1">
           <MineStatusBadge status={status}>{statusLabel}</MineStatusBadge>
         </div>
       </div>
       {confidence != null ? (
         <div className="col-span-2 rounded-md bg-muted/40 px-2.5 py-2 sm:col-span-1">
-          <div className="text-2xs font-bold tracking-wide text-muted-foreground uppercase">{t("common.confidence")}</div>
+          <div className="text-2xs font-bold tracking-wide text-muted-foreground uppercase">
+            {t("common.confidence")}
+          </div>
           <div className="mt-1">
             <ConfidenceLabel confidence={confidence} />
           </div>

@@ -1,6 +1,6 @@
 import * as React from "react"
-import { MoreHorizontalIcon } from "@/lib/icons"
 
+import { ActionConfirmDialog, type MineAction } from "@/components/mine/action-confirm-dialog"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -10,8 +10,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { ActionConfirmDialog, type MineAction } from "@/components/mine/action-confirm-dialog"
 import { useI18n } from "@/i18n/i18n"
+import { MoreHorizontalIcon } from "@/lib/icons"
 
 export function QuickActions({
   actions,
@@ -54,7 +54,11 @@ export function QuickActions({
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
-                <Button size={size === "default" ? "icon" : "icon-sm"} variant="outline" aria-label={t("actions.more")} />
+                <Button
+                  size={size === "default" ? "icon" : "icon-sm"}
+                  variant="outline"
+                  aria-label={t("actions.more")}
+                />
               }
             >
               <MoreHorizontalIcon />

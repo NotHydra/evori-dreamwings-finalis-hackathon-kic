@@ -19,7 +19,12 @@ export function MineCardHeader({
   className?: string
 }) {
   return (
-    <div className={cn("flex items-center justify-between gap-3 border-b border-border p-4", className)}>
+    <div
+      className={cn(
+        "flex items-center justify-between gap-3 border-b border-border p-4",
+        className
+      )}
+    >
       <div className="flex min-w-0 items-center gap-2.5">
         {icon ? (
           <IconTile tone="neutral" size="sm">
@@ -30,7 +35,7 @@ export function MineCardHeader({
           <div className="flex items-center gap-2">
             <span className="font-heading text-sm font-semibold">{title}</span>
             {count != null ? (
-              <span className="rounded-full bg-muted px-1.5 text-2xs font-semibold tabular-nums text-muted-foreground">
+              <span className="rounded-full bg-muted px-1.5 text-2xs font-semibold text-muted-foreground tabular-nums">
                 {count}
               </span>
             ) : null}
