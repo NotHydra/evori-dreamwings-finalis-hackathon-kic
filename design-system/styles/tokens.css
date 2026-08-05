@@ -1,0 +1,260 @@
+/* ============================================================
+   Fuel Ratio Monitoring Design System - Tokens
+   Derived from tweakcn theme cmqey7r21000204l709hdgsiy.
+   Keep shadcn variable names intact for future Tailwind/shadcn use.
+   ============================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* --- tweakcn / shadcn core: light --- */
+  --background: hsl(0, 0%, 100%);
+  --foreground: hsl(210, 10%, 15%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(210, 10%, 15%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(210, 10%, 15%);
+  /* Primary is graphite/coal: neutral by default (matches Kideco's corporate
+     palette). Kideco red lives in --signal, used sparingly; --ring and
+     --destructive keep the red for focus and alerts. */
+  --primary: hsl(210, 10%, 18%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(210, 10%, 96%);
+  --secondary-foreground: hsl(210, 10%, 20%);
+  --muted: hsl(210, 10%, 97%);
+  --muted-foreground: hsl(210, 10%, 40%);
+  --accent: hsl(210, 10%, 94%);
+  --accent-foreground: hsl(210, 10%, 22%);
+  --destructive: hsl(0, 84%, 60%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --destructive-subtle: hsl(0, 84%, 96%);
+  --destructive-text: hsl(0, 74%, 38%);
+  --border: hsl(210, 10%, 90%);
+  --input: hsl(210, 10%, 90%);
+  --ring: hsl(356, 84%, 48%);
+  --signal: #eb1529;
+  --signal-foreground: hsl(0, 0%, 100%);
+  --chart-1: hsl(356, 84%, 48%);
+  --chart-2: hsl(210, 10%, 20%);
+  --chart-3: hsl(142, 70%, 45%);
+  --chart-4: hsl(47, 95%, 55%);
+  --chart-5: hsl(25, 95%, 55%);
+  --sidebar: hsl(210, 10%, 98%);
+  --sidebar-foreground: hsl(210, 10%, 20%);
+  --sidebar-primary: hsl(210, 10%, 18%);
+  --sidebar-primary-foreground: hsl(0, 0%, 100%);
+  --sidebar-accent: hsl(210, 10%, 94%);
+  --sidebar-accent-foreground: hsl(210, 10%, 25%);
+  --sidebar-border: hsl(210, 10%, 92%);
+  --sidebar-ring: hsl(356, 84%, 48%);
+
+  /* --- primitive ramps: Fuel Ratio Monitoring convention --- */
+  --color-red-25: hsl(356, 84%, 98%);
+  --color-red-50: hsl(356, 84%, 96%);
+  --color-red-100: hsl(356, 84%, 92%);
+  --color-red-200: hsl(356, 84%, 84%);
+  --color-red-300: hsl(356, 84%, 72%);
+  --color-red-400: hsl(356, 84%, 60%);
+  --color-red-500: hsl(356, 84%, 48%);
+  --color-red-600: #eb1529;
+  --color-red-700: hsl(356, 84%, 36%);
+  --color-red-800: hsl(356, 84%, 30%);
+  --color-red-900: hsl(356, 84%, 22%);
+  --color-red-950: hsl(356, 84%, 15%);
+
+  --color-coal-25: hsl(210, 10%, 99%);
+  --color-coal-50: hsl(210, 10%, 98%);
+  --color-coal-100: hsl(210, 10%, 96%);
+  --color-coal-200: hsl(210, 10%, 90%);
+  --color-coal-300: hsl(210, 10%, 82%);
+  --color-coal-400: hsl(210, 10%, 65%);
+  --color-coal-500: hsl(210, 10%, 40%);
+  --color-coal-600: hsl(210, 10%, 30%);
+  --color-coal-700: hsl(210, 10%, 20%);
+  --color-coal-800: hsl(210, 10%, 15%);
+  --color-coal-900: hsl(210, 10%, 8%);
+  --color-coal-950: hsl(210, 10%, 4%);
+
+  /* Operational state colors: raw tokens. Names match web/src/index.css so the
+     app can @import this file directly (single source of truth). The
+     --color-state-* aliases below are legacy (the standalone CSS that used them
+     was removed); harmless to keep. */
+  --success: hsl(142, 70%, 45%);
+  --success-subtle: hsl(142, 70%, 95%);
+  --success-foreground: hsl(142, 70%, 24%);
+  --warning: hsl(47, 95%, 55%);
+  --warning-subtle: hsl(47, 95%, 94%);
+  --warning-foreground: hsl(35, 90%, 28%);
+  --info: hsl(210, 90%, 52%);
+  --info-subtle: hsl(210, 90%, 96%);
+  --info-foreground: hsl(210, 85%, 32%);
+
+  /* --- typography --- */
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, sans-serif, system-ui;
+  --font-serif: Georgia, serif;
+  --font-mono: "Fragment Mono", ui-monospace, monospace;
+  --font-size-11: 11px;
+  --font-size-12: 12px;
+  --font-size-14: 14px;
+  --font-size-16: 16px;
+  --font-size-18: 18px;
+  --font-size-20: 20px;
+  --font-size-24: 24px;
+  --font-size-30: 30px;
+  --font-size-36: 36px;
+  --font-size-48: 48px;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.65;
+  --letter-spacing: -0.0125em;
+  --letter-spacing-wide: 0.04em;
+
+  /* --- spacing / radius --- */
+  --spacing: 0.28rem;
+  --space-1: calc(var(--spacing) * 1);
+  --space-2: calc(var(--spacing) * 2);
+  --space-3: calc(var(--spacing) * 3);
+  --space-4: calc(var(--spacing) * 4);
+  --space-5: calc(var(--spacing) * 5);
+  --space-6: calc(var(--spacing) * 6);
+  --space-8: calc(var(--spacing) * 8);
+  --space-10: calc(var(--spacing) * 10);
+  --space-12: calc(var(--spacing) * 12);
+  --space-16: calc(var(--spacing) * 16);
+  /* Thin radius: cantor8-like (their UI clusters at 3-4px). Flatter ladder so
+     --radius-sm doesn't collapse to 0 and even -xl stays crisp. */
+  --radius: 0.25rem;
+  --radius-sm: calc(var(--radius) - 0.125rem);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 0.125rem);
+  --radius-xl: calc(var(--radius) + 0.25rem);
+  --radius-2xl: calc(var(--radius) + 0.5rem);
+  --radius-3xl: calc(var(--radius) + 0.75rem);
+  --radius-4xl: calc(var(--radius) + 1rem);
+  --radius-full: 9999px;
+
+  /* --- elevation --- */
+  --shadow-color: 0 0 0;
+  --shadow-opacity: 0.05;
+  --shadow-blur: 4px;
+  --shadow-spread: 0px;
+  --shadow-offset-x: 0px;
+  --shadow-offset-y: 1px;
+  --shadow-xs: 0 1px 2px rgb(var(--shadow-color) / 0.04);
+  /* Three-layer and soft-spread: low per-layer opacity with growing blur so the
+     falloff is diffuse (ambient elevation) rather than a defined edge. */
+  --shadow-sm:
+    0 1px 2px -1px rgb(var(--shadow-color) / 0.06),
+    0 4px 8px -3px rgb(var(--shadow-color) / 0.05),
+    0 10px 20px -6px rgb(var(--shadow-color) / 0.04);
+  --shadow-md: 0 6px 18px -8px rgb(var(--shadow-color) / 0.18), 0 2px 8px -4px rgb(var(--shadow-color) / 0.12);
+  --shadow-lg: 0 16px 36px -16px rgb(var(--shadow-color) / 0.22), 0 6px 14px -8px rgb(var(--shadow-color) / 0.18);
+  --ring-focus: 0 0 0 3px color-mix(in srgb, var(--ring) 30%, transparent);
+
+  /* --- semantic aliases --- */
+  --color-bg-default: var(--background);
+  --color-bg-subtle: var(--muted);
+  --color-bg-sidebar: var(--sidebar);
+  --color-surface-default: var(--card);
+  --color-surface-overlay: var(--popover);
+  --color-text-default: var(--foreground);
+  --color-text-subtle: var(--muted-foreground);
+  --color-text-muted: hsl(210, 10%, 50%);
+  --color-text-inverse: var(--primary-foreground);
+  --color-brand-primary: var(--signal);
+  --color-brand-primary-hover: hsl(356, 84%, 42%);
+  --color-brand-primary-subtle: hsl(356, 84%, 96%);
+  --color-border-default: var(--border);
+  --color-border-strong: hsl(210, 10%, 82%);
+  --color-border-focus: var(--ring);
+  --color-state-danger: var(--destructive);
+  --color-state-danger-subtle: var(--destructive-subtle);
+  --color-state-danger-text: var(--destructive-text);
+  --color-state-success: var(--success);
+  --color-state-success-subtle: var(--success-subtle);
+  --color-state-success-text: var(--success-foreground);
+  --color-state-warning: var(--warning);
+  --color-state-warning-subtle: var(--warning-subtle);
+  --color-state-warning-text: var(--warning-foreground);
+  --color-state-info: var(--info);
+  --color-state-info-subtle: var(--info-subtle);
+  --color-state-info-text: var(--info-foreground);
+
+  /* --- component tokens --- */
+  --component-card-bg: var(--card);
+  --component-card-text: var(--card-foreground);
+  --component-card-border: var(--border);
+  --component-card-shadow: var(--shadow-sm);
+  --component-button-primary-bg: var(--primary);
+  --component-button-primary-bg-hover: var(--color-brand-primary-hover);
+  --component-button-primary-text: var(--primary-foreground);
+  --component-button-secondary-bg: var(--secondary);
+  --component-button-secondary-text: var(--secondary-foreground);
+  --component-button-outline-bg: var(--background);
+  --component-button-outline-border: var(--border);
+  --component-button-outline-text: var(--foreground);
+  --component-input-bg: var(--background);
+  --component-input-border: var(--input);
+  --component-input-text: var(--foreground);
+  --component-input-placeholder: var(--muted-foreground);
+  --component-sidebar-bg: var(--sidebar);
+  --component-sidebar-text: var(--sidebar-foreground);
+  --component-sidebar-active-bg: var(--sidebar-accent);
+  --component-sidebar-active-text: var(--sidebar-accent-foreground);
+  --component-sidebar-border: var(--sidebar-border);
+}
+
+[data-theme="dark"], .dark {
+  color-scheme: dark;
+
+  --background: hsl(210, 10%, 4%);
+  --foreground: hsl(0, 0%, 98%);
+  --card: hsl(210, 10%, 7%);
+  --card-foreground: hsl(0, 0%, 98%);
+  --popover: hsl(210, 10%, 7%);
+  --popover-foreground: hsl(0, 0%, 98%);
+  --primary: hsl(0, 0%, 92%);
+  --primary-foreground: hsl(210, 10%, 12%);
+  --secondary: hsl(210, 10%, 15%);
+  --secondary-foreground: hsl(0, 0%, 98%);
+  --muted: hsl(210, 10%, 12%);
+  --muted-foreground: hsl(210, 10%, 65%);
+  --accent: hsl(210, 10%, 18%);
+  --accent-foreground: hsl(210, 10%, 85%);
+  --destructive: hsl(0, 62%, 30%);
+  --destructive-foreground: hsl(0, 0%, 98%);
+  --border: hsl(210, 10%, 16%);
+  --input: hsl(210, 10%, 16%);
+  --ring: hsl(356, 84%, 48%);
+  --signal: hsl(356, 84%, 58%);
+  --signal-foreground: hsl(0, 0%, 100%);
+  --chart-1: hsl(356, 84%, 48%);
+  --chart-2: hsl(210, 10%, 80%);
+  --chart-3: hsl(142, 70%, 45%);
+  --chart-4: hsl(47, 95%, 55%);
+  --chart-5: hsl(25, 95%, 55%);
+  --sidebar: hsl(210, 10%, 8%);
+  --sidebar-foreground: hsl(210, 10%, 90%);
+  --sidebar-primary: hsl(0, 0%, 90%);
+  --sidebar-primary-foreground: hsl(210, 10%, 12%);
+  --sidebar-accent: hsl(210, 10%, 16%);
+  --sidebar-accent-foreground: hsl(210, 10%, 85%);
+  --sidebar-border: hsl(210, 10%, 14%);
+  --sidebar-ring: hsl(356, 84%, 48%);
+
+  --color-text-muted: hsl(210, 10%, 55%);
+  --color-brand-primary-hover: hsl(356, 84%, 55%);
+  --color-border-strong: hsl(210, 10%, 24%);
+  --destructive-subtle: hsl(0, 62%, 16%);
+  --destructive-text: hsl(0, 84%, 78%);
+  --success-subtle: hsl(142, 70%, 12%);
+  --success-foreground: hsl(142, 70%, 74%);
+  --warning-subtle: hsl(47, 95%, 12%);
+  --warning-foreground: hsl(47, 95%, 76%);
+  --info-subtle: hsl(210, 90%, 14%);
+  --info-foreground: hsl(210, 90%, 78%);
+}
