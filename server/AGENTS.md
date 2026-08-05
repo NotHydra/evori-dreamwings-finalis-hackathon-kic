@@ -18,7 +18,9 @@ Instructions for AI coding agents and contributors working on the backend. Read 
 
 PostgreSQL connectivity, TypeORM migration bootstrap, `GET /health/ready`, and Docker packaging for Postgres/server/web are implemented. Build the remaining phases on this scaffold.
 
-**Phase 1A is complete:** the initial schema migration creates all domain tables, the August/September 2026 `hourly_facts` partitions, enums, extensions, constraints, and indexes. Reference seeds, the admin seed, and TypeORM entity classes remain Phase 1B work.
+**Phase 1 is complete:** migrations create all domain tables, the August/September 2026 `hourly_facts` partitions, enums, extensions, constraints, and indexes. Phase 1B adds the TypeORM seed entities, preserves all 524 fuel-reference source entries, creates 47 operational canonical unit types, maps only deterministic references, seeds SPO/targets/settings, and creates the environment-backed Argon2id admin account. Empty-database and second-run fingerprint tests verify that the seed is idempotent.
+
+**Phase 2 is complete:** password/JWT primitives, human session endpoints, capability RBAC, and contractor-scoped API tokens are implemented. Login, atomic refresh rotation, current-device logout, `/auth/me`, database-current role checks, refresh-token hashing, admin-only token management, deny-by-default capability metadata, FMS route boundary enforcement, and authentication/token audit events have integration coverage. The ingest pipeline itself remains Phase 4 work.
 
 The design is finished and complete. Do not invent architecture; implement what `docs/system-design/` specifies.
 

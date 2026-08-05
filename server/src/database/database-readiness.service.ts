@@ -1,8 +1,7 @@
-import type { OnModuleDestroy } from "@nestjs/common"
-import { Inject, Injectable, ServiceUnavailableException } from "@nestjs/common"
+import { Injectable, ServiceUnavailableException } from "@nestjs/common"
 import type { DataSource } from "typeorm"
 
-import { DATABASE_DATA_SOURCE } from "@/database/database.constants"
+import { DatabaseConnectionService } from "@/database/database-connection.service"
 
 interface MigrationTableRow {
   migrationTable: string | null
@@ -56,20 +55,19 @@ function unavailable(check: "database" | "migrations"): ServiceUnavailableExcept
 }
 
 @Injectable()
-export class DatabaseReadinessService implements OnModuleDestroy {
-  private initialization: Promise<DataSource> | undefined
-
-  constructor(@Inject(DATABASE_DATA_SOURCE) private readonly dataSource: DataSource) {}
+export class DatabaseReadinessService {
+  constructor(private readonly connection: DatabaseConnectionService) {}
 
   async check(): Promise<ReadinessStatus> {
+    let dataSource: DataSource
     try {
-      await this.ensureInitialized()
-      await this.dataSource.query("SELECT 1")
+      dataSource = await this.connection.getDataSource()
+      await dataSource.query("SELECT 1")
     } catch {
       throw unavailable("database")
     }
 
-    await this.assertMigrationsApplied()
+    await this.assertMigrationsApplied(dataSource)
 
     return {
       checks: {
@@ -80,30 +78,10 @@ export class DatabaseReadinessService implements OnModuleDestroy {
     }
   }
 
-  async onModuleDestroy(): Promise<void> {
-    if (this.dataSource.isInitialized) {
-      await this.dataSource.destroy()
-    }
-  }
-
-  private async ensureInitialized(): Promise<void> {
-    if (this.dataSource.isInitialized) {
-      return
-    }
-
-    this.initialization ??= this.dataSource.initialize()
-    try {
-      await this.initialization
-    } catch (error) {
-      this.initialization = undefined
-      throw error
-    }
-  }
-
-  private async assertMigrationsApplied(): Promise<void> {
+  private async assertMigrationsApplied(dataSource: DataSource): Promise<void> {
     let tableRows: unknown
     try {
-      tableRows = await this.dataSource.query(
+      tableRows = await dataSource.query(
         "SELECT to_regclass(current_schema() || '.migrations')::text AS \"migrationTable\""
       )
     } catch {
@@ -116,7 +94,7 @@ export class DatabaseReadinessService implements OnModuleDestroy {
 
     let migrationRows: unknown
     try {
-      migrationRows = await this.dataSource.query('SELECT "name" FROM "migrations"')
+      migrationRows = await dataSource.query('SELECT "name" FROM "migrations"')
     } catch {
       throw unavailable("migrations")
     }
@@ -126,7 +104,7 @@ export class DatabaseReadinessService implements OnModuleDestroy {
     }
 
     const executed = new Set(migrationRows.map(({ name }) => name))
-    const hasPending = this.dataSource.migrations.some((migration) => {
+    const hasPending = dataSource.migrations.some((migration) => {
       const name = migration.name ?? migration.constructor.name
       return !executed.has(name)
     })

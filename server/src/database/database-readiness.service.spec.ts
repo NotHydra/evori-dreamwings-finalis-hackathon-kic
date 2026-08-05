@@ -1,5 +1,6 @@
 import type { DataSource, MigrationInterface } from "typeorm"
 
+import { DatabaseConnectionService } from "@/database/database-connection.service"
 import { DatabaseReadinessService } from "@/database/database-readiness.service"
 
 interface DataSourceFixture {
@@ -43,7 +44,7 @@ describe("DatabaseReadinessService", () => {
       .mockResolvedValueOnce([{ ready: 1 }])
       .mockResolvedValueOnce([{ migrationTable: "migrations" }])
       .mockResolvedValueOnce([])
-    const service = new DatabaseReadinessService(fixture.dataSource)
+    const service = new DatabaseReadinessService(new DatabaseConnectionService(fixture.dataSource))
 
     await expect(service.check()).resolves.toEqual({
       checks: { database: "up", migrations: "up" },
@@ -54,7 +55,7 @@ describe("DatabaseReadinessService", () => {
   it("reports the database check when PostgreSQL is unavailable", async () => {
     const fixture = dataSourceFixture()
     fixture.query.mockRejectedValueOnce(new Error("connection refused"))
-    const service = new DatabaseReadinessService(fixture.dataSource)
+    const service = new DatabaseReadinessService(new DatabaseConnectionService(fixture.dataSource))
 
     await expect(service.check()).rejects.toMatchObject({
       response: { code: "SERVICE_UNAVAILABLE", details: { check: "database" } },
@@ -66,7 +67,7 @@ describe("DatabaseReadinessService", () => {
     fixture.query
       .mockResolvedValueOnce([{ ready: 1 }])
       .mockResolvedValueOnce([{ migrationTable: null }])
-    const service = new DatabaseReadinessService(fixture.dataSource)
+    const service = new DatabaseReadinessService(new DatabaseConnectionService(fixture.dataSource))
 
     await expect(service.check()).rejects.toMatchObject({
       response: { code: "SERVICE_UNAVAILABLE", details: { check: "migrations" } },
@@ -79,7 +80,7 @@ describe("DatabaseReadinessService", () => {
       .mockResolvedValueOnce([{ ready: 1 }])
       .mockResolvedValueOnce([{ migrationTable: "migrations" }])
       .mockResolvedValueOnce([])
-    const service = new DatabaseReadinessService(fixture.dataSource)
+    const service = new DatabaseReadinessService(new DatabaseConnectionService(fixture.dataSource))
 
     await expect(service.check()).rejects.toMatchObject({
       response: { code: "SERVICE_UNAVAILABLE", details: { check: "migrations" } },

@@ -10,7 +10,7 @@ interface RequestLogEntry {
   requestId: string
   status: number
   timestamp: string
-  userId: null
+  userId: string | null
 }
 
 export class RequestLoggingMiddleware {
@@ -27,7 +27,7 @@ export class RequestLoggingMiddleware {
         requestId: request.requestId,
         status: response.statusCode,
         timestamp: new Date().toISOString(),
-        userId: null,
+        userId: request.authenticatedUserId ?? null,
       }
 
       process.stdout.write(`${JSON.stringify(entry)}\n`)
