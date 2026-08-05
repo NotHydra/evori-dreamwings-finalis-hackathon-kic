@@ -1,6 +1,7 @@
 import { DataSource } from "typeorm"
 
 import { InitialSchema1785890400000 } from "@/database/migrations/1785890400000-initial-schema"
+import { AddFuelReferenceEntries1785901200000 } from "@/database/migrations/1785901200000-add-fuel-reference-entries"
 
 const TEST_DATABASE_NAME = "kideco_migration_test"
 
@@ -13,6 +14,7 @@ const EXPECTED_TABLES = [
   "fact_monthly",
   "forecasts",
   "fr_results",
+  "fuel_reference_entries",
   "fuel_prices",
   "hourly_facts",
   "hourly_facts_2026_08",
@@ -77,7 +79,7 @@ function nameRows(value: unknown): NameRow[] {
   return result
 }
 
-describe("initial schema migration", () => {
+describe("database migrations", () => {
   let adminDataSource: DataSource
   let testDataSource: DataSource
 
@@ -91,7 +93,7 @@ describe("initial schema migration", () => {
     testDataSource = new DataSource({
       type: "postgres",
       url: databaseUrl(adminUrl),
-      migrations: [InitialSchema1785890400000],
+      migrations: [InitialSchema1785890400000, AddFuelReferenceEntries1785901200000],
       migrationsRun: false,
       migrationsTableName: "migrations",
       synchronize: false,
@@ -108,7 +110,7 @@ describe("initial schema migration", () => {
   })
 
   it("creates every domain table, required extension, and monthly partition", async () => {
-    await expect(testDataSource.runMigrations()).resolves.toHaveLength(1)
+    await expect(testDataSource.runMigrations()).resolves.toHaveLength(2)
 
     const tableResult: unknown = await testDataSource.query(`
       SELECT tablename AS name
@@ -188,5 +190,29 @@ describe("initial schema migration", () => {
     `
     await expect(testDataSource.query(insert, [contractor.name, unit.name])).resolves.toBeDefined()
     await expect(testDataSource.query(insert, [contractor.name, unit.name])).rejects.toThrow()
+  })
+
+  it("requires a mapped fuel reference to identify its canonical unit type", async () => {
+    const insert = `
+      INSERT INTO fuel_reference_entries
+        (source_row_number, source_code, normalized_name, brands, low_l_per_hr, mid_l_per_hr,
+         high_l_per_hr, source_occurrence_count, is_conflicted, resolution_status)
+      VALUES (1, 'SOURCE', 'SOURCE', 'Brand', 1, 2, 3, 1, false, 'mapped')
+    `
+
+    await expect(testDataSource.query(insert)).rejects.toThrow()
+  })
+
+  it("retains an unmatched fuel reference without inventing a unit mapping", async () => {
+    const insert = `
+      INSERT INTO fuel_reference_entries
+        (source_row_number, source_code, normalized_name, brands, low_l_per_hr, mid_l_per_hr,
+         high_l_per_hr, source_occurrence_count, is_conflicted, resolution_status)
+      VALUES (2, 'UNMATCHED', 'UNMATCHED', 'Brand', 1, 2, 3, 1, false, 'unmatched')
+      RETURNING unit_type_id
+    `
+    const result: unknown = await testDataSource.query(insert)
+
+    expect(result).toEqual([{ unit_type_id: null }])
   })
 })
