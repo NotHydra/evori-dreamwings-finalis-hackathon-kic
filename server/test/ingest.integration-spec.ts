@@ -145,7 +145,7 @@ describe("ingest pipeline", () => {
 
   afterAll(async () => {
     if (app !== undefined) await app.close()
-    if (adminDataSource.isInitialized) {
+    if (adminDataSource?.isInitialized === true) {
       await adminDataSource.query(`DROP DATABASE IF EXISTS ${TEST_DATABASE_NAME} WITH (FORCE)`)
       await adminDataSource.destroy()
     }

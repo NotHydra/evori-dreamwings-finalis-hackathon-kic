@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto"
-
 import { Injectable } from "@nestjs/common"
 import type { DataSource, EntityManager } from "typeorm"
 
@@ -10,6 +8,7 @@ import type { CalculationFinding, CalculationRow, Coverage } from "./calculation
 import {
   actualProduction,
   attributeChain,
+  calculationInputsHash,
   coverage,
   COVERAGE_FLOOR,
   effectiveWorkingHours,
@@ -106,21 +105,6 @@ interface ResultKey {
   scopeType: ScopeType
   contractorId: string | null
   activity: Activity | null
-}
-
-function stableJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`
-  if (typeof value === "object" && value !== null) {
-    return `{${Object.keys(value as Record<string, unknown>)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${stableJson((value as Record<string, unknown>)[key])}`)
-      .join(",")}}`
-  }
-  return JSON.stringify(value) ?? "null"
-}
-
-function inputHash(value: unknown): string {
-  return createHash("sha256").update(stableJson(value)).digest("hex")
 }
 
 function number(value: string | number | null | undefined): number | null {
@@ -611,7 +595,7 @@ export class CalculationService {
     const planIds = plans.map((plan) => plan.plan_id).sort()
     const targetIds = targets.map((target) => target.id).sort()
     for (const result of results) {
-      const hash = inputHash({
+      const hash = calculationInputsHash({
         activity: result.activity,
         engineVersion: ENGINE_VERSION,
         factIds: factsIds,

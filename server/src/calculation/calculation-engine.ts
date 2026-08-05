@@ -22,6 +22,21 @@ export const ENDZONE_KM = 0.2
 export const ENDZONE_SPEED_KMH = 10
 export const ENDZONE_TOTAL_KM = ENDZONE_KM * 2
 
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`
+  if (typeof value === "object" && value !== null) {
+    return `{${Object.keys(value as Record<string, unknown>)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${stableJson((value as Record<string, unknown>)[key])}`)
+      .join(",")}}`
+  }
+  return JSON.stringify(value) ?? "null"
+}
+
+export function calculationInputsHash(value: unknown): string {
+  return createHash("sha256").update(stableJson(value)).digest("hex")
+}
+
 export function effectiveWorkingHours(pa: number, ua: number): number {
   return pa * ua * HOURS_PER_DAY * DAYS_PER_YEAR
 }
@@ -164,3 +179,4 @@ export function totalFromComponents(components: Array<number | null>): number | 
 export function mismatchFinding(findings: CalculationFinding[]): CalculationFinding | null {
   return findings.find((finding) => finding.code === "PRODUCTION_MISMATCH") ?? null
 }
+import { createHash } from "node:crypto"

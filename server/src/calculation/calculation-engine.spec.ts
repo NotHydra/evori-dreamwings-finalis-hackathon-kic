@@ -3,6 +3,7 @@ import { Activity } from "@/database/entities/database.enums"
 import {
   actualProduction,
   attributeChain,
+  calculationInputsHash,
   effectiveWorkingHours,
   familyA,
   familyB,
@@ -140,5 +141,12 @@ describe("calculation engine", () => {
         (attribution?.fuelRate.value ?? 0) +
         (attribution?.productivity.value ?? 0)
     ).toBeCloseTo(0.1, 12)
+  })
+
+  it("versions the input hash when the engine version changes", () => {
+    const inputs = { factIds: ["fact-1"], planIds: ["plan-1"], spoVersionIds: ["spo-1"] }
+    expect(calculationInputsHash({ ...inputs, engineVersion: "phase-5.1" })).not.toBe(
+      calculationInputsHash({ ...inputs, engineVersion: "phase-5.2" })
+    )
   })
 })

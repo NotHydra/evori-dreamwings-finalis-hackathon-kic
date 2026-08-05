@@ -4,6 +4,7 @@ import { InitialSchema1785890400000 } from "@/database/migrations/1785890400000-
 import { AddFuelReferenceEntries1785901200000 } from "@/database/migrations/1785901200000-add-fuel-reference-entries"
 import { AllowInvalidFuelReferenceSourceRanges1785904800000 } from "@/database/migrations/1785904800000-allow-invalid-fuel-reference-source-ranges"
 import { AddIngestIdempotencyAndReplacements1785912000000 } from "@/database/migrations/1785912000000-add-ingest-idempotency-and-replacements"
+import { AddCalculationResultMetadata1785926400000 } from "@/database/migrations/1785926400000-add-calculation-result-metadata"
 
 const TEST_DATABASE_NAME = "kideco_migration_test"
 
@@ -100,6 +101,7 @@ describe("database migrations", () => {
         AddFuelReferenceEntries1785901200000,
         AllowInvalidFuelReferenceSourceRanges1785904800000,
         AddIngestIdempotencyAndReplacements1785912000000,
+        AddCalculationResultMetadata1785926400000,
       ],
       migrationsRun: false,
       migrationsTableName: "migrations",
@@ -109,15 +111,17 @@ describe("database migrations", () => {
   })
 
   afterAll(async () => {
-    if (testDataSource.isInitialized) {
+    if (testDataSource?.isInitialized === true) {
       await testDataSource.destroy()
     }
-    await adminDataSource.query(`DROP DATABASE IF EXISTS ${TEST_DATABASE_NAME} WITH (FORCE)`)
-    await adminDataSource.destroy()
+    if (adminDataSource?.isInitialized === true) {
+      await adminDataSource.query(`DROP DATABASE IF EXISTS ${TEST_DATABASE_NAME} WITH (FORCE)`)
+      await adminDataSource.destroy()
+    }
   })
 
   it("creates every domain table, required extension, and monthly partition", async () => {
-    await expect(testDataSource.runMigrations()).resolves.toHaveLength(4)
+    await expect(testDataSource.runMigrations()).resolves.toHaveLength(5)
 
     const tableResult: unknown = await testDataSource.query(`
       SELECT tablename AS name
@@ -153,6 +157,37 @@ describe("database migrations", () => {
 
   it("is idempotent through migration tracking", async () => {
     await expect(testDataSource.runMigrations()).resolves.toEqual([])
+  })
+
+  it("stores calculation provenance only on fr_results", async () => {
+    const resultColumns: unknown = await testDataSource.query(`
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'fr_results'
+        AND column_name IN ('production_source', 'coverage', 'provisional')
+      ORDER BY column_name
+    `)
+    const monthlyColumns: unknown = await testDataSource.query(`
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'fact_monthly'
+        AND column_name IN ('production_source', 'coverage', 'provisional')
+      ORDER BY column_name
+    `)
+    expect(nameRows(resultColumns).map(({ name }) => name)).toEqual([
+      "coverage",
+      "production_source",
+      "provisional",
+    ])
+    expect(nameRows(monthlyColumns)).toEqual([])
+
+    const nullability: unknown = await testDataSource.query(`
+      SELECT is_nullable AS name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'fr_results'
+        AND column_name = 'production_bcm'
+    `)
+    expect(nameRows(nullability).map(({ name }) => name)).toEqual(["YES"])
   })
 
   it("enforces the haul-distance floor", async () => {
