@@ -204,6 +204,12 @@
   --component-sidebar-border: var(--sidebar-border);
 }
 
+@theme {
+  --spacing: 0.28rem;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1.45;
+}
+
 [data-theme="dark"],
 .dark {
   color-scheme: dark;

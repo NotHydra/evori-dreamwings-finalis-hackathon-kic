@@ -406,6 +406,14 @@ CREATE TABLE review_items (                     -- ambiguous unit names awaiting
 
 ## §7 Results, aggregates and analytics
 
+### §7.0 Ingest integrity and durable post-processing extensions
+
+The forward-only migration `1785940800000-add-ingest-integrity-and-postprocess` adds
+`ingest_files` for immutable original bytes and file metadata, `raw_ingest_rows.normalized_payload`,
+the partial idempotency key `hourly_facts.source_raw_row_id`, and `postprocess_jobs`. It also adds
+indexes for active batches, replay lookups, queue polling, and missing-shift queries. Historical
+facts, raw rows, and superseded batches remain retained as evidence.
+
 ### §7.1 Roll-up strategy
 
 Querying 576k rows per month directly for every dashboard is unacceptable. Strategy:

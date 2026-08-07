@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common"
 import type { EntityManager } from "typeorm"
 
+import { AuditService } from "@/audit/audit.service"
 import { CalculationService } from "@/calculation/calculation.service"
 import { DatabaseConnectionService } from "@/database/database-connection.service"
 import { PeriodType, ReviewStatus } from "@/database/entities/database.enums"
@@ -26,23 +27,83 @@ export interface BulkReviewResult {
   replay: ReplayResult
 }
 
+function reviewSort(value?: string): { column: string; direction: "ASC" | "DESC" } {
+  const parts = value?.split(":") ?? []
+  if (parts.length > 2) return { column: "createdAt", direction: "DESC" }
+  const [field, direction] = parts
+  const columns: Record<string, string> = {
+    createdAt: "createdAt",
+    rawName: "rawName",
+    status: "status",
+  }
+  const column = field === undefined ? undefined : columns[field]
+  if (
+    column === undefined ||
+    (direction !== undefined && direction !== "asc" && direction !== "desc")
+  )
+    return { column: "createdAt", direction: "DESC" }
+  return { column, direction: direction === "desc" ? "DESC" : "ASC" }
+}
+
 @Injectable()
 export class ReviewService {
   constructor(
     private readonly connection: DatabaseConnectionService,
     private readonly replay: ReplayService,
-    private readonly calculation: CalculationService
+    private readonly calculation: CalculationService,
+    private readonly auditService: AuditService
   ) {}
 
-  async list(page: number, pageSize: number, status: ReviewStatus): Promise<ReviewListResponse> {
+  async list(
+    page: number,
+    pageSize: number,
+    status: ReviewStatus,
+    sort?: string
+  ): Promise<ReviewListResponse> {
     const dataSource = await this.connection.getDataSource()
+    const ordering = reviewSort(sort)
     const [items, totalItems] = await dataSource.getRepository(ReviewItemEntity).findAndCount({
-      order: { createdAt: "DESC" },
+      order: { [ordering.column]: ordering.direction },
       skip: (page - 1) * pageSize,
       take: pageSize,
       where: { status },
     })
-    return { items, page, pageSize, totalItems }
+    const itemIds = items.map((item) => item.id)
+    const contextRows =
+      itemIds.length === 0
+        ? []
+        : await dataSource.query<
+            Array<{ reviewItemId: string; contractors: string[]; qtyAtStake: string | null }>
+          >(
+            `SELECT ri.id::text AS "reviewItemId",
+                    COALESCE(array_agg(DISTINCT c.name) FILTER (WHERE c.name IS NOT NULL), '{}') AS contractors,
+                    MAX(NULLIF(COALESCE(rr.payload->>'qtyUnits', rr.payload->>'qty_units'), '')::numeric)::text AS "qtyAtStake"
+               FROM review_items ri
+               LEFT JOIN ingest_exceptions e ON e.id = ri.exception_id
+               LEFT JOIN ingest_batches b ON b.id = e.batch_id
+               LEFT JOIN contractors c ON c.id = b.contractor_id
+               LEFT JOIN raw_ingest_rows rr ON rr.id = e.raw_row_id
+              WHERE ri.id = ANY($1::uuid[])
+              GROUP BY ri.id`,
+            [itemIds]
+          )
+    const contextById = new Map(contextRows.map((row) => [row.reviewItemId, row]))
+    return {
+      items: items.map((item) => {
+        const context = contextById.get(item.id)
+        return {
+          ...item,
+          contractors: context?.contractors ?? [],
+          qtyAtStake:
+            context?.qtyAtStake === null || context?.qtyAtStake === undefined
+              ? null
+              : Number(context.qtyAtStake),
+        }
+      }),
+      page,
+      pageSize,
+      totalItems,
+    }
   }
 
   async resolve(
@@ -183,7 +244,26 @@ export class ReviewService {
       if (input.decision === ReviewDecision.Dismiss || decidedUnitTypeId === null) {
         return { batchesTouched: 0, factsCreated: 0, frResultsRecomputed: 0, rowsReplayed: 0 }
       }
-      return this.replay.replay(manager, item.normalizedName, decidedUnitTypeId, actorUserId)
+      const replay = await this.replay.replay(
+        manager,
+        item.normalizedName,
+        decidedUnitTypeId,
+        actorUserId
+      )
+      if (replay.rowsReplayed > 0) {
+        await manager.query(
+          `INSERT INTO notifications (user_id, type, severity, title, body, entity_type, entity_id)
+           SELECT id, 'row.replay.completed', 'info', 'Replay selesai', $1, 'review_item', $2
+             FROM users
+            WHERE is_active = true AND (role = 'admin' OR id = $3::uuid)`,
+          [
+            `${String(replay.rowsReplayed)} row berhasil direplay setelah keputusan alias.`,
+            id,
+            actorUserId,
+          ]
+        )
+      }
+      return replay
     })
     for (const period of result.recomputationPeriods ?? []) {
       await this.calculation.refreshRollups(period.contractorId, period.businessDate)
@@ -233,30 +313,8 @@ export class ReviewService {
 
   private async insertAudit(
     manager: EntityManager,
-    event: {
-      action: string
-      actorUserId: string
-      afterState: unknown
-      beforeState: unknown
-      context: AuditContext
-      entityId: string
-      entityType: string
-    }
+    event: Parameters<AuditService["record"]>[1]
   ): Promise<void> {
-    await manager.query(
-      `INSERT INTO audit_events
-        (actor_user_id, actor_token_id, action, entity_type, entity_id,
-         before_state, after_state, context)
-       VALUES ($1, NULL, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb)`,
-      [
-        event.actorUserId,
-        event.action,
-        event.entityType,
-        event.entityId,
-        JSON.stringify(event.beforeState),
-        JSON.stringify(event.afterState),
-        JSON.stringify(event.context),
-      ]
-    )
+    await this.auditService.record(manager, event)
   }
 }

@@ -1,13 +1,14 @@
 import { createHash } from "node:crypto"
 import type { Server } from "node:http"
 
-import { Controller, Module, Post, Req, UseGuards } from "@nestjs/common"
+import { Controller, Get, Module, Post, Req, UseGuards } from "@nestjs/common"
 import { ConfigModule } from "@nestjs/config"
 import type { NestExpressApplication } from "@nestjs/platform-express"
 import { Test } from "@nestjs/testing"
 import request from "supertest"
 import { DataSource } from "typeorm"
 
+import { AccessTokenGuard } from "@/auth/access-token.guard"
 import { ApiTokenGuard } from "@/auth/api-token.guard"
 import { AuthModule } from "@/auth/auth.module"
 import type { AuthTokensResponse } from "@/auth/auth.types"
@@ -37,10 +38,9 @@ import { SpoProductivityEntity } from "@/database/entities/spo-productivity.enti
 import { UnitAliasEntity } from "@/database/entities/unit-alias.entity"
 import { UnitTypeEntity } from "@/database/entities/unit-type.entity"
 import { UserEntity } from "@/database/entities/user.entity"
-import { InitialSchema1785890400000 } from "@/database/migrations/1785890400000-initial-schema"
-import { AddFuelReferenceEntries1785901200000 } from "@/database/migrations/1785901200000-add-fuel-reference-entries"
-import { AllowInvalidFuelReferenceSourceRanges1785904800000 } from "@/database/migrations/1785904800000-allow-invalid-fuel-reference-source-ranges"
 import { seedDatabase } from "@/database/seeds/seed-database"
+
+import { createTestDatabase, destroyTestDatabase, type TestDatabase } from "./database-test-helpers"
 
 const TEST_DATABASE_NAME = "kideco_auth_test"
 const ADMIN_EMAIL = "auth.admin@example.test"
@@ -49,7 +49,10 @@ const ADMIN_PASSWORD = "auth-integration-password"
 interface Envelope<T> {
   data: T | null
   error: { code: string; message: string } | null
-  meta: { requestId: string }
+  meta: {
+    requestId: string
+    page?: { number: number; size: number; totalItems: number; totalPages: number }
+  }
 }
 
 interface TextRow {
@@ -58,20 +61,6 @@ interface TextRow {
 
 interface CountRow {
   count: number
-}
-
-function requiredAdminUrl(): string {
-  const value = process.env.TEST_DATABASE_ADMIN_URL
-  if (value === undefined || value.trim() === "") {
-    throw new Error("TEST_DATABASE_ADMIN_URL is required")
-  }
-  return value.trim()
-}
-
-function databaseUrl(adminUrl: string): string {
-  const parsed = new URL(adminUrl)
-  parsed.pathname = `/${TEST_DATABASE_NAME}`
-  return parsed.toString()
 }
 
 function singleRow<Row>(value: unknown): Row {
@@ -101,24 +90,49 @@ class FmsBoundaryProbeController {
   }
 }
 
+@Controller("human-only")
+@UseGuards(AccessTokenGuard, CapabilityGuard)
+@AllowAuthModes(AuthMode.Human)
+@RequireCapabilities(Capability.ViewAnalytics)
+class HumanBoundaryProbeController {
+  @Get()
+  probe(): { ok: true } {
+    return { ok: true }
+  }
+}
+
 @Module({
-  controllers: [FmsBoundaryProbeController],
+  controllers: [FmsBoundaryProbeController, HumanBoundaryProbeController],
   imports: [AuthModule, DatabaseModule],
 })
 class FmsBoundaryProbeModule {}
 
 describe("auth sessions", () => {
-  let adminDataSource: DataSource | undefined
   let testDataSource: DataSource | undefined
+  let testDatabase: TestDatabase | undefined
   let app: NestExpressApplication | undefined
   let httpServer: Server
 
   beforeAll(async () => {
-    const adminUrl = requiredAdminUrl()
-    const authDatabaseUrl = databaseUrl(adminUrl)
+    testDatabase = await createTestDatabase(TEST_DATABASE_NAME, [
+      ApiTokenEntity,
+      AppSettingEntity,
+      AuditEventEntity,
+      ContractorEntity,
+      FuelReferenceEntryEntity,
+      ProductionTargetEntity,
+      RefreshTokenEntity,
+      SpoAvailabilityEntity,
+      SpoFuelRangeEntity,
+      SpoProductivityEntity,
+      UnitAliasEntity,
+      UnitTypeEntity,
+      UserEntity,
+    ])
+    testDataSource = testDatabase.dataSource
     Object.assign(process.env, {
       CORS_ORIGINS: "http://localhost:5173",
-      DATABASE_URL: authDatabaseUrl,
+      DATABASE_URL: testDatabase.databaseUrl,
       JWT_ACCESS_SECRET: "auth-integration-access-secret",
       JWT_ACCESS_TTL: "15m",
       JWT_REFRESH_SECRET: "auth-integration-refresh-secret",
@@ -128,39 +142,6 @@ describe("auth sessions", () => {
       SEED_ADMIN_FULL_NAME: "Auth Integration Admin",
     })
 
-    adminDataSource = new DataSource({ type: "postgres", url: adminUrl })
-    await adminDataSource.initialize()
-    await adminDataSource.query(`DROP DATABASE IF EXISTS ${TEST_DATABASE_NAME} WITH (FORCE)`)
-    await adminDataSource.query(`CREATE DATABASE ${TEST_DATABASE_NAME}`)
-
-    testDataSource = new DataSource({
-      type: "postgres",
-      url: authDatabaseUrl,
-      entities: [
-        ApiTokenEntity,
-        AppSettingEntity,
-        AuditEventEntity,
-        ContractorEntity,
-        FuelReferenceEntryEntity,
-        ProductionTargetEntity,
-        RefreshTokenEntity,
-        SpoAvailabilityEntity,
-        SpoFuelRangeEntity,
-        SpoProductivityEntity,
-        UnitAliasEntity,
-        UnitTypeEntity,
-        UserEntity,
-      ],
-      migrations: [
-        InitialSchema1785890400000,
-        AddFuelReferenceEntries1785901200000,
-        AllowInvalidFuelReferenceSourceRanges1785904800000,
-      ],
-      migrationsRun: false,
-      migrationsTableName: "migrations",
-      synchronize: false,
-    })
-    await testDataSource.initialize()
     await testDataSource.runMigrations()
     await seedDatabase(testDataSource)
 
@@ -177,15 +158,8 @@ describe("auth sessions", () => {
   })
 
   afterAll(async () => {
-    if (app !== undefined) {
-      await app.close()
-    } else if (testDataSource?.isInitialized === true) {
-      await testDataSource.destroy()
-    }
-    if (adminDataSource?.isInitialized === true) {
-      await adminDataSource.query(`DROP DATABASE IF EXISTS ${TEST_DATABASE_NAME} WITH (FORCE)`)
-      await adminDataSource.destroy()
-    }
+    if (app !== undefined) await app.close()
+    await destroyTestDatabase(testDatabase, TEST_DATABASE_NAME)
   })
 
   async function login(
@@ -254,7 +228,7 @@ describe("auth sessions", () => {
     ])
   })
 
-  it("rotates refresh tokens and rejects the previous token", async () => {
+  it("[D11] rotates refresh tokens and rejects the previous token", async () => {
     if (app === undefined) {
       throw new Error("Auth test application was not initialized")
     }
@@ -272,7 +246,7 @@ describe("auth sessions", () => {
       .expect(401)
   })
 
-  it("rejects an expired refresh token", async () => {
+  it("[D10] rejects an expired refresh token", async () => {
     if (app === undefined || testDataSource === undefined) {
       throw new Error("Auth integration fixture was not initialized")
     }
@@ -354,7 +328,7 @@ describe("auth sessions", () => {
       .expect(200)
   })
 
-  it("loads the current role and active state from the database for me", async () => {
+  it("[D6-D8] loads the current role and active state from the database for me", async () => {
     if (app === undefined || testDataSource === undefined) {
       throw new Error("Auth integration fixture was not initialized")
     }
@@ -418,7 +392,7 @@ describe("auth sessions", () => {
     expect(auditText).not.toContain(tokens.refreshToken)
   })
 
-  it("issues hash-only contractor tokens and restricts token administration to admins", async () => {
+  it("[D9,D12] issues hash-only contractor tokens and restricts token administration to admins", async () => {
     if (app === undefined || testDataSource === undefined) {
       throw new Error("Auth integration fixture was not initialized")
     }
@@ -455,6 +429,14 @@ describe("auth sessions", () => {
       contractorId: contractor.id,
     })
     await request(httpServer)
+      .get("/api/v1/api-tokens")
+      .set("authorization", `Bearer ${secret}`)
+      .expect(403)
+    await request(httpServer)
+      .get("/api/v1/human-only")
+      .set("authorization", `Bearer ${secret}`)
+      .expect(403)
+    await request(httpServer)
       .post("/api/v1/ingest/fms")
       .set("authorization", `Bearer ${adminTokens.accessToken}`)
       .send({ contractor_code: contractor.code, rows: [] })
@@ -470,12 +452,12 @@ describe("auth sessions", () => {
         .digest("hex")
     )
     const listed = await request(httpServer)
-      .get("/api/v1/api-tokens")
+      .get("/api/v1/api-tokens?sort=name:asc")
       .set("authorization", `Bearer ${adminTokens.accessToken}`)
       .expect(200)
     const listedText = JSON.stringify(listed.body)
     expect(listedText).not.toContain(secret ?? "")
-    expect(envelope<{ totalItems: number }>(listed.body).data?.totalItems).toBeGreaterThanOrEqual(1)
+    expect(envelope<unknown[]>(listed.body).meta.page?.totalItems).toBeGreaterThanOrEqual(1)
 
     const operatorUser = await testDataSource
       .getRepository(UserEntity)

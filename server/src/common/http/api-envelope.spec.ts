@@ -16,7 +16,7 @@ describe("API envelope", () => {
     })
   })
 
-  it("normalizes validation errors without exposing internals", () => {
+  it("[D15] normalizes validation errors without exposing internals", () => {
     expect(normalizeException(new BadRequestException(["name must be a string"]))).toEqual({
       status: 400,
       error: {
@@ -27,7 +27,7 @@ describe("API envelope", () => {
     })
   })
 
-  it("normalizes unexpected failures without exposing their message", () => {
+  it("[D15] normalizes unexpected failures without exposing their message", () => {
     expect(normalizeException(new Error("database password leaked"))).toEqual({
       status: 500,
       error: {

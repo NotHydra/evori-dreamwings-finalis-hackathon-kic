@@ -75,6 +75,10 @@ export interface ApiResult<T> {
 }
 
 let accessToken: string | null = null
+let refreshToken: string | null = null
+let refreshInFlight: Promise<boolean> | null = null
+let onRefresh: ((tokens: { accessToken: string; refreshToken: string }) => void) | null = null
+let onRefreshFailure: (() => void) | null = null
 
 export function setAccessToken(token: string | null): void {
   accessToken = token
@@ -82,6 +86,18 @@ export function setAccessToken(token: string | null): void {
 
 export function getAccessToken(): string | null {
   return accessToken
+}
+
+export function setRefreshToken(token: string | null): void {
+  refreshToken = token
+}
+
+export function setRefreshHandlers(
+  success: ((tokens: { accessToken: string; refreshToken: string }) => void) | null,
+  failure: (() => void) | null = null
+): void {
+  onRefresh = success
+  onRefreshFailure = failure
 }
 
 function resolveBaseUrl(base: string): string {
@@ -101,7 +117,7 @@ export function buildUrl(base: string, path: string, query?: Record<string, Quer
 }
 
 function createFetchTransport(baseUrl: string): Transport {
-  return async (request) => {
+  const send = async (request: ApiRequest): Promise<RawResponse> => {
     const headers: Record<string, string> = { Accept: "application/json", ...request.headers }
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`
 
@@ -121,8 +137,69 @@ function createFetchTransport(baseUrl: string): Transport {
     })
 
     const text = await response.text()
-    const payload: unknown = text ? JSON.parse(text) : null
+    const payload: unknown = (() => {
+      if (!text) return null
+      try {
+        return JSON.parse(text) as unknown
+      } catch {
+        return text
+      }
+    })()
     return { status: response.status, payload }
+  }
+
+  const refresh = async (): Promise<boolean> => {
+    if (refreshToken === null) return false
+    if (refreshInFlight !== null) return refreshInFlight
+    refreshInFlight = (async () => {
+      try {
+        const response = await fetch(buildUrl(baseUrl, "/auth/refresh"), {
+          method: "POST",
+          headers: { Accept: "application/json", "Content-Type": "application/json" },
+          body: JSON.stringify({ refreshToken }),
+        })
+        const payload: unknown = await response.json()
+        const data =
+          typeof payload === "object" && payload !== null && "data" in payload
+            ? (payload as { data?: unknown }).data
+            : null
+        if (
+          response.ok &&
+          typeof data === "object" &&
+          data !== null &&
+          typeof (data as { accessToken?: unknown }).accessToken === "string" &&
+          typeof (data as { refreshToken?: unknown }).refreshToken === "string"
+        ) {
+          const tokens = data as { accessToken: string; refreshToken: string }
+          accessToken = tokens.accessToken
+          refreshToken = tokens.refreshToken
+          onRefresh?.(tokens)
+          return true
+        }
+      } catch {
+        // A refresh failure is handled as a signed-out session below.
+      }
+      accessToken = null
+      refreshToken = null
+      onRefreshFailure?.()
+      return false
+    })().finally(() => {
+      refreshInFlight = null
+    })
+    return refreshInFlight
+  }
+
+  return async (request) => {
+    const response = await send(request)
+    if (
+      response.status !== 401 ||
+      request.path === "/auth/login" ||
+      request.path === "/auth/refresh" ||
+      request.path === "/auth/logout"
+    )
+      return response
+    if (!(await refresh())) return response
+    return send(request)
   }
 }
 

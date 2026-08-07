@@ -2,14 +2,22 @@ import { z } from "zod"
 
 import type { ReviewDecision } from "@/lib/domain"
 
-import { apiFetch, apiFetchMapped, isMockMode } from "../client"
-import { batchSchema, ingestExceptionSchema, replayResultSchema, reviewItemSchema } from "../types"
+import { apiFetch, apiFetchMapped, ContractError, isMockMode } from "../client"
+import {
+  batchRowSchema,
+  batchSchema,
+  ingestExceptionSchema,
+  replayResultSchema,
+  reviewItemSchema,
+} from "../types"
 
 export interface BatchFilters {
   contractorId?: string | null
   status?: string | null
+  missingOnly?: boolean
   page?: number
   pageSize?: number
+  sort?: string
 }
 
 export function listBatches(filters: BatchFilters = {}) {
@@ -19,9 +27,11 @@ export function listBatches(filters: BatchFilters = {}) {
       path: "/batches",
       query: {
         contractorId: filters.contractorId ?? undefined,
+        missingOnly: filters.missingOnly,
         status: filters.status ?? undefined,
         page: filters.page,
         pageSize: filters.pageSize,
+        sort: filters.sort,
       },
     },
     z.array(batchSchema)
@@ -30,6 +40,33 @@ export function listBatches(filters: BatchFilters = {}) {
 
 export function getBatch(id: string) {
   return apiFetch({ method: "GET", path: `/batches/${id}` }, batchSchema)
+}
+
+export function listBatchRows(
+  id: string,
+  filters: { page?: number; pageSize?: number; sort?: string } = {}
+) {
+  return apiFetch(
+    { method: "GET", path: `/batches/${id}/rows`, query: filters },
+    z.array(batchRowSchema)
+  )
+}
+
+export function replaceBatch(input: {
+  id: string
+  file: File
+  businessDate?: string
+  shift?: "1" | "2"
+}) {
+  const formData = new FormData()
+  formData.append("file", input.file)
+  if (input.businessDate !== undefined) formData.append("businessDate", input.businessDate)
+  if (input.shift !== undefined) formData.append("shift", input.shift)
+  return apiFetchMapped(
+    { method: "POST", path: `/batches/${input.id}/replace`, formData },
+    batchSchema,
+    batchResultAdapter
+  )
 }
 
 export function uploadExcel(input: {
@@ -81,6 +118,7 @@ export interface ExceptionFilters {
   contractorId?: string | null
   page?: number
   pageSize?: number
+  sort?: string
 }
 
 export function listExceptions(filters: ExceptionFilters = {}) {
@@ -94,6 +132,7 @@ export function listExceptions(filters: ExceptionFilters = {}) {
         contractorId: filters.contractorId ?? undefined,
         page: filters.page,
         pageSize: filters.pageSize,
+        sort: filters.sort,
       },
     },
     z.array(ingestExceptionSchema)
@@ -102,38 +141,54 @@ export function listExceptions(filters: ExceptionFilters = {}) {
 
 export function acknowledgeException(id: number, status: "resolved" | "dismissed") {
   return apiFetch(
-    { method: "PATCH", path: `/exceptions/${String(id)}`, body: { status } },
+    {
+      method: "PATCH",
+      path: `/exceptions/${String(id)}`,
+      body: { decision: status === "resolved" ? "acknowledge" : "dismiss" },
+    },
     ingestExceptionSchema
   )
 }
 
-export function listReviewItems(filters: { status?: string | null; page?: number } = {}) {
+export function listReviewItems(
+  filters: { status?: string | null; page?: number; pageSize?: number; sort?: string } = {}
+) {
   const request = {
     method: "GET" as const,
     path: "/review-items",
-    query: { status: filters.status ?? undefined, page: filters.page },
+    query: {
+      status: filters.status ?? undefined,
+      page: filters.page,
+      pageSize: filters.pageSize,
+      sort: filters.sort,
+    },
   }
   return isMockMode()
     ? apiFetch(request, z.array(reviewItemSchema))
     : apiFetchMapped(request, z.array(reviewItemSchema), (data) => {
-        const value = data as { items?: unknown[] }
-        return (value.items ?? []).map(reviewItemAdapter)
+        if (!Array.isArray(data)) throw new ContractError(request.path, ["data: expected an array"])
+        return data.map(reviewItemAdapter)
       })
 }
 
 function reviewItemAdapter(value: unknown): unknown {
   if (typeof value !== "object" || value === null) return value
   const item = value as Record<string, unknown>
-  const rawCandidates: unknown[] = Array.isArray(item.candidates) ? item.candidates : []
+  if (!Array.isArray(item.candidates))
+    throw new ContractError("/review-items", ["data.candidates: expected an array"])
+  if (!Array.isArray(item.contractors))
+    throw new ContractError("/review-items", ["data.contractors: expected an array"])
+  if (!("qtyAtStake" in item))
+    throw new ContractError("/review-items", ["data.qtyAtStake: expected a nullable value"])
   return {
     ...item,
-    candidates: rawCandidates.map((candidate) => {
+    candidates: (item.candidates as unknown[]).map((candidate: unknown) => {
       if (typeof candidate !== "object" || candidate === null) return candidate
       const row = candidate as Record<string, unknown>
       return { ...row, unitTypeId: row.unitTypeId ?? row.id }
     }),
-    contractors: item.contractors ?? [],
-    qtyAtStake: item.qtyAtStake ?? null,
+    contractors: item.contractors,
+    qtyAtStake: item.qtyAtStake,
   }
 }
 
@@ -153,7 +208,9 @@ function batchResultAdapter(value: unknown): unknown {
           batchId: batch.id,
           contractorName: null,
         }))
-      : [],
+      : (() => {
+          throw new ContractError("ingest result", ["data.exceptions: expected an array"])
+        })(),
   }
 }
 
@@ -172,7 +229,11 @@ export function resolveReviewItem(id: string, decision: ReviewDecisionInput) {
 
 export function bulkResolveReviewItems(ids: string[], decision: ReviewDecisionInput) {
   return apiFetch(
-    { method: "POST", path: "/review-items/bulk-resolve", body: { ids, ...decision } },
+    {
+      method: "POST",
+      path: "/review-items/bulk-resolve",
+      body: { itemIds: ids, decision },
+    },
     replayResultSchema
   )
 }

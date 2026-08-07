@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import type { ApiRequest } from "../client"
-import { apiFetch, apiFetchMapped, isMockMode } from "../client"
+import { apiFetch, apiFetchMapped, ContractError, isMockMode } from "../client"
 import type { Meta } from "../envelope"
 import type { ApiPeriodParams } from "../period"
 import {
@@ -94,7 +94,13 @@ export function forecast(
       query: { contractorId: scope.contractorId ?? undefined, metric, horizonDays, method },
     },
     forecastSchema,
-    (data) => ({ ...(data as object), history: [] })
+    (data) => {
+      const value = data as Record<string, unknown>
+      if (typeof data !== "object" || data === null || !Array.isArray(value.history)) {
+        throw new ContractError("/forecast", ["data.history: expected an array"])
+      }
+      return data
+    }
   )
 }
 
@@ -135,10 +141,8 @@ export function insights(layer: string, scopeRef: string) {
     { method: "GET", path: "/insights", query: { layer, scopeRef } },
     z.array(insightSchema),
     (data) => {
-      const value = data as { items?: unknown[] } | unknown[]
-      return Array.isArray(value)
-        ? value.map(insightAdapter)
-        : (value.items ?? []).map(insightAdapter)
+      if (!Array.isArray(data)) throw new ContractError("/insights", ["data: expected an array"])
+      return data.map(insightAdapter)
     }
   )
 }
@@ -182,26 +186,30 @@ function fuelRatioAdapter(data: unknown) {
 
 function breakdownAdapter(data: unknown) {
   const value = record(data)
-  const items = Array.isArray(value.items) ? value.items.map(fuelRatioAdapter) : []
+  if (!Array.isArray(value.items) || !Array.isArray(value.byUnitType))
+    throw new ContractError("/fuel-ratio/breakdown", [
+      "data.items and data.byUnitType are required",
+    ])
+  const items = value.items.map(fuelRatioAdapter)
   const total = fuelRatioAdapter(value.total)
-  const fuel =
-    typeof record(total).fuelLiters === "number" ? (record(total).fuelLiters as number) : 0
+  const totalFuel = record(total).fuelLiters
+  const fuel = typeof totalFuel === "number" ? totalFuel : null
   return {
     total,
     byActivity: items
       .map((item) => {
         const row = record(item)
-        const liters = typeof row.fuelLiters === "number" ? row.fuelLiters : 0
+        const liters = typeof row.fuelLiters === "number" ? row.fuelLiters : null
         return {
           activity: record(row.scope).activity,
           frActual: row.frActual,
           frBaseline: row.frBaseline,
           fuelLiters: liters,
-          sharePct: fuel > 0 ? (liters / fuel) * 100 : 0,
+          sharePct: fuel !== null && liters !== null && fuel > 0 ? (liters / fuel) * 100 : null,
         }
       })
       .filter((item) => typeof item.activity === "string"),
-    byUnitType: [],
+    byUnitType: value.byUnitType,
   }
 }
 
@@ -209,27 +217,27 @@ function emissionAdapter(data: unknown) {
   const value = record(data)
   const total = record(value.total)
   const rawItems = value.items
-  const items: unknown[] = Array.isArray(rawItems) ? rawItems : []
-  const firstFactor = record(record(items[0]).factor)
+  if (!Array.isArray(rawItems)) throw new ContractError("/emission", ["data.items is required"])
+  const firstFactor = record(record(rawItems[0]).factor)
   return {
     emissionKgCo2e: total.emissionKgCo2e ?? null,
     intensityKgPerBcm: total.intensityKgCo2ePerBcm ?? null,
     factorKgPerLiter: firstFactor.value ?? null,
     factorSourceNote: firstFactor.sourceNote ?? null,
-    fuelLiters: total.fuelLiters ?? 0,
+    fuelLiters: typeof total.fuelLiters === "number" ? total.fuelLiters : null,
   }
 }
 
 function costAdapter(data: unknown) {
   const value = record(data)
   const total = record(value.total)
-  const items: unknown[] = Array.isArray(value.items) ? value.items : []
-  const price = record(record(items[0]).price)
+  if (!Array.isArray(value.items)) throw new ContractError("/cost", ["data.items is required"])
+  const price = record(record(value.items[0]).price)
   return {
     costIdr: total.costIdr ?? null,
     priceIdrPerLiter: price.value ?? null,
     priceEffectiveFrom: price.effectiveFrom ?? null,
-    fuelLiters: total.fuelLiters ?? 0,
+    fuelLiters: typeof total.fuelLiters === "number" ? total.fuelLiters : null,
     warning:
       Array.isArray(value.findings) && value.findings.includes("PRICE_MISSING")
         ? "PRICE_MISSING"
@@ -240,22 +248,28 @@ function costAdapter(data: unknown) {
 function dashboardAdapter(data: unknown) {
   const value = record(data)
   const total = fuelRatioAdapter(value.total)
-  const ranking = Array.isArray(value.ranking) ? value.ranking : []
+  if (
+    !Array.isArray(value.byActivity) ||
+    !Array.isArray(value.ranking) ||
+    !Array.isArray(value.trend) ||
+    !Array.isArray(value.missingBatches)
+  )
+    throw new ContractError("/dashboard/summary", ["dashboard arrays are required"])
+  if (typeof value.pendingReview !== "number")
+    throw new ContractError("/dashboard/summary", ["data.pendingReview is required"])
   return {
     total,
-    byActivity: [],
-    contractors: ranking.map((item) => ({
-      ...record(item),
-      fuelLiters: null,
-      productionBcm: null,
-      openExceptions: null,
-    })),
-    trend: [],
-    emissionKgCo2e: null,
-    costIdr: null,
-    openExceptions: record(value.total).findings ? 0 : 0,
-    pendingReviewItems: 0,
-    missingBatches: [],
+    byActivity: value.byActivity,
+    contractors: value.ranking,
+    trend: value.trend,
+    emissionKgCo2e:
+      typeof record(value.emission).emissionKgCo2e === "number"
+        ? record(value.emission).emissionKgCo2e
+        : null,
+    costIdr: typeof record(value.cost).costIdr === "number" ? record(value.cost).costIdr : null,
+    openExceptions: typeof value.openExceptions === "number" ? value.openExceptions : null,
+    pendingReviewItems: value.pendingReview,
+    missingBatches: value.missingBatches,
   }
 }
 
@@ -276,9 +290,9 @@ function claimAdapter(data: unknown, scope: AnalyticsScope, period: ApiPeriodPar
     varianceIdr: value.varianceIdr,
     attribution: value.attribution,
     dataQuality: {
-      batchCoveragePct: typeof coverage.ratio === "number" ? coverage.ratio * 100 : 0,
-      openExceptions: quality.openExceptions ?? 0,
-      fcAboveHighCount: 0,
+      batchCoveragePct: typeof coverage.ratio === "number" ? coverage.ratio * 100 : null,
+      openExceptions: typeof quality.openExceptions === "number" ? quality.openExceptions : null,
+      fcAboveHighCount: null,
     },
   }
 }

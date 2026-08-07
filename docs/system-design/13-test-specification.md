@@ -34,6 +34,12 @@ Conventions:
 
 ## §3 Group A — Alias resolution
 
+The current harness runs unit and integration suites serially from `server/package.json`. The
+revalidated gate on 8 August 2026 passed 120 server unit tests, 67 integration tests across the
+migration/seed/auth/ingest/master-data/calculation suites, and 4 HTTP e2e tests. Catalogue ranges
+are attached to executable test names; combined ranges still require independent fixture assertions
+before they can be treated as final acceptance evidence.
+
 Covers [`05-unit-alias-resolution.md`](./05-unit-alias-resolution.md). Fixtures use the exact spellings found in the case data.
 
 | ID | Given | When | Then |

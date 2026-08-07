@@ -1,6 +1,7 @@
 import { Injectable, UnprocessableEntityException } from "@nestjs/common"
 import type { DataSource } from "typeorm"
 
+import type { MeasuredSeriesRow } from "@/calculation/calculation.service"
 import { CalculationService } from "@/calculation/calculation.service"
 import type { BaselineOverrides } from "@/calculation/calculation.types"
 import { ENGINE_VERSION, haulerProductivity } from "@/calculation/calculation-engine"
@@ -31,7 +32,7 @@ interface FuelRow {
   contractor_id: string
   activity: Activity
   fuel_liters: string
-  production_bcm: string
+  production_bcm: string | null
 }
 
 interface PriceRow {
@@ -119,19 +120,19 @@ export class AnalyticsService {
   async emission(query: ScopeQuery) {
     const range = defaultRange(query)
     const dataSource = await this.connection.getDataSource()
-    const rows = await this.fuelRows(dataSource, { ...query, ...range })
+    const rows = await this.fuelRows({ ...query, ...range })
     const items = await Promise.all(
       rows.map(async (row) => {
         const factor = await this.setting(dataSource, "emission_factor_kg_co2e_per_liter", row.date)
         const fuelLiters = Number(row.fuel_liters)
-        const productionBcm = Number(row.production_bcm)
+        const productionBcm = row.production_bcm === null ? null : Number(row.production_bcm)
         return {
           date: row.date,
           fuelLiters,
           productionBcm,
           emissionKgCo2e: factor === null ? null : fuelLiters * factor.value,
           intensityKgCo2ePerBcm:
-            factor === null || productionBcm <= 0
+            factor === null || productionBcm === null || productionBcm <= 0
               ? null
               : (fuelLiters * factor.value) / productionBcm,
           factor,
@@ -176,7 +177,7 @@ export class AnalyticsService {
   async cost(query: ScopeQuery) {
     const range = defaultRange(query)
     const dataSource = await this.connection.getDataSource()
-    const rows = await this.fuelRows(dataSource, { ...query, ...range })
+    const rows = await this.fuelRows({ ...query, ...range })
     const items = await Promise.all(
       rows.map(async (row) => {
         const price = await this.price(dataSource, row.contractor_id, row.date)
@@ -184,7 +185,7 @@ export class AnalyticsService {
         return {
           date: row.date,
           fuelLiters,
-          productionBcm: Number(row.production_bcm),
+          productionBcm: row.production_bcm === null ? null : Number(row.production_bcm),
           costIdr: price === null ? null : fuelLiters * price.value,
           price,
         }
@@ -231,7 +232,7 @@ export class AnalyticsService {
   }) {
     const range = defaultRange(query)
     const dataSource = await this.connection.getDataSource()
-    const rows = await this.fuelRows(dataSource, { ...query, ...range })
+    const rows = await this.fuelRows({ ...query, ...range })
     const series = this.series(rows)
     let forecast: ForecastResult
     if (query.method === ForecastQueryMethod.Ml) {
@@ -275,6 +276,7 @@ export class AnalyticsService {
     return {
       data: {
         metric: query.metric,
+        history: series.map(({ date, value }) => ({ t: date, value })),
         ...convertForecast(forecast, query.metric, conversion),
         conversion: factor ?? price,
         findings:
@@ -354,6 +356,13 @@ export class AnalyticsService {
       to: range.to,
     })
     const dataSource = await this.connection.getDataSource()
+    const measured = await this.calculation.measuredSeries({
+      contractorId: query.contractorId,
+      from: range.from,
+      to: range.to,
+    })
+    const emission = await this.emission(query)
+    const cost = await this.cost(query)
     const contractors = await dataSource.query<ContractorRow[]>(
       `SELECT id::text, code, name FROM contractors WHERE is_active ORDER BY code`
     )
@@ -368,10 +377,98 @@ export class AnalyticsService {
         return { contractor, result: result.result }
       })
     )
+    const pendingReviewRows = await dataSource.query<Array<{ count: number }>>(
+      `SELECT COUNT(*)::int AS count FROM ingest_batches
+        WHERE status = 'needs_review' AND ($1::uuid IS NULL OR contractor_id = $1::uuid)
+          AND business_date BETWEEN $2::date AND $3::date`,
+      [query.contractorId ?? null, range.from, range.to]
+    )
+    const openExceptionRows = await dataSource.query<Array<{ count: number }>>(
+      `SELECT COUNT(*)::int AS count FROM ingest_exceptions e
+        JOIN ingest_batches b ON b.id = e.batch_id
+        WHERE e.status = 'pending' AND ($1::uuid IS NULL OR b.contractor_id = $1::uuid)
+          AND b.business_date BETWEEN $2::date AND $3::date`,
+      [query.contractorId ?? null, range.from, range.to]
+    )
+    const contractorExceptionRows = await dataSource.query<
+      Array<{ contractorId: string; count: number }>
+    >(
+      `SELECT b.contractor_id::text AS "contractorId", COUNT(*)::int AS count
+         FROM ingest_exceptions e
+         JOIN ingest_batches b ON b.id = e.batch_id
+        WHERE e.status = 'pending'
+          AND b.business_date BETWEEN $1::date AND $2::date
+        GROUP BY b.contractor_id`,
+      [range.from, range.to]
+    )
+    const contractorExceptionCounts = new Map(
+      contractorExceptionRows.map((row) => [row.contractorId, row.count])
+    )
+    const missingBatches = await dataSource.query<
+      Array<{ contractorId: string; contractorName: string; businessDate: string; shift: string }>
+    >(
+      `WITH slots AS (
+         SELECT c.id AS contractor_id, c.name AS contractor_name,
+                d::date AS business_date, shift
+           FROM contractors c
+           CROSS JOIN generate_series($2::date, $3::date, interval '1 day') d
+           CROSS JOIN unnest(ARRAY['1', '2']::text[]) shift
+          WHERE c.is_active
+            AND ($1::uuid IS NULL OR c.id = $1::uuid)
+       )
+       SELECT s.contractor_id::text AS "contractorId", s.contractor_name AS "contractorName",
+              s.business_date::text AS "businessDate", s.shift
+         FROM slots s
+        WHERE NOT EXISTS (
+          SELECT 1 FROM ingest_batches b
+           WHERE b.contractor_id = s.contractor_id
+             AND b.business_date = s.business_date
+             AND b.shift::text = s.shift
+             AND b.status IN ('accepted', 'needs_review')
+        )
+        ORDER BY s.business_date, s.contractor_id, s.shift`,
+      [query.contractorId ?? null, range.from, range.to]
+    )
+    const trend = [...new Set(measured.map((row) => row.date))].map((date) => {
+      const rows = measured.filter((row) => row.date === date)
+      const production = rows.map((row) => row.productionBcm)
+      return {
+        t: date,
+        frActual:
+          production.every((item) => item !== null) &&
+          production.reduce((total, item) => total + (item ?? 0), 0) > 0
+            ? rows.reduce((total, row) => total + row.fuelLiters, 0) /
+              production.reduce((total, item) => total + (item ?? 0), 0)
+            : null,
+        frBaseline: null,
+        fuelLiters: rows.reduce((total, row) => total + row.fuelLiters, 0),
+        productionBcm: production.every((item) => item !== null)
+          ? production.reduce((total, item) => total + (item ?? 0), 0)
+          : null,
+      }
+    })
     return {
       data: {
+        byActivity: snapshot.results
+          .filter((result) => result.activity !== null)
+          .map((result) => ({
+            activity: result.activity,
+            frActual: result.frActual,
+            frBaseline: result.frBaseline,
+            fuelLiters: result.fuelLiters,
+            sharePct:
+              snapshot.result?.fuelLiters && snapshot.result.fuelLiters > 0
+                ? (result.fuelLiters / snapshot.result.fuelLiters) * 100
+                : null,
+          })),
+        cost: cost.data,
+        emission: emission.data,
+        missingBatches,
+        openExceptions: openExceptionRows[0]?.count ?? 0,
         period: range,
+        pendingReview: pendingReviewRows[0]?.count ?? 0,
         total: snapshot.result,
+        trend,
         ranking: ranking
           .map(({ contractor, result }) => ({
             contractorId: contractor.id,
@@ -380,6 +477,9 @@ export class AnalyticsService {
             frActual: result?.frActual ?? null,
             frBaseline: result?.frBaseline ?? null,
             deviationPct: result?.deviationPct ?? null,
+            fuelLiters: result?.fuelLiters ?? null,
+            productionBcm: result?.productionBcm ?? null,
+            openExceptions: contractorExceptionCounts.get(contractor.id) ?? 0,
           }))
           .sort(
             (left, right) => (right.deviationPct ?? -Infinity) - (left.deviationPct ?? -Infinity)
@@ -452,8 +552,17 @@ export class AnalyticsService {
     })
     const dataSource = await this.connection.getDataSource()
     const plan = await this.planMetric(dataSource, contractorId, monthStart)
-    const target = Number(plan[0]?.monthly_target ?? 0)
-    const actual = snapshot.result?.productionBcm ?? 0
+    const targetRows = await dataSource.query<Array<{ target_bcm: string }>>(
+      `SELECT target_bcm::text FROM production_targets WHERE year = $1`,
+      [year]
+    )
+    if (plan.length === 0 || targetRows[0] === undefined)
+      throw new UnprocessableEntityException({
+        code: "PLAN_MISSING",
+        message: "A monthly plan and annual production target are required",
+      })
+    const target = Number(plan[0]?.monthly_target)
+    const actual = snapshot.result?.productionBcm ?? null
     const elapsedHours = Math.max(
       1,
       (new Date(`${asOf}T00:00:00Z`).getTime() - new Date(`${monthStart}T00:00:00Z`).getTime()) /
@@ -465,9 +574,9 @@ export class AnalyticsService {
       (new Date(`${monthEnd}T23:59:59Z`).getTime() - new Date(`${asOf}T00:00:00Z`).getTime()) /
         3_600_000
     )
-    const gap = Math.max(0, target - actual)
-    const currentRate = actual / elapsedHours
-    const requiredRate = remainingHours > 0 ? gap / remainingHours : 0
+    const gap = actual === null ? null : Math.max(0, target - actual)
+    const currentRate = actual === null ? null : actual / elapsedHours
+    const requiredRate = gap === null ? null : remainingHours > 0 ? gap / remainingHours : null
     const assessment = {
       targetBcm: target,
       actualToDateBcm: actual,
@@ -476,16 +585,26 @@ export class AnalyticsService {
       remainingHours,
       currentRateBcmPerHr: currentRate,
       requiredRateBcmPerHr: requiredRate,
-      onTrack: gap === 0 || requiredRate <= currentRate,
+      onTrack:
+        gap !== null && requiredRate !== null && currentRate !== null
+          ? gap === 0 || requiredRate <= currentRate
+          : null,
     }
-    if (assessment.onTrack || remainingHours <= 0 || plan.length === 0) {
+    if (assessment.onTrack !== false || remainingHours <= 0 || gap === null) {
       return { data: { gap: assessment, options: [] }, provenance: snapshot.provenance }
     }
-    const options = this.solveOptions(
+    const currentBaseline = await this.calculation.previewBaseline(
+      { contractorId, from: monthStart, to: asOf },
+      {}
+    )
+    const options = await this.solveOptions(
+      dataSource,
+      contractorId,
+      asOf,
       plan,
       gap,
       remainingHours,
-      snapshot.result?.frBaseline ?? null
+      currentBaseline
     )
     return {
       data: { gap: assessment, options: options.slice(0, 3) },
@@ -493,53 +612,121 @@ export class AnalyticsService {
     }
   }
 
-  private solveOptions(
+  private async solveOptions(
+    dataSource: DataSource,
+    contractorId: string | undefined,
+    asOf: string,
     plan: PlanMetricRow[],
     gap: number,
     remainingHours: number,
-    baselineFr: number | null
+    currentBaseline: Awaited<ReturnType<CalculationService["previewBaseline"]>>
   ) {
     const haulRows = plan.filter((row) => row.activity === Activity.Hauling)
     const haulUnits = haulRows.reduce((total, row) => total + row.planned_qty, 0)
-    const distance = Number(haulRows[0]?.haul_distance_km ?? 0)
-    const ua = Number(haulRows[0]?.ua ?? 0.53)
+    const haulRow = haulRows[0]
+    const distance = Number(haulRow?.haul_distance_km)
+    const ua = Number(haulRow?.ua)
+    const pa = Number(haulRow?.pa)
     const productivity = distance > 0.4 ? haulerProductivity(distance) : null
-    if (productivity === null || haulUnits <= 0) return []
+    if (
+      productivity === null ||
+      haulUnits <= 0 ||
+      !Number.isFinite(ua) ||
+      ua <= 0 ||
+      !Number.isFinite(pa) ||
+      pa <= 0
+    )
+      return []
+    const price = await this.price(dataSource, contractorId ?? null, asOf)
+    const emissionFactor = await this.setting(dataSource, "emission_factor_kg_co2e_per_liter", asOf)
+    if (price === null || emissionFactor === null || currentBaseline.total === null) return []
+    const currentTotal = currentBaseline.total
     const unitGain = productivity * remainingHours * ua
     const addUnits = Math.ceil(gap / unitGain)
     const options: Array<Record<string, unknown>> = []
-    if (addUnits > 0 && addUnits <= 1000) {
+    const simulate = async (
+      input: SimulationInputDto,
+      productionBcm: number,
+      formula: string,
+      inputs: Record<string, unknown>,
+      assumptions: string[],
+      sideEffects: string[],
+      lever: string,
+      summary: string
+    ) => {
+      const simulated = await this.calculation.previewBaseline(
+        { contractorId, from: asOf.slice(0, 7) + "-01", to: asOf },
+        {
+          haulDistanceKm: input.haulDistanceKm,
+          populationByUnitType: Object.fromEntries(
+            (input.populationOverrides ?? []).map((override) => [override.unitTypeId, override.qty])
+          ),
+          availabilityByActivity: Object.fromEntries(
+            (input.availabilityOverrides ?? []).map((override) => [override.activity, override])
+          ),
+        }
+      )
+      if (simulated.total === null) return
+      const frLPerBcm = simulated.total - currentTotal
+      const fuelDelta = frLPerBcm * productionBcm
       options.push({
-        lever: "add_haul_units",
-        summary: `Add ${addUnits} hauling units for the remaining period`,
-        formula: "N = ceil(gap / (p(distance) × remaining_hours × UA))",
+        lever,
+        summary,
+        formula,
         inputs: {
+          ...inputs,
+          simulatedBaselineFr: {
+            value: simulated.total,
+            unit: "L/BCM",
+            source: "calculation.previewBaseline",
+          },
+          fuelPrice: { value: price.value, unit: "IDR/L", source: "fuel_prices" },
+          emissionFactor: {
+            value: emissionFactor.value,
+            unit: "kgCO2e/L",
+            source: "app_settings.emission_factor_kg_co2e_per_liter",
+          },
+        },
+        assumptions,
+        impact: {
+          productionBcm,
+          frLPerBcm,
+          costIdr: fuelDelta * price.value,
+          emissionKgCo2e: fuelDelta * emissionFactor.value,
+        },
+        sideEffects,
+        confidence: "medium",
+      })
+    }
+    if (addUnits > 0 && addUnits <= 1000) {
+      await simulate(
+        {
+          contractorId,
+          populationOverrides: [
+            {
+              unitTypeId: haulRow?.unit_type_id ?? "",
+              qty: (haulRow?.planned_qty ?? 0) + addUnits,
+            },
+          ],
+        },
+        addUnits * unitGain,
+        "FR' = calculation.previewBaseline(population') − calculation.previewBaseline(population)",
+        {
           gap: { value: gap, unit: "BCM", source: "production_targets" },
+          addedUnits: { value: addUnits, unit: "units", source: "gap solver" },
           productivity: {
             value: productivity,
             unit: "BCM/hr",
             source: "haulerProductivity(monthly_plans.haul_distance_km)",
           },
-          remainingHours: {
-            value: remainingHours,
-            unit: "hr",
-            source: "derived from target period",
-          },
+          remainingHours: { value: remainingHours, unit: "hr", source: "target period" },
           uaEffective: { value: ua, unit: "ratio", source: "spo_availability" },
         },
-        assumptions: [
-          "Added units operate for every remaining hour",
-          "Fleet cap is 1,000 added units",
-        ],
-        impact: {
-          productionBcm: addUnits * unitGain,
-          frLPerBcm: baselineFr === null ? null : 0,
-          costIdr: null,
-          emissionKgCo2e: null,
-        },
-        sideEffects: ["Unit population increases Supporting and Dewatering baseline Fuel Ratio"],
-        confidence: "medium",
-      })
+        ["Added units operate for every remaining hour", "Fleet cap is 1,000 added units"],
+        ["Unit population increases Supporting and Dewatering baseline Fuel Ratio"],
+        "add_haul_units",
+        `Add ${addUnits} hauling units for the remaining period`
+      )
     }
     let low = 0.400001
     let high = distance
@@ -550,11 +737,11 @@ export class AnalyticsService {
         else high = middle
       }
       const newDistance = high
-      options.push({
-        lever: "reduce_haul_distance",
-        summary: `Reduce haul distance from ${distance} km to ${newDistance.toFixed(3)} km`,
-        formula: "p(d') × haul_units × remaining_hours × UA >= gap",
-        inputs: {
+      await simulate(
+        { contractorId, haulDistanceKm: newDistance },
+        gap,
+        "p(d') × haul_units × remaining_hours × UA >= gap; FR' from calculation.previewBaseline",
+        {
           currentDistanceKm: {
             value: distance,
             unit: "km",
@@ -573,32 +760,35 @@ export class AnalyticsService {
           },
           uaEffective: { value: ua, unit: "ratio", source: "spo_availability" },
         },
-        assumptions: [
+        [
           "Fleet size and availability remain unchanged",
           "Distance stays above the 0.4 km model floor",
         ],
-        impact: { productionBcm: gap, frLPerBcm: null, costIdr: null, emissionKgCo2e: null },
-        sideEffects: ["Shorter haul distance changes hauling productivity and baseline Fuel Ratio"],
-        confidence: "medium",
-      })
+        ["Shorter haul distance changes hauling productivity and baseline Fuel Ratio"],
+        "reduce_haul_distance",
+        `Reduce haul distance from ${distance} km to ${newDistance.toFixed(3)} km`
+      )
     }
     const uaCeiling = 0.85
     const requiredUa = ua * requiredRatio(gap, unitGain)
     if (requiredUa <= uaCeiling) {
-      options.push({
-        lever: "raise_utilisation",
-        summary: `Raise effective UA from ${ua} to ${requiredUa.toFixed(3)}`,
-        formula: "UA' = UA × required_production / current_production_capacity",
-        inputs: {
+      await simulate(
+        {
+          contractorId,
+          availabilityOverrides: [{ activity: Activity.Hauling, pa, ua: requiredUa }],
+        },
+        gap,
+        "UA' = UA × required_production / current_production_capacity; FR' from calculation.previewBaseline",
+        {
           currentUa: { value: ua, unit: "ratio", source: "spo_availability" },
           requiredUa: { value: requiredUa, unit: "ratio", source: "inverse productivity model" },
           ceiling: { value: uaCeiling, unit: "ratio", source: "gap-solver configuration" },
         },
-        assumptions: ["PA remains unchanged", "UA cannot exceed the configured 0.85 ceiling"],
-        impact: { productionBcm: gap, frLPerBcm: null, costIdr: null, emissionKgCo2e: null },
-        sideEffects: ["Higher UA increases production capacity without adding population"],
-        confidence: "medium",
-      })
+        ["PA remains unchanged", "UA cannot exceed the configured 0.85 ceiling"],
+        ["Higher UA increases production capacity without adding population"],
+        "raise_utilisation",
+        `Raise effective UA from ${ua} to ${requiredUa.toFixed(3)}`
+      )
     }
     return options
   }
@@ -787,34 +977,20 @@ export class AnalyticsService {
     }
   }
 
-  private async fuelRows(dataSource: DataSource, query: ScopeQuery): Promise<FuelRow[]> {
-    const values = [query.contractorId ?? null, query.from, query.to, query.activity ?? null]
-    const daily = await dataSource.query<FuelRow[]>(
-      `SELECT business_date::text AS date, contractor_id::text, activity,
-              SUM(fuel_liters)::text AS fuel_liters, SUM(production_bcm)::text AS production_bcm
-         FROM fact_daily
-        WHERE shift IS NULL
-          AND ($1::uuid IS NULL OR contractor_id = $1::uuid)
-          AND business_date BETWEEN $2::date AND $3::date
-          AND ($4::activity_enum IS NULL OR activity = $4::activity_enum)
-        GROUP BY business_date, contractor_id, activity
-        ORDER BY business_date, contractor_id, activity`,
-      values
-    )
-    if (daily.length > 0) return daily
-    return dataSource.query<FuelRow[]>(
-      `SELECT business_date::text AS date, contractor_id::text, activity,
-              SUM(fuel_liters)::text AS fuel_liters, SUM(production_bcm)::text AS production_bcm
-         FROM hourly_facts h
-         JOIN ingest_batches b ON b.id = h.batch_id
-        WHERE b.status IN ('accepted', 'needs_review')
-          AND ($1::uuid IS NULL OR h.contractor_id = $1::uuid)
-          AND business_date BETWEEN $2::date AND $3::date
-          AND ($4::activity_enum IS NULL OR activity = $4::activity_enum)
-        GROUP BY business_date, contractor_id, activity
-        ORDER BY business_date, contractor_id, activity`,
-      values
-    )
+  private async fuelRows(query: ScopeQuery): Promise<FuelRow[]> {
+    const rows: MeasuredSeriesRow[] = await this.calculation.measuredSeries({
+      activity: query.activity,
+      contractorId: query.contractorId,
+      from: query.from ?? dateShift(today(), -29),
+      to: query.to ?? today(),
+    })
+    return rows.map((row) => ({
+      activity: row.activity,
+      contractor_id: row.contractorId,
+      date: row.date,
+      fuel_liters: String(row.fuelLiters),
+      production_bcm: row.productionBcm === null ? null : String(row.productionBcm),
+    }))
   }
 
   private series(rows: FuelRow[]): DailySeriesPoint[] {

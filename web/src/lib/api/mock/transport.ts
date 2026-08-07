@@ -148,6 +148,10 @@ function route(request: ApiRequest): RawResponse {
     return ok({ ok: true })
   }
 
+  if (method === "POST" && path === "/audit-events/export") {
+    return ok({ recorded: true })
+  }
+
   if (method === "GET" && path === "/contractors") {
     const { rows, page } = paginate(contractors, query)
     return ok(rows, undefined, page)
@@ -281,6 +285,15 @@ function route(request: ApiRequest): RawResponse {
     return ok(rows, undefined, page)
   }
 
+  if (method === "GET" && /^\/batches\/[^/]+\/rows$/.test(path)) {
+    return ok([], undefined, {
+      number: 1,
+      size: Number(query?.pageSize ?? 50),
+      totalItems: 0,
+      totalPages: 1,
+    })
+  }
+
   if (method === "GET" && path.startsWith("/batches/")) {
     const id = path.split("/")[2]
     const batch = batches.find((b) => b.id === id)
@@ -347,12 +360,124 @@ function route(request: ApiRequest): RawResponse {
   }
 
   if (method === "GET" && path === "/notifications") {
-    return ok(notifications)
+    const { rows, page } = paginate(notifications, query)
+    return ok(rows, undefined, page)
   }
 
   if (method === "POST" && /^\/notifications\/[^/]+\/read$/.test(path)) {
     return ok({ ok: true })
   }
+
+  if (method === "GET" && /^\/unit-types\/[^/]+$/.test(path)) {
+    const unit = unitTypes.find((item) => item.id === path.split("/")[2])
+    return unit
+      ? ok({
+          ...unit,
+          aliases: unitAliases.filter((alias) => alias.unitTypeId === unit.id),
+          profiles: unitProfiles.filter((profile) => profile.unitTypeId === unit.id),
+        })
+      : fail(404, "NOT_FOUND", "Unit type not found")
+  }
+
+  if (method === "GET" && /^\/unit-types\/[^/]+\/(aliases|profiles)$/.test(path)) {
+    const [, , id, collection] = path.split("/")
+    return ok(
+      collection === "aliases"
+        ? unitAliases.filter((item) => item.unitTypeId === id)
+        : unitProfiles.filter((item) => item.unitTypeId === id)
+    )
+  }
+
+  if (method === "GET" && /^\/plans\/monthly\/[^/]+$/.test(path)) {
+    const plan = monthlyPlans.find((item) => item.id === path.split("/")[3])
+    return plan ? ok(plan) : fail(404, "NOT_FOUND", "Monthly plan not found")
+  }
+
+  if (method === "GET" && /^\/plans\/monthly\/[^/]+\/units$/.test(path)) {
+    const plan = monthlyPlans.find((item) => item.id === path.split("/")[3])
+    return ok(plan?.units ?? [], undefined, {
+      number: 1,
+      size: Number(query?.pageSize ?? 50),
+      totalItems: plan?.units.length ?? 0,
+      totalPages: 1,
+    })
+  }
+
+  if (method === "GET" && path === "/production-targets") {
+    const result = paginate(
+      [{ id: "target-2026", year: 2026, targetBcm: ANNUAL_PRODUCTION_TARGET_BCM }],
+      query
+    )
+    return ok(result.rows, undefined, result.page)
+  }
+
+  if (method === "GET" && path === "/spo/productivity") {
+    const rows = unitTypes
+      .filter((unit) => unit.activity === "loading")
+      .map((unit) => ({
+        id: `prod-${unit.id}`,
+        unitTypeId: unit.id,
+        bcmPerHour: 920,
+        effectiveFrom: "2026-01-01",
+        effectiveTo: null,
+      }))
+    const result = paginate(rows, query)
+    return ok(result.rows, undefined, result.page)
+  }
+
+  if (method === "POST" && path === "/contractors")
+    return ok({ ...contractors[0], ...(request.body as object) })
+  if (method === "PATCH" && /^\/contractors\/[^/]+$/.test(path))
+    return ok({ ...contractors[0], ...(request.body as object) })
+  if (method === "POST" && path === "/unit-types")
+    return ok({ ...unitTypes[0], ...(request.body as object) })
+  if (method === "PATCH" && /^\/unit-types\/[^/]+$/.test(path))
+    return ok({ ...unitTypes[0], ...(request.body as object) })
+  if (method === "POST" && /^\/unit-types\/[^/]+\/aliases$/.test(path)) return ok(unitAliases[0])
+  if (method === "POST" && /^\/unit-types\/[^/]+\/profiles$/.test(path)) return ok(unitProfiles[0])
+  if (method === "DELETE" && /^\/aliases\/[^/]+$/.test(path))
+    return { status: 204, payload: { data: null, meta: meta(), error: null } }
+  if (method === "PUT" && path === "/spo/fuel-ranges") return ok(fuelRanges[0])
+  if (method === "PUT" && path === "/spo/availability") return ok(availability[0])
+  if (method === "PUT" && path === "/spo/productivity")
+    return ok({
+      id: "prod-new",
+      unitTypeId: "unit-1",
+      bcmPerHour: 920,
+      effectiveFrom: "2026-01-01",
+      effectiveTo: null,
+    })
+  if (method === "POST" && path === "/plans/monthly") return ok(monthlyPlans[0])
+  if (method === "PUT" && /^\/plans\/monthly\/[^/]+$/.test(path)) return ok(monthlyPlans[0])
+  if (method === "PUT" && /^\/plans\/monthly\/[^/]+\/units$/.test(path))
+    return ok(monthlyPlans[0].units)
+  if (method === "PUT" && path === "/production-targets")
+    return ok({ id: "target-2026", year: 2026, targetBcm: ANNUAL_PRODUCTION_TARGET_BCM })
+  if (method === "POST" && path === "/fuel-prices") return ok(fuelPrices[0])
+  if (method === "PUT" && path === "/settings")
+    return ok({ ...(request.body as object), effectiveFrom: "2026-01-01", sourceNote: null })
+  if (method === "PATCH" && /^\/exceptions\/[^/]+$/.test(path)) return ok(ingestExceptions[0])
+  if (method === "POST" && path === "/users")
+    return ok({
+      id: "usr-new",
+      email: "new@example.test",
+      fullName: "New User",
+      role: "operator",
+      isActive: true,
+      lastLoginAt: null,
+    })
+  if (method === "PATCH" && /^\/users\/[^/]+$/.test(path))
+    return ok({
+      id: "usr-admin",
+      email: "dwi.handoko@kideco.co.id",
+      fullName: "Dwi Handoko",
+      role: "admin",
+      isActive: true,
+      lastLoginAt: null,
+    })
+  if (method === "POST" && path === "/api-tokens") return ok({ token: "mock-issued-token" })
+  if (method === "DELETE" && /^\/api-tokens\/[^/]+$/.test(path))
+    return { status: 204, payload: { data: null, meta: meta(), error: null } }
 
   if (method === "GET" && path === "/unit-types") {
     const filtered = unitTypes.filter((unit) => !activity || unit.activity === activity)
@@ -360,9 +485,18 @@ function route(request: ApiRequest): RawResponse {
     return ok(rows, undefined, page)
   }
 
-  if (method === "GET" && path === "/aliases") return ok(unitAliases)
-  if (method === "GET" && path === "/unit-profiles") return ok(unitProfiles)
-  if (method === "GET" && path === "/spo/availability") return ok(availability)
+  if (method === "GET" && path === "/aliases") {
+    const { rows, page } = paginate(unitAliases, query)
+    return ok(rows, undefined, page)
+  }
+  if (method === "GET" && path === "/unit-profiles") {
+    const { rows, page } = paginate(unitProfiles, query)
+    return ok(rows, undefined, page)
+  }
+  if (method === "GET" && path === "/spo/availability") {
+    const { rows, page } = paginate(availability, query)
+    return ok(rows, undefined, page)
+  }
 
   if (method === "GET" && path === "/spo/fuel-ranges") {
     const { rows, page } = paginate(fuelRanges, query)
@@ -377,10 +511,13 @@ function route(request: ApiRequest): RawResponse {
     return ok(rows, undefined, page)
   }
 
-  if (method === "GET" && path === "/fuel-prices") return ok(fuelPrices)
+  if (method === "GET" && path === "/fuel-prices") {
+    const { rows, page } = paginate(fuelPrices, query)
+    return ok(rows, undefined, page)
+  }
 
   if (method === "GET" && path === "/settings") {
-    return ok([
+    const rows = [
       {
         key: "emission_factor_kg_co2e_per_liter",
         value: EMISSION_FACTOR_KG_PER_LITER,
@@ -403,11 +540,13 @@ function route(request: ApiRequest): RawResponse {
       { key: "alias_review_threshold", value: 0.7, sourceNote: null, effectiveFrom: "2026-01-01" },
       { key: "shift_1_start", value: "06:00", sourceNote: null, effectiveFrom: "2026-01-01" },
       { key: "shift_2_start", value: "18:00", sourceNote: null, effectiveFrom: "2026-01-01" },
-    ])
+    ]
+    const result = paginate(rows, query)
+    return ok(result.rows, undefined, result.page)
   }
 
   if (method === "GET" && path === "/users") {
-    return ok([
+    const rows = [
       {
         id: "usr-admin",
         email: "dwi.handoko@kideco.co.id",
@@ -424,21 +563,23 @@ function route(request: ApiRequest): RawResponse {
         isActive: true,
         lastLoginAt: `${DEMO_PERIOD.end}T18:02:00Z`,
       },
-    ])
+    ]
+    const result = paginate(rows, query)
+    return ok(result.rows, undefined, result.page)
   }
 
   if (method === "GET" && path === "/api-tokens") {
-    return ok(
-      contractors.slice(0, 2).map((contractor, index) => ({
-        id: `tok-00${String(index + 1)}`,
-        contractorId: contractor.id,
-        contractorName: contractor.name,
-        name: `${contractor.code} FMS push`,
-        lastUsedAt: `${DEMO_PERIOD.end}T18:00:00Z`,
-        revokedAt: null,
-        createdAt: "2026-02-01T09:00:00Z",
-      }))
-    )
+    const rows = contractors.slice(0, 2).map((contractor, index) => ({
+      id: `tok-00${String(index + 1)}`,
+      contractorId: contractor.id,
+      contractorName: contractor.name,
+      name: `${contractor.code} FMS push`,
+      lastUsedAt: `${DEMO_PERIOD.end}T18:00:00Z`,
+      revokedAt: null,
+      createdAt: "2026-02-01T09:00:00Z",
+    }))
+    const result = paginate(rows, query)
+    return ok(result.rows, undefined, result.page)
   }
 
   return fail(404, "NOT_FOUND", `No mock route for ${method} ${path}`)

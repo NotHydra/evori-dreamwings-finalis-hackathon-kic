@@ -73,6 +73,15 @@ describe("mock fixtures satisfy the contract", () => {
     await referenceApi.listSettings()
     await referenceApi.listUsers()
     await referenceApi.listApiTokens()
+    await referenceApi.recordExport({
+      coverage: 98.4,
+      denominator: 86_930_000,
+      format: "xlsx",
+      period: "month",
+      provisional: false,
+      scope: "global",
+      versions: ["mock-0.1.0"],
+    })
   })
 })
 

@@ -3,58 +3,43 @@ import {
   ArrayMinSize,
   IsDateString,
   IsEnum,
-  IsInt,
   IsNotEmpty,
-  IsNumber,
   IsOptional,
   IsString,
-  Max,
-  Min,
   ValidateNested,
 } from "class-validator"
 
 import { Shift } from "@/database/entities/database.enums"
 
 export class IngestRowDto {
-  @IsInt()
-  @Min(0)
-  @Max(23)
+  @IsOptional()
   hour!: number
 
-  @IsString()
-  @IsNotEmpty()
+  @IsOptional()
   unitType!: string
 
   @IsOptional()
-  @IsString()
   assetId?: string | null
 
   @IsOptional()
-  @IsInt()
   qtyUnits?: number
 
   @IsOptional()
-  @IsNumber()
   operatingHours?: number
 
   @IsOptional()
-  @IsNumber()
   fuelLiters?: number
 
   @IsOptional()
-  @IsNumber()
   productionBcm?: number | null
 
   @IsOptional()
-  @IsInt()
   ritCount?: number | null
 
   @IsOptional()
-  @IsString()
   shortfallReason?: string | null
 
   @IsOptional()
-  @IsString()
   notes?: string | null
 }
 

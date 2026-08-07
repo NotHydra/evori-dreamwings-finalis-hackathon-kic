@@ -62,8 +62,8 @@ If you believe something should be committed, staged, branched, pushed, or rever
 |---|---|
 | `docs/` | Verified calculation model, two expert transcripts, 14 system-design documents — **complete** |
 | `design-system/` | Token contract and design rules — **complete** |
-| `web/` | App shell, design-system component layer, routing, i18n, theming — **built**. Feature pages are empty stubs rendering `PlaceholderPage` |
-| `server/` | Phase 7 insight backend with deterministic flags, optional Claude narration, guardrails, caching, and notifications complete; see `server/AGENTS.md` |
+| `web/` | App shell, typed mock/live API client, feature pages, routing, i18n, theming, and design-system component layer — quality gate passes |
+| `server/` | Fases 0–7 substantially implemented and revalidated; latest verify is green at 120 unit tests, 67 integration tests, and 4 e2e tests; independent catalogue and final browser acceptance remain tracked in `docs/04_IMPLEMENTATION_AUDIT.md` |
 
 ---
 

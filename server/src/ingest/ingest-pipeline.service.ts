@@ -3,16 +3,16 @@ import { createHash } from "node:crypto"
 import { Injectable, NotFoundException } from "@nestjs/common"
 import type { EntityManager } from "typeorm"
 
+import { AuditService } from "@/audit/audit.service"
 import type { AuthPrincipal } from "@/auth/auth.types"
 import { assertContractorScope } from "@/auth/authz"
-import { CalculationService } from "@/calculation/calculation.service"
 import { DatabaseConnectionService } from "@/database/database-connection.service"
+import { AppSettingEntity } from "@/database/entities/app-setting.entity"
 import { ContractorEntity } from "@/database/entities/contractor.entity"
 import {
   Activity,
   BatchStatus,
   IngestSource,
-  PeriodType,
   ReviewStatus,
   Severity,
   Shift,
@@ -20,17 +20,19 @@ import {
 import { HourlyFactEntity } from "@/database/entities/hourly-fact.entity"
 import { IngestBatchEntity } from "@/database/entities/ingest-batch.entity"
 import { IngestExceptionEntity } from "@/database/entities/ingest-exception.entity"
+import { IngestFileEntity } from "@/database/entities/ingest-file.entity"
+import { MonthlyPlanEntity } from "@/database/entities/monthly-plan.entity"
 import { RawIngestRowEntity } from "@/database/entities/raw-ingest-row.entity"
 import { ReviewItemEntity } from "@/database/entities/review-item.entity"
 import { SpoFuelRangeEntity } from "@/database/entities/spo-fuel-range.entity"
 import { SpoProductivityEntity } from "@/database/entities/spo-productivity.entity"
 import { UnitProfileEntity } from "@/database/entities/unit-profile.entity"
 import { UnitTypeEntity } from "@/database/entities/unit-type.entity"
-import { InsightService } from "@/insight/insight.service"
 import { AliasResolutionService } from "@/master-data/alias-resolution.service"
 
 import type { IngestPayloadDto, IngestRowDto } from "./dto/ingest-payload.dto"
 import { batchConflict, batchDuplicate, invalidIngest } from "./ingest-errors"
+import { PostProcessService } from "./postprocess.service"
 
 export interface IngestRequestOptions {
   actorUserId?: string
@@ -40,6 +42,10 @@ export interface IngestRequestOptions {
   replaceExisting?: boolean
   idempotencyKey?: string
   principal?: AuthPrincipal
+  requestId?: string
+  rawRows?: Array<Record<string, unknown>>
+  fileBuffer?: Buffer
+  detectedMimeType?: string
 }
 
 export interface IngestBatchResult {
@@ -66,6 +72,40 @@ export interface IngestBatchResult {
   }>
 }
 
+export interface ReplayRawRowInput {
+  actorUserId: string
+  batchId: string
+  exceptionId: string
+  rawRowId: string
+  unitTypeId: string
+}
+
+export interface RejectedFileInput {
+  apiTokenId?: string
+  actorUserId?: string
+  businessDate: string
+  contractorId: string
+  detectedMimeType?: string
+  fileBuffer: Buffer
+  fileName?: string
+  principal?: AuthPrincipal
+  requestId?: string
+  shift: Shift
+}
+
+export interface BatchReplacementInput {
+  actorUserId?: string
+  businessDate?: string
+  detectedMimeType?: string
+  fileBuffer: Buffer
+  fileName: string
+  principal?: AuthPrincipal
+  rawRows: Array<Record<string, unknown>>
+  requestId?: string
+  rows: IngestRowDto[]
+  shift?: string
+}
+
 const requiredFields: Array<keyof IngestRowDto> = [
   "hour",
   "unitType",
@@ -73,6 +113,80 @@ const requiredFields: Array<keyof IngestRowDto> = [
   "operatingHours",
   "fuelLiters",
 ]
+
+const numericFields = [
+  "hour",
+  "qtyUnits",
+  "operatingHours",
+  "fuelLiters",
+  "productionBcm",
+  "ritCount",
+] as const
+
+const integerFields = new Set<NumericField>(["hour", "qtyUnits", "ritCount"])
+
+type NumericField = (typeof numericFields)[number]
+
+interface NormalizedRow {
+  row: IngestRowDto
+  invalidFields: NumericField[]
+}
+
+function numericValue(value: unknown): number | null | undefined {
+  if (value === undefined) return undefined
+  if (value === null || value === "") return null
+  if (typeof value === "number") return Number.isFinite(value) ? value : null
+  if (typeof value !== "string") return null
+  const parsed = Number(value.trim().replace(",", "."))
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+function normalizeRow(input: IngestRowDto): NormalizedRow {
+  const source = input as unknown as Record<string, unknown>
+  const row = { ...input }
+  const invalidFields: NumericField[] = []
+  for (const field of numericFields) {
+    const raw = source[field]
+    const normalized = numericValue(raw)
+    if (
+      raw !== undefined &&
+      raw !== null &&
+      raw !== "" &&
+      (normalized === null ||
+        (normalized !== undefined && integerFields.has(field) && !Number.isInteger(normalized)))
+    )
+      invalidFields.push(field)
+    if (normalized === undefined) delete (row as unknown as Record<string, unknown>)[field]
+    else (row as unknown as Record<string, unknown>)[field] = normalized
+  }
+  return { invalidFields, row }
+}
+
+function witaHourToUtc(businessDate: string, hour: number): Date {
+  return new Date(`${businessDate}T${String(hour).padStart(2, "0")}:00:00.000+08:00`)
+}
+
+function settingTime(value: unknown): number | null {
+  const text = typeof value === "string" ? value : null
+  if (text === null || !/^\d{2}:\d{2}$/.test(text)) return null
+  const [hours, minutes] = text.split(":").map(Number)
+  return hours * 60 + minutes
+}
+
+function valueOfSetting(setting: AppSettingEntity | undefined): unknown {
+  return setting?.value
+}
+
+function belongsToShift(hour: number, shift: Shift, shiftOneStart: number, shiftTwoStart: number) {
+  const minutes = hour * 60
+  return shift === Shift.One
+    ? shiftOneStart < shiftTwoStart
+      ? minutes >= shiftOneStart && minutes < shiftTwoStart
+      : minutes >= shiftOneStart || minutes < shiftTwoStart
+    : shiftTwoStart < shiftOneStart
+      ? minutes >= shiftTwoStart && minutes < shiftOneStart
+      : minutes >= shiftTwoStart || minutes < shiftOneStart
+}
 
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`
@@ -101,9 +215,36 @@ export class IngestPipelineService {
   constructor(
     private readonly connection: DatabaseConnectionService,
     private readonly aliases: AliasResolutionService,
-    private readonly calculation: CalculationService,
-    private readonly insights: InsightService
+    private readonly postProcess: PostProcessService,
+    private readonly auditService: AuditService
   ) {}
+
+  async replaceBatch(batchId: string, input: BatchReplacementInput): Promise<IngestBatchResult> {
+    const dataSource = await this.connection.getDataSource()
+    const batch = await dataSource.getRepository(IngestBatchEntity).findOneBy({ id: batchId })
+    if (batch === null)
+      throw new NotFoundException({ code: "NOT_FOUND", message: "Batch not found" })
+    return this.ingest(
+      {
+        businessDate: input.businessDate ?? batch.businessDate,
+        contractorCode: "",
+        rows: input.rows,
+        shift: (input.shift ?? batch.shift) as Shift,
+      },
+      IngestSource.ExcelImport,
+      {
+        actorUserId: input.actorUserId,
+        contractorId: batch.contractorId,
+        detectedMimeType: input.detectedMimeType,
+        fileBuffer: input.fileBuffer,
+        fileName: input.fileName,
+        principal: input.principal,
+        rawRows: input.rawRows,
+        replaceExisting: true,
+        requestId: input.requestId,
+      }
+    )
+  }
 
   async ingest(
     payload: IngestPayloadDto,
@@ -112,12 +253,16 @@ export class IngestPipelineService {
   ): Promise<IngestBatchResult> {
     const dataSource = await this.connection.getDataSource()
     const contractor = await this.resolveContractor(dataSource.manager, payload, options)
-    const contentHash = hash({
-      businessDate: payload.businessDate,
-      contractorCode: contractor.code,
-      rows: payload.rows,
-      shift: payload.shift,
-    })
+    const normalizedRows = payload.rows.map(normalizeRow)
+    const contentHash =
+      options.fileBuffer === undefined
+        ? hash({
+            businessDate: payload.businessDate,
+            contractorCode: contractor.code,
+            rows: payload.rows,
+            shift: payload.shift,
+          })
+        : createHash("sha256").update(options.fileBuffer).digest("hex")
 
     const result = await dataSource.transaction(async (manager) => {
       const batches = manager.getRepository(IngestBatchEntity)
@@ -154,6 +299,17 @@ export class IngestPipelineService {
         }
         existing.status = BatchStatus.Superseded
         await batches.save(existing)
+        await this.persistAudit(
+          manager,
+          options,
+          "batch.replace",
+          "ingest_batch",
+          existing.id,
+          {
+            status: BatchStatus.Accepted,
+          },
+          { status: BatchStatus.Superseded, supersededBy: "pending" }
+        )
         supersedesId = existing.id
       }
 
@@ -177,23 +333,111 @@ export class IngestPipelineService {
           supersedesId,
         })
       )
+      await this.persistAudit(manager, options, "batch.import", "ingest_batch", batch.id, null, {
+        businessDate: batch.businessDate,
+        rowCountTotal: batch.rowCountTotal,
+        source: batch.source,
+        status: batch.status,
+      })
 
       const rawRows = manager.getRepository(RawIngestRowEntity)
       const rawByNumber = new Map<number, RawIngestRowEntity>()
-      for (const [index, row] of payload.rows.entries()) {
+      for (const [index, row] of normalizedRows.entries()) {
         const raw = await rawRows.save(
-          rawRows.create({ batchId: batch.id, payload: row, rowNumber: index + 1 })
+          rawRows.create({
+            batchId: batch.id,
+            normalizedPayload: row.row,
+            payload: options.rawRows?.[index] ?? payload.rows[index],
+            rowNumber: index + 1,
+          })
         )
         rawByNumber.set(index + 1, raw)
+      }
+
+      if (options.fileBuffer !== undefined) {
+        await manager.getRepository(IngestFileEntity).save(
+          manager.getRepository(IngestFileEntity).create({
+            batchId: batch.id,
+            detectedMimeType: options.detectedMimeType ?? "application/octet-stream",
+            fileBytes: options.fileBuffer,
+            fileName: options.fileName ?? null,
+            sha256: contentHash,
+            sizeBytes: String(options.fileBuffer.length),
+          })
+        )
       }
 
       const exceptions: IngestExceptionEntity[] = []
       const facts: Array<Partial<HourlyFactEntity>> = []
       const seen = new Set<string>()
-      for (const [index, row] of payload.rows.entries()) {
+      const resolvedRowCounts = new Map<string, { count: number; rawRowId: string }>()
+      const settings = await manager.getRepository(AppSettingEntity).find({
+        where: [{ key: "shift_1_start" }, { key: "shift_2_start" }],
+      })
+      const shiftOneStart = settingTime(
+        valueOfSetting(settings.find((setting) => setting.key === "shift_1_start"))
+      )
+      const shiftTwoStart = settingTime(
+        valueOfSetting(settings.find((setting) => setting.key === "shift_2_start"))
+      )
+      const plan = await manager.getRepository(MonthlyPlanEntity).findOneBy({
+        contractorId: contractor.id,
+        month: Number(payload.businessDate.slice(5, 7)),
+        year: Number(payload.businessDate.slice(0, 4)),
+      })
+      for (const [index, normalized] of normalizedRows.entries()) {
+        const row = normalized.row
         const raw = rawByNumber.get(index + 1)
         if (raw === undefined) throw new Error("raw ingest row was not persisted")
         const rowExceptions: Array<Partial<IngestExceptionEntity>> = []
+        if (
+          row.hour !== undefined &&
+          (row.hour < 0 || row.hour > 23 || !Number.isInteger(row.hour))
+        )
+          rowExceptions.push(
+            this.exception(
+              "FIELD_TYPE_INVALID",
+              Severity.Critical,
+              "hour",
+              row.hour,
+              "Hour must be an integer from 0 to 23"
+            )
+          )
+        if (
+          row.hour !== undefined &&
+          shiftOneStart !== null &&
+          shiftTwoStart !== null &&
+          !belongsToShift(row.hour, payload.shift, shiftOneStart, shiftTwoStart)
+        )
+          rowExceptions.push(
+            this.exception(
+              "HOUR_OUT_OF_SHIFT",
+              Severity.Warning,
+              "hour",
+              row.hour,
+              "Hour falls outside the declared shift boundary"
+            )
+          )
+        if (index === 0 && plan === null)
+          rowExceptions.push(
+            this.exception(
+              "PLAN_MISSING",
+              Severity.Warning,
+              "businessDate",
+              payload.businessDate,
+              "No monthly plan exists for this contractor and period"
+            )
+          )
+        for (const field of normalized.invalidFields)
+          rowExceptions.push(
+            this.exception(
+              "FIELD_TYPE_INVALID",
+              Severity.Critical,
+              field,
+              (payload.rows[index] as unknown as Record<string, unknown>)[field],
+              "Field value has an invalid type"
+            )
+          )
         for (const field of requiredFields) {
           const value = row[field]
           if (value === undefined || value === null || value === "") {
@@ -247,6 +491,11 @@ export class IngestPipelineService {
           .getRepository(UnitTypeEntity)
           .findOneBy({ id: resolution.unitTypeId, isActive: true })
         if (unit === null) throw new NotFoundException("Resolved unit type no longer exists")
+        const previous = resolvedRowCounts.get(unit.id)
+        resolvedRowCounts.set(unit.id, {
+          count: (previous?.count ?? 0) + 1,
+          rawRowId: previous?.rawRowId ?? raw.id,
+        })
         const unitProfile = await manager
           .getRepository(UnitProfileEntity)
           .findOneBy({ unitTypeId: unit.id })
@@ -371,6 +620,18 @@ export class IngestPipelineService {
           exceptions.push(exception)
         }
         const hasCritical = rowExceptions.some((item) => item.severity === Severity.Critical)
+        if (hasCritical)
+          await this.persistAudit(
+            manager,
+            options,
+            "row.quarantine",
+            "raw_ingest_row",
+            raw.id,
+            {
+              status: "raw",
+            },
+            { status: "quarantined", exceptionCount: rowExceptions.length }
+          )
         if (hasCritical) continue
         facts.push({
           activity: unit.activity,
@@ -380,22 +641,39 @@ export class IngestPipelineService {
           contractorId: contractor.id,
           fuelLiters: String(row.fuelLiters),
           operatingHours: String(row.operatingHours),
-          productionBcm: String(
+          productionBcm:
             unit.activity === Activity.Supporting || unit.activity === Activity.Dewatering
-              ? 0
-              : (row.productionBcm ?? 0)
-          ),
-          qtyUnits: row.qtyUnits ?? 0,
+              ? row.productionBcm === undefined || row.productionBcm === null
+                ? null
+                : "0"
+              : String(row.productionBcm),
+          qtyUnits: row.qtyUnits,
           ritCount: row.ritCount ?? null,
           shift: payload.shift,
           shortfallReason: row.shortfallReason ?? null,
           source,
-          tsHour: new Date(
-            `${payload.businessDate}T${String(row.hour).padStart(2, "0")}:00:00.000Z`
-          ),
+          sourceRawRowId: raw.id,
+          tsHour: witaHourToUtc(payload.businessDate, row.hour),
           unitProfileId: unitProfile?.id ?? null,
           unitTypeId: unit.id,
         })
+      }
+      for (const [unitTypeId, entry] of resolvedRowCounts) {
+        if (entry.count >= 12) continue
+        const exception = await this.persistException(
+          manager,
+          batch.id,
+          entry.rawRowId,
+          this.exception(
+            "SHIFT_HOURS_INCOMPLETE",
+            Severity.Warning,
+            "hour",
+            entry.count,
+            "Fewer than 12 hourly rows were supplied for this unit type in the shift",
+            { expected: 12, actual: entry.count, unitTypeId }
+          )
+        )
+        exceptions.push(exception)
       }
       if (facts.length > 0) await manager.getRepository(HourlyFactEntity).insert(facts)
       batch.rowCountAccepted = facts.length
@@ -403,19 +681,188 @@ export class IngestPipelineService {
       batch.status = exceptions.length > 0 ? BatchStatus.NeedsReview : BatchStatus.Accepted
       batch.completedAt = new Date()
       await batches.save(batch)
+      if (exceptions.length > 0) {
+        await manager.query(
+          `INSERT INTO notifications (user_id, type, severity, title, body, entity_type, entity_id)
+           SELECT id, 'row.quarantine', $1, 'Exception ingest baru', $2, 'batch', $3
+             FROM users
+            WHERE is_active = true AND (role = 'admin' OR id = $4::uuid)`,
+          [
+            exceptions.some((exception) => exception.severity === Severity.Critical)
+              ? Severity.Critical
+              : Severity.Warning,
+            `${String(exceptions.length)} exception tercatat pada batch ingest.`,
+            batch.id,
+            options.actorUserId ?? null,
+          ]
+        )
+      }
       return this.result(manager, batch, false, exceptions)
     })
-    await this.calculation.refreshRollups(result.contractorId, payload.businessDate)
-    const periodStart = `${payload.businessDate.slice(0, 7)}-01`
-    await this.calculation.recompute({
-      contractorId: result.contractorId,
-      from: periodStart,
-      periodType: PeriodType.Month,
-      to: payload.businessDate,
-    })
-    if (result.status === BatchStatus.Accepted) {
-      void this.insights.queueBatchSummary(result.id, options.actorUserId).catch(() => undefined)
+    await this.postProcess.enqueue(result.id)
+    return result
+  }
+
+  async replayRawRow(manager: EntityManager, input: ReplayRawRowInput): Promise<boolean> {
+    const raw = await manager.getRepository(RawIngestRowEntity).findOneBy({ id: input.rawRowId })
+    const batch = await manager.getRepository(IngestBatchEntity).findOneBy({ id: input.batchId })
+    const unit = await manager
+      .getRepository(UnitTypeEntity)
+      .findOneBy({ id: input.unitTypeId, isActive: true })
+    if (raw === null || batch === null || unit === null) return false
+    const alreadyPersisted = await manager
+      .getRepository(HourlyFactEntity)
+      .findOneBy({ sourceRawRowId: raw.id })
+    if (alreadyPersisted !== null) return false
+
+    const normalized = normalizeRow((raw.normalizedPayload ?? raw.payload) as IngestRowDto)
+    const row = normalized.row
+    const invalid = [...normalized.invalidFields]
+    for (const field of requiredFields) {
+      const value = (row as unknown as Record<string, unknown>)[field]
+      if (
+        (value === undefined || value === null || value === "") &&
+        !invalid.includes(field as NumericField)
+      ) {
+        await this.persistException(
+          manager,
+          batch.id,
+          raw.id,
+          this.exception(
+            "FIELD_REQUIRED",
+            Severity.Critical,
+            field,
+            value,
+            "Required field is missing"
+          )
+        )
+        return false
+      }
     }
+    if (row.hour === undefined || row.hour < 0 || row.hour > 23 || !Number.isInteger(row.hour))
+      invalid.push("hour")
+    if (invalid.length > 0) {
+      for (const field of new Set(invalid))
+        await this.persistException(
+          manager,
+          batch.id,
+          raw.id,
+          this.exception(
+            "FIELD_TYPE_INVALID",
+            Severity.Critical,
+            field,
+            (raw.payload as Record<string, unknown>)[field],
+            "Field value has an invalid type"
+          )
+        )
+      return false
+    }
+
+    const productionBcm =
+      unit.activity === Activity.Supporting || unit.activity === Activity.Dewatering
+        ? row.productionBcm === undefined || row.productionBcm === null
+          ? null
+          : "0"
+        : String(row.productionBcm)
+    await manager.getRepository(HourlyFactEntity).insert({
+      activity: unit.activity,
+      assetId: row.assetId ?? null,
+      batchId: batch.id,
+      businessDate: batch.businessDate,
+      contractorId: batch.contractorId,
+      fuelLiters: String(row.fuelLiters),
+      operatingHours: String(row.operatingHours),
+      productionBcm,
+      qtyUnits: row.qtyUnits,
+      ritCount: row.ritCount ?? null,
+      shift: batch.shift,
+      shortfallReason: row.shortfallReason ?? null,
+      source: batch.source,
+      sourceRawRowId: raw.id,
+      tsHour: witaHourToUtc(batch.businessDate, row.hour),
+      unitProfileId: null,
+      unitTypeId: unit.id,
+    })
+    const context = {
+      replayed: true,
+      replayedBy: input.actorUserId,
+      replayedUnitTypeId: input.unitTypeId,
+    }
+    await manager.getRepository(IngestExceptionEntity).update(input.exceptionId, {
+      context,
+      resolvedAt: new Date(),
+      resolvedBy: input.actorUserId,
+      status: ReviewStatus.Resolved,
+    })
+    await manager.query(
+      `UPDATE ingest_batches b
+          SET row_count_rejected = GREATEST(row_count_rejected - 1, 0),
+              row_count_accepted = row_count_accepted + 1,
+              status = CASE WHEN NOT EXISTS (
+                SELECT 1 FROM ingest_exceptions e WHERE e.batch_id = b.id AND e.status = 'pending'
+              ) THEN 'accepted'::batch_status_enum ELSE b.status END,
+              completed_at = CASE WHEN NOT EXISTS (
+                SELECT 1 FROM ingest_exceptions e WHERE e.batch_id = b.id AND e.status = 'pending'
+              ) THEN now() ELSE b.completed_at END
+        WHERE b.id = $1`,
+      [batch.id]
+    )
+    await this.auditService.record(manager, {
+      action: "row.replay",
+      actorUserId: input.actorUserId,
+      afterState: { status: "accepted", unitTypeId: input.unitTypeId },
+      beforeState: { status: "quarantined", unitTypeId: null },
+      context,
+      entityId: raw.id,
+      entityType: "raw_ingest_row",
+    })
+    return true
+  }
+
+  async rejectFile(input: RejectedFileInput): Promise<IngestBatchResult> {
+    const dataSource = await this.connection.getDataSource()
+    const fileSha256 = createHash("sha256").update(input.fileBuffer).digest("hex")
+    const result = await dataSource.transaction(async (manager) => {
+      const contractor = await manager
+        .getRepository(ContractorEntity)
+        .findOneBy({ id: input.contractorId, isActive: true })
+      if (contractor === null) throw invalidIngest("Contractor is not registered")
+      assertContractorScope(input.principal, contractor.id)
+      const batch = await manager.getRepository(IngestBatchEntity).save(
+        manager.getRepository(IngestBatchEntity).create({
+          businessDate: input.businessDate,
+          contractorId: contractor.id,
+          completedAt: new Date(),
+          fileName: input.fileName ?? null,
+          fileSha256,
+          idempotencyKey: null,
+          importedBy: input.actorUserId ?? null,
+          rowCountAccepted: 0,
+          rowCountRejected: 0,
+          rowCountTotal: 0,
+          shift: input.shift,
+          source: IngestSource.ExcelImport,
+          startedAt: new Date(),
+          status: BatchStatus.Rejected,
+          supersedesId: null,
+        })
+      )
+      await manager.getRepository(IngestFileEntity).save(
+        manager.getRepository(IngestFileEntity).create({
+          batchId: batch.id,
+          detectedMimeType: input.detectedMimeType ?? "application/octet-stream",
+          fileBytes: input.fileBuffer,
+          fileName: input.fileName ?? null,
+          sha256: fileSha256,
+          sizeBytes: String(input.fileBuffer.length),
+        })
+      )
+      await this.persistAudit(manager, input, "batch.reject", "ingest_batch", batch.id, null, {
+        reason: "FILE_PARSE_FAILED",
+        status: BatchStatus.Rejected,
+      })
+      return this.result(manager, batch, false, [])
+    })
     return result
   }
 
@@ -442,6 +889,27 @@ export class IngestPipelineService {
       throw invalidIngest("Payload contractor does not match the selected contractor")
     assertContractorScope(options.principal, contractor.id)
     return contractor
+  }
+
+  private async persistAudit(
+    manager: EntityManager,
+    options: IngestRequestOptions,
+    action: string,
+    entityType: string,
+    entityId: string,
+    beforeState: unknown,
+    afterState: unknown
+  ): Promise<void> {
+    await this.auditService.record(manager, {
+      action,
+      actorTokenId: options.apiTokenId ?? null,
+      actorUserId: options.actorUserId ?? null,
+      afterState,
+      beforeState,
+      context: { requestId: options.requestId ?? null },
+      entityId,
+      entityType,
+    })
   }
 
   private exception(

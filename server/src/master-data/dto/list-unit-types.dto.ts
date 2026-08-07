@@ -22,4 +22,8 @@ export class ListUnitTypesDto {
   @IsString()
   @IsOptional()
   search?: string
+
+  @IsString()
+  @IsOptional()
+  sort?: string
 }

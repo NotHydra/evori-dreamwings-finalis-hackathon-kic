@@ -1,17 +1,10 @@
-import {
-  BadRequestException,
-  HttpException,
-  HttpStatus,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from "@nestjs/common"
+import { BadRequestException, Injectable, Logger, NotFoundException } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config"
 import type { DataSource } from "typeorm"
 
+import { AuditService } from "@/audit/audit.service"
 import { CalculationService } from "@/calculation/calculation.service"
 import { DatabaseConnectionService } from "@/database/database-connection.service"
-import { AuditEventEntity } from "@/database/entities/audit-event.entity"
 import {
   Activity,
   BatchStatus,
@@ -22,6 +15,7 @@ import {
 import { IngestBatchEntity } from "@/database/entities/ingest-batch.entity"
 import { InsightEntity } from "@/database/entities/insight.entity"
 import { NotificationEntity } from "@/database/entities/notification.entity"
+import { RateLimitService } from "@/database/rate-limit.service"
 
 import { ClaudeNarrationAdapter } from "./claude.adapter"
 import { validateInsightContent } from "./content-validator"
@@ -55,9 +49,6 @@ interface ExceptionRow {
 }
 
 const PROMPT_VERSION = "1.0"
-const RATE_WINDOW_MS = 60_000
-const RATE_LIMIT = 10
-
 function scopeType(scope: ScopeInfo): ScopeType {
   if (scope.contractorId !== undefined && scope.activity !== undefined)
     return ScopeType.ContractorActivity
@@ -68,6 +59,42 @@ function scopeType(scope: ScopeInfo): ScopeType {
 
 function error(code: string, message: string): BadRequestException {
   return new BadRequestException({ code, message })
+}
+
+function insightSort(value?: string): { column: string; direction: "ASC" | "DESC" } {
+  const parts = value?.split(":") ?? []
+  if (parts.length > 2) return { column: "created_at", direction: "DESC" }
+  const [field, direction] = parts
+  const columns: Record<string, string> = {
+    createdAt: "created_at",
+    layer: "layer",
+    scopeRef: "scope_ref",
+    source: "source",
+  }
+  const column = field === undefined ? undefined : columns[field]
+  if (
+    column === undefined ||
+    (direction !== undefined && direction !== "asc" && direction !== "desc")
+  )
+    return { column: "created_at", direction: "DESC" }
+  return { column, direction: direction === "desc" ? "DESC" : "ASC" }
+}
+
+function notificationSort(value?: string): { column: string; direction: "ASC" | "DESC" } {
+  const parts = value?.split(":") ?? []
+  if (parts.length > 2) return { column: "notification.createdAt", direction: "DESC" }
+  const [field, direction] = parts
+  const columns: Record<string, string> = {
+    createdAt: "notification.createdAt",
+    readAt: "notification.readAt",
+  }
+  const column = field === undefined ? undefined : columns[field]
+  if (
+    column === undefined ||
+    (direction !== undefined && direction !== "asc" && direction !== "desc")
+  )
+    return { column: "notification.createdAt", direction: "DESC" }
+  return { column, direction: direction === "desc" ? "DESC" : "ASC" }
 }
 
 function mapException(row: ExceptionRow): InsightFlag | null {
@@ -91,7 +118,6 @@ function mapException(row: ExceptionRow): InsightFlag | null {
 @Injectable()
 export class InsightService {
   private readonly logger = new Logger(InsightService.name)
-  private readonly rateWindows = new Map<string, number[]>()
   private readonly dailyCalls = new Map<string, number>()
 
   constructor(
@@ -99,10 +125,18 @@ export class InsightService {
     private readonly calculation: CalculationService,
     private readonly builder: InsightPayloadBuilder,
     private readonly claude: ClaudeNarrationAdapter,
-    private readonly config: ConfigService
+    private readonly config: ConfigService,
+    private readonly rateLimit: RateLimitService,
+    private readonly auditService: AuditService
   ) {}
 
-  async list(page: number, pageSize: number, layer?: InsightLayer, scopeRef?: string) {
+  async list(
+    page: number,
+    pageSize: number,
+    layer?: InsightLayer,
+    scopeRef?: string,
+    sort?: string
+  ) {
     const dataSource = await this.connection.getDataSource()
     const where: string[] = []
     const values: unknown[] = []
@@ -115,15 +149,20 @@ export class InsightService {
       where.push(`scope_ref = $${values.length}`)
     }
     const predicate = where.length === 0 ? "" : `WHERE ${where.join(" AND ")}`
+    const ordering = insightSort(sort)
     values.push(pageSize, (page - 1) * pageSize)
     const rows = await dataSource.query<Array<Record<string, unknown>>>(
       `SELECT id::text, layer, scope_ref, content, payload_hash, source, model, requested_by::text,
               created_at::text
          FROM insights ${predicate}
-        ORDER BY created_at DESC LIMIT $${values.length - 1} OFFSET $${values.length}`,
+        ORDER BY ${ordering.column} ${ordering.direction} LIMIT $${values.length - 1} OFFSET $${values.length}`,
       values
     )
-    return { items: rows, page, pageSize, hasMore: rows.length === pageSize }
+    const countRows = await dataSource.query<Array<{ count: number }>>(
+      `SELECT COUNT(*)::int AS count FROM insights ${predicate}`,
+      values.slice(0, -2)
+    )
+    return { items: rows, page, pageSize, totalItems: countRows[0]?.count ?? 0 }
   }
 
   async generate(
@@ -132,9 +171,8 @@ export class InsightService {
     userId: string | null,
     force = false
   ): Promise<InsightResult> {
-    void force
     const scope = this.parseScope(layer, scopeRef)
-    if (layer !== "batch" && userId !== null) this.enforceRateLimit(userId)
+    if (layer !== "batch" && userId !== null) await this.rateLimit.consume(`insight:${userId}`, 10)
     const payload = await this.buildPayload(scope)
     const payloadHash = stableHash(payload)
     const dataSource = await this.connection.getDataSource()
@@ -142,7 +180,26 @@ export class InsightService {
       where: { layer, scopeRef, payloadHash },
       order: { createdAt: "DESC" },
     })
-    if (cached !== null) return this.asResult(cached, true, scopeRef)
+    if (cached !== null && !force) {
+      const result = this.asResult(cached, true, scopeRef)
+      await this.recordAudit(
+        dataSource,
+        userId,
+        "insight.generate",
+        cached.id,
+        {
+          cached: true,
+          force,
+          model: cached.model,
+          payloadHash,
+          promptVersion: cached.promptVersion,
+          source: "cached",
+          tokenUsage: cached.tokenUsage,
+        },
+        true
+      )
+      return result
+    }
 
     const flags = await this.flagsForScope(dataSource, scope)
     const fallback = deterministicFallback(flags)
@@ -170,24 +227,54 @@ export class InsightService {
       }
     }
     const saved = await dataSource.getRepository(InsightEntity).save(
-      dataSource.getRepository(InsightEntity).create({
-        content,
-        inputPayload: payload as unknown as Record<string, unknown>,
-        layer,
-        model:
-          source === "fresh"
-            ? this.config.get<string>("LLM_MODEL", "claude-sonnet-5")
-            : "deterministic",
+      cached !== null && force
+        ? {
+            ...cached,
+            content,
+            createdAt: new Date(),
+            model:
+              source === "fresh"
+                ? this.config.get<string>("LLM_MODEL", "claude-sonnet-5")
+                : "deterministic",
+            payloadHash,
+            requestedBy: userId,
+            source,
+            tokenUsage: null,
+          }
+        : dataSource.getRepository(InsightEntity).create({
+            content,
+            inputPayload: payload as unknown as Record<string, unknown>,
+            layer,
+            model:
+              source === "fresh"
+                ? this.config.get<string>("LLM_MODEL", "claude-sonnet-5")
+                : "deterministic",
+            payloadHash,
+            payloadMetadata: { schemaVersion: payload.schema_version, scopeRef },
+            promptVersion: PROMPT_VERSION,
+            provenance: payload.context.provenance as Record<string, unknown>,
+            requestedBy: userId,
+            scopeRef,
+            scopeType: scopeType(scope),
+            source,
+            tokenUsage: null,
+          })
+    )
+    await this.recordAudit(
+      dataSource,
+      userId,
+      "insight.generate",
+      saved.id,
+      {
+        cached: false,
+        force,
+        model: saved.model,
         payloadHash,
-        payloadMetadata: { schemaVersion: payload.schema_version, scopeRef },
-        promptVersion: PROMPT_VERSION,
-        provenance: payload.context.provenance as Record<string, unknown>,
-        requestedBy: userId,
-        scopeRef,
-        scopeType: scopeType(scope),
-        source,
-        tokenUsage: null,
-      })
+        promptVersion: saved.promptVersion,
+        source: saved.source,
+        tokenUsage: saved.tokenUsage,
+      },
+      true
     )
     if (source === "deterministic_fallback" && userId !== null)
       await this.createFlagNotification(dataSource, userId, scopeRef, flags)
@@ -197,7 +284,11 @@ export class InsightService {
   async queueBatchSummary(batchId: string, requestedBy?: string | null): Promise<void> {
     try {
       const batch = await this.batch(batchId)
-      if (batch === null || batch.status !== BatchStatus.Accepted) return
+      if (
+        batch === null ||
+        (batch.status !== BatchStatus.Accepted && batch.status !== BatchStatus.NeedsReview)
+      )
+        return
       await this.generate("batch", `batch:${batchId}`, requestedBy ?? batch.importedBy, false)
     } catch (cause) {
       this.logger.warn(
@@ -206,18 +297,29 @@ export class InsightService {
     }
   }
 
-  async notifications(userId: string, page: number, pageSize: number, unreadOnly: boolean) {
+  async notifications(
+    userId: string,
+    page: number,
+    pageSize: number,
+    unreadOnly: boolean,
+    sort?: string
+  ) {
     const dataSource = await this.connection.getDataSource()
     const repository = dataSource.getRepository(NotificationEntity)
+    const ordering = notificationSort(sort)
     const query = repository
       .createQueryBuilder("notification")
       .where("notification.userId = :userId", { userId })
-      .orderBy("notification.createdAt", "DESC")
+      .orderBy(ordering.column, ordering.direction)
       .skip((page - 1) * pageSize)
       .take(pageSize)
     if (unreadOnly) query.andWhere("notification.readAt IS NULL")
     const [items] = await query.getManyAndCount()
-    return { items, page, pageSize, hasMore: items.length === pageSize }
+    const countRows = await dataSource.query<Array<{ count: number }>>(
+      `SELECT COUNT(*)::int AS count FROM notifications WHERE user_id = $1${unreadOnly ? " AND read_at IS NULL" : ""}`,
+      [userId]
+    )
+    return { items, page, pageSize, totalItems: countRows[0]?.count ?? 0 }
   }
 
   async markNotificationRead(
@@ -226,24 +328,25 @@ export class InsightService {
     context: Record<string, unknown>
   ) {
     const dataSource = await this.connection.getDataSource()
-    const repository = dataSource.getRepository(NotificationEntity)
-    const notification = await repository.findOneBy({ id: notificationId, userId })
-    if (notification === null) throw new NotFoundException("Notification not found")
-    if (notification.readAt === null) {
-      notification.readAt = new Date()
-      await repository.save(notification)
-      await dataSource.getRepository(AuditEventEntity).save({
-        action: "notification.read",
-        actorUserId: userId,
-        actorTokenId: null,
-        afterState: { readAt: notification.readAt.toISOString() },
-        beforeState: { readAt: null },
-        context,
-        entityId: notificationId,
-        entityType: "notification",
-      })
-    }
-    return notification
+    return dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(NotificationEntity)
+      const notification = await repository.findOneBy({ id: notificationId, userId })
+      if (notification === null) throw new NotFoundException("Notification not found")
+      if (notification.readAt === null) {
+        notification.readAt = new Date()
+        await repository.save(notification)
+        await this.auditService.record(manager, {
+          action: "notification.read",
+          actorUserId: userId,
+          afterState: { readAt: notification.readAt.toISOString() },
+          beforeState: { readAt: null },
+          context,
+          entityId: notificationId,
+          entityType: "notification",
+        })
+      }
+      return notification
+    })
   }
 
   private parseScope(layer: InsightLayer, scopeRef: string): ScopeInfo {
@@ -352,10 +455,10 @@ export class InsightService {
   private async flagsForScope(dataSource: DataSource, scope: ScopeInfo): Promise<InsightFlag[]> {
     const conditions =
       scope.batchId !== undefined
-        ? "batch_id = $1::uuid"
+        ? "e.batch_id = $1::uuid"
         : scope.contractorId === undefined
-          ? "business_date BETWEEN $1::date AND $2::date"
-          : "contractor_id = $1::uuid AND business_date BETWEEN $2::date AND $3::date"
+          ? "b.business_date BETWEEN $1::date AND $2::date"
+          : "b.contractor_id = $1::uuid AND b.business_date BETWEEN $2::date AND $3::date"
     const values =
       scope.batchId !== undefined
         ? [scope.batchId]
@@ -363,7 +466,10 @@ export class InsightService {
           ? [scope.from, scope.to]
           : [scope.contractorId, scope.from, scope.to]
     const rows = await dataSource.query<ExceptionRow[]>(
-      `SELECT code, severity, message FROM ingest_exceptions WHERE ${conditions}`,
+      `SELECT e.code, e.severity, e.message
+         FROM ingest_exceptions e
+         JOIN ingest_batches b ON b.id = e.batch_id
+        WHERE ${conditions}`,
       values
     )
     const flags = rows.map(mapException).filter((value): value is InsightFlag => value !== null)
@@ -458,23 +564,6 @@ export class InsightService {
     this.dailyCalls.set(key, (this.dailyCalls.get(key) ?? 0) + 1)
   }
 
-  private enforceRateLimit(userId: string): void {
-    const now = Date.now()
-    const recent = (this.rateWindows.get(userId) ?? []).filter(
-      (item) => item > now - RATE_WINDOW_MS
-    )
-    if (recent.length >= RATE_LIMIT)
-      throw new HttpException(
-        {
-          code: "RATE_LIMITED",
-          message: "Insight generation is limited to 10 requests per minute",
-        },
-        HttpStatus.TOO_MANY_REQUESTS
-      )
-    recent.push(now)
-    this.rateWindows.set(userId, recent)
-  }
-
   private async createFlagNotification(
     dataSource: DataSource,
     userId: string | null,
@@ -482,20 +571,27 @@ export class InsightService {
     flags: InsightFlag[]
   ) {
     if (flags.length === 0) return
-    await dataSource.getRepository(NotificationEntity).save({
-      body: flags
-        .slice(0, 3)
-        .map((item) => item.message)
-        .join("; "),
-      entityId: scopeRef,
-      entityType: "insight",
-      severity: flags.some((item) => item.severity === "critical")
-        ? Severity.Critical
-        : Severity.Warning,
-      title: "Anomali Fuel Ratio perlu ditinjau",
-      type: "insight.flag",
-      userId,
-    })
+    const recipients = await dataSource.query<Array<{ id: string }>>(
+      `SELECT id::text FROM users
+        WHERE is_active AND (role = 'admin' OR id = $1::uuid)`,
+      [userId]
+    )
+    await dataSource.getRepository(NotificationEntity).save(
+      recipients.map(({ id }) => ({
+        body: flags
+          .slice(0, 3)
+          .map((item) => item.message)
+          .join("; "),
+        entityId: scopeRef,
+        entityType: "insight",
+        severity: flags.some((item) => item.severity === "critical")
+          ? Severity.Critical
+          : Severity.Warning,
+        title: "Anomali Fuel Ratio perlu ditinjau",
+        type: "insight.flag",
+        userId: id,
+      }))
+    )
   }
 
   private async recordAudit(
@@ -507,16 +603,17 @@ export class InsightService {
     isViolation: boolean
   ) {
     if (!isViolation && action === "INSIGHT_NUMERIC_VIOLATION") return
-    await dataSource.getRepository(AuditEventEntity).save({
-      action,
-      actorUserId: userId,
-      actorTokenId: null,
-      afterState: null,
-      beforeState: null,
-      context,
-      entityId,
-      entityType: "insight",
-    })
+    await dataSource.transaction((manager) =>
+      this.auditService.record(manager, {
+        action,
+        actorUserId: userId,
+        afterState: null,
+        beforeState: null,
+        context,
+        entityId,
+        entityType: "insight",
+      })
+    )
   }
 
   private asResult(entity: InsightEntity, cached: boolean, scopeRef: string): InsightResult {

@@ -15,6 +15,7 @@ import {
 import { Kbd } from "@/components/ui/kbd"
 import { NAV } from "@/data/nav"
 import { useI18n } from "@/i18n/i18n"
+import { isMockMode } from "@/lib/api"
 import { Languages, type LucideIcon, Moon, Palette, Search, ShieldCheck } from "@/lib/icons"
 import { can } from "@/lib/roles"
 import { useTheme } from "@/lib/use-theme"
@@ -65,12 +66,18 @@ export function CommandPalette() {
         icon: Languages,
         run: () => setLanguage(language === "id" ? "en" : "id"),
       },
-      {
-        id: "act-role",
-        label: t("cmd.switchRole", { role: t(nextRole === "admin" ? "role.admin" : "role.user") }),
-        icon: ShieldCheck,
-        run: () => setRole(nextRole),
-      },
+      ...(isMockMode()
+        ? [
+            {
+              id: "act-role",
+              label: t("cmd.switchRole", {
+                role: t(nextRole === "admin" ? "role.admin" : "role.user"),
+              }),
+              icon: ShieldCheck,
+              run: () => setRole(nextRole),
+            },
+          ]
+        : []),
       {
         id: "act-ds",
         label: t("cmd.openStyleguide"),

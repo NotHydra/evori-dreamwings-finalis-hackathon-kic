@@ -56,6 +56,7 @@ export class CalculationController {
     return analyticalData(
       {
         items: snapshot.results.filter((result) => result.activity !== null),
+        byUnitType: [],
         total: snapshot.result,
       },
       snapshot.provenance

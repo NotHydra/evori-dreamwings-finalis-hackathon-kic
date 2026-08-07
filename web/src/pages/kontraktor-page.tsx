@@ -1,5 +1,7 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import * as React from "react"
 
+import { AdminMutationCard } from "@/components/mine/admin-mutation-card"
 import { DataTable } from "@/components/mine/data-table"
 import { DetailSheet } from "@/components/mine/detail-sheet"
 import { Figure } from "@/components/mine/figure"
@@ -10,11 +12,18 @@ import { ProvenanceBadge } from "@/components/mine/provenance-badge"
 import { ProvenanceFooter } from "@/components/mine/provenance-footer"
 import { CardSkeleton, QueryState } from "@/components/mine/query-state"
 import { FactGrid, InfoBlock } from "@/components/mine/readable-content"
+import { useToast } from "@/components/mine/toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Spinner } from "@/components/ui/spinner"
 import { useI18n } from "@/i18n/i18n"
 import {
+  ApiError,
   type ContractorRank,
+  referenceApi,
   toApiPeriod,
   useClaimReport,
   useDashboardSummary,
@@ -24,23 +33,29 @@ import { frDeviationBadge } from "@/lib/domain-status"
 import { formatBcm, formatFr, formatIdr, formatLiters, formatPct, formatSigned } from "@/lib/format"
 import { Info } from "@/lib/icons"
 import type { Period } from "@/lib/period"
+import { can } from "@/lib/roles"
 import { useDetailSheet } from "@/lib/use-detail-sheet"
+import { useSession } from "@/state/session-store"
 
 import { InsightPanel } from "./shared/insight-panel"
 import { PeriodFilter } from "./shared/period-filter"
 
 export function KontraktorPage() {
   const { t, locale } = useI18n()
+  const { session } = useSession()
   const [period, setPeriod] = React.useState<Period>("month")
   const query = useDashboardSummary({ scope: {}, selection: { period } })
   const detail = useDetailSheet<ContractorRank>()
   const summary = query.data?.data
+  const mayManage = session ? can(session.role, "manage_reference_data") : false
 
   return (
     <div className="flex flex-col gap-5">
       <MinePageHeader title={t("nav.kontraktor")} description={t("page.kontraktor.desc")}>
         <PeriodFilter value={period} onChange={setPeriod} />
       </MinePageHeader>
+
+      {mayManage ? <ContractorCreateForm /> : null}
 
       <QueryState
         isPending={query.isPending}
@@ -145,13 +160,76 @@ export function KontraktorPage() {
         title={detail.selected?.contractorName ?? ""}
         description={t("contractor.detailDesc")}
       >
-        {detail.selected ? <ContractorDetail contractor={detail.selected} period={period} /> : null}
+        {detail.selected ? (
+          <ContractorDetail contractor={detail.selected} period={period} canEdit={mayManage} />
+        ) : null}
       </DetailSheet>
     </div>
   )
 }
 
-function ContractorDetail({ contractor, period }: { contractor: ContractorRank; period: Period }) {
+function ContractorCreateForm() {
+  const { t } = useI18n()
+  const { push } = useToast()
+  const queryClient = useQueryClient()
+  const [code, setCode] = React.useState("")
+  const [name, setName] = React.useState("")
+  const mutation = useMutation({
+    mutationFn: () => referenceApi.createContractor({ code: code.trim(), name: name.trim() }),
+    onSuccess: () => {
+      push({ tone: "success", title: t("admin.created") })
+      setCode("")
+      setName("")
+      void queryClient.invalidateQueries({ queryKey: ["contractors"] })
+      void queryClient.invalidateQueries({ queryKey: ["dashboard"] })
+    },
+    onError: (error: unknown) =>
+      push({
+        tone: "danger",
+        title: t("admin.failed"),
+        body: error instanceof ApiError ? error.message : undefined,
+        requestId: error instanceof ApiError ? error.requestId : undefined,
+      }),
+  })
+
+  return (
+    <AdminMutationCard
+      title={t("admin.createContractor")}
+      description={t("admin.createContractorDesc")}
+    >
+      <form
+        className="grid gap-3 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_auto] sm:items-end"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (code.trim() && name.trim()) mutation.mutate()
+        }}
+      >
+        <label className="flex flex-col gap-1.5 text-xs font-medium">
+          {t("ref.code")}
+          <Input value={code} onChange={(event) => setCode(event.target.value)} required />
+        </label>
+        <label className="flex flex-col gap-1.5 text-xs font-medium">
+          {t("admin.name")}
+          <Input value={name} onChange={(event) => setName(event.target.value)} required />
+        </label>
+        <Button type="submit" disabled={mutation.isPending || !code.trim() || !name.trim()}>
+          {mutation.isPending ? <Spinner data-icon="inline-start" /> : null}
+          {t("admin.create")}
+        </Button>
+      </form>
+    </AdminMutationCard>
+  )
+}
+
+function ContractorDetail({
+  contractor,
+  period,
+  canEdit,
+}: {
+  contractor: ContractorRank
+  period: Period
+  canEdit: boolean
+}) {
   const { t, locale } = useI18n()
   const scope = { contractorId: contractor.contractorId }
   const selection = { period }
@@ -161,6 +239,7 @@ function ContractorDetail({ contractor, period }: { contractor: ContractorRank; 
 
   return (
     <div className="flex flex-col gap-4">
+      {canEdit ? <ContractorEditForm contractor={contractor} /> : null}
       <FactGrid
         items={[
           {
@@ -302,5 +381,54 @@ function ContractorDetail({ contractor, period }: { contractor: ContractorRank; 
         scopeRef={`period:${contractor.contractorId}:${apiPeriod.from}:${apiPeriod.to}`}
       />
     </div>
+  )
+}
+
+function ContractorEditForm({ contractor }: { contractor: ContractorRank }) {
+  const { t } = useI18n()
+  const { push } = useToast()
+  const queryClient = useQueryClient()
+  const [name, setName] = React.useState(contractor.contractorName)
+  const mutation = useMutation({
+    mutationFn: () => referenceApi.updateContractor(contractor.contractorId, { name: name.trim() }),
+    onSuccess: () => {
+      push({ tone: "success", title: t("admin.updated") })
+      void queryClient.invalidateQueries({ queryKey: ["contractors"] })
+      void queryClient.invalidateQueries({ queryKey: ["dashboard"] })
+    },
+    onError: (error: unknown) =>
+      push({
+        tone: "danger",
+        title: t("admin.failed"),
+        body: error instanceof ApiError ? error.message : undefined,
+        requestId: error instanceof ApiError ? error.requestId : undefined,
+      }),
+  })
+
+  return (
+    <form
+      className="flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-3"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (name.trim() && name.trim() !== contractor.contractorName) mutation.mutate()
+      }}
+    >
+      <Label htmlFor="contractor-name">{t("admin.name")}</Label>
+      <div className="flex gap-2">
+        <Input
+          id="contractor-name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <Button
+          type="submit"
+          size="sm"
+          disabled={mutation.isPending || !name.trim() || name.trim() === contractor.contractorName}
+        >
+          {mutation.isPending ? <Spinner data-icon="inline-start" /> : null}
+          {t("admin.save")}
+        </Button>
+      </div>
+    </form>
   )
 }

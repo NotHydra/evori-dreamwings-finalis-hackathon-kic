@@ -14,6 +14,9 @@ export class RawIngestRowEntity {
   @Column({ type: "jsonb" })
   payload!: unknown
 
+  @Column({ name: "normalized_payload", type: "jsonb", nullable: true })
+  normalizedPayload!: unknown
+
   @Column({ name: "created_at", type: "timestamptz", default: () => "now()" })
   createdAt!: Date
 }

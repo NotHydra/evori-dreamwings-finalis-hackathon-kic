@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common"
 import type { DataSource, EntityManager } from "typeorm"
 
+import { AuditService } from "@/audit/audit.service"
 import { DatabaseConnectionService } from "@/database/database-connection.service"
 import { Activity, PeriodType, ScopeType } from "@/database/entities/database.enums"
 
@@ -19,6 +20,7 @@ import {
   COVERAGE_FLOOR,
   effectiveWorkingHours,
   ENGINE_VERSION,
+  expectedShiftSlots,
   familyA,
   familyB,
   haulerProductivity,
@@ -74,16 +76,27 @@ export interface AnalyticalSnapshot {
   provenance: Provenance
 }
 
+export interface MeasuredSeriesRow {
+  date: string
+  contractorId: string
+  activity: Activity
+  fuelLiters: number
+  productionBcm: number | null
+}
+
 interface FactRow {
   id: string
   batch_id: string
   contractor_id: string
   unit_type_id: string
+  unit_profile_id: string | null
   activity: Activity
   fuel_liters: string
-  production_bcm: string
+  production_bcm: string | null
   operating_hours: string
   qty_units: number
+  batch_status: "accepted" | "needs_review"
+  source: string
 }
 
 interface PlanRow {
@@ -92,6 +105,7 @@ interface PlanRow {
   haul_distance_km: string
   unit_type_id: string
   planned_qty: number
+  population_source: "planned" | "observed"
   activity: Activity
   fuel_mid: string | null
   fuel_spo_id: string | null
@@ -100,6 +114,9 @@ interface PlanRow {
   availability_id: string | null
   pa: string | null
   ua: string | null
+  fuel_effective_from: string | null
+  productivity_effective_from: string | null
+  availability_effective_from: string | null
 }
 
 interface TargetRow {
@@ -146,12 +163,19 @@ function scopeFor(contractorId: string | undefined, activity: Activity | undefin
 
 @Injectable()
 export class CalculationService {
-  constructor(private readonly connection: DatabaseConnectionService) {}
+  constructor(
+    private readonly connection: DatabaseConnectionService,
+    private readonly auditService: AuditService
+  ) {}
 
   async calculate(query: FuelRatioQuery, manager?: EntityManager): Promise<AnalyticalSnapshot> {
     const dataSource = manager?.connection ?? (await this.connection.getDataSource())
     const facts = await this.facts(dataSource, query)
-    const plans = await this.plans(dataSource, query)
+    const plans = await this.observedPopulationFallback(
+      dataSource,
+      query,
+      await this.plans(dataSource, query)
+    )
     const targets = await this.targets(dataSource, query)
     const configured = await this.settings(dataSource, query.from)
     const scope = scopeFor(query.contractorId, query.activity)
@@ -204,6 +228,24 @@ export class CalculationService {
       ].sort(),
       targetIds: targets.map((row) => row.id).sort(),
     }
+    if (coverageInfo.coverage.presentBatches < coverageInfo.coverage.expectedBatches) {
+      const entityId = `coverage:${query.contractorId ?? "global"}:${query.from}:${query.to}`
+      await dataSource.query(
+        `INSERT INTO notifications (user_id, type, severity, title, body, entity_type, entity_id)
+         SELECT u.id, 'coverage.missing_shift', 'warning', 'Shift missing', $1, 'coverage', $2
+           FROM users u
+          WHERE u.is_active = true AND u.role = 'admin'
+            AND NOT EXISTS (
+              SELECT 1 FROM notifications n
+               WHERE n.user_id = u.id AND n.type = 'coverage.missing_shift' AND n.entity_id = $2
+                 AND n.created_at >= now() - interval '1 day'
+            )`,
+        [
+          `${String(coverageInfo.coverage.expectedBatches - coverageInfo.coverage.presentBatches)} shift belum memiliki batch accepted atau needs_review.`,
+          entityId,
+        ]
+      )
+    }
     const persisted = await this.persistResults(
       dataSource,
       [...resultRows, total],
@@ -224,6 +266,44 @@ export class CalculationService {
 
   async recompute(query: FuelRatioQuery): Promise<AnalyticalSnapshot> {
     return this.calculate(query)
+  }
+
+  async measuredSeries(query: {
+    contractorId?: string
+    activity?: Activity
+    from: string
+    to: string
+  }): Promise<MeasuredSeriesRow[]> {
+    const dataSource = await this.connection.getDataSource()
+    const rows = await dataSource.query<
+      Array<{
+        date: string
+        contractor_id: string
+        activity: Activity
+        fuel_liters: string
+        production_bcm: string | null
+      }>
+    >(
+      `SELECT fact.business_date::text AS date, fact.contractor_id::text, fact.activity,
+              SUM(fact.fuel_liters)::text AS fuel_liters,
+              SUM(fact.production_bcm)::text AS production_bcm
+         FROM hourly_facts fact
+         JOIN ingest_batches batch ON batch.id = fact.batch_id
+        WHERE batch.status IN ('accepted', 'needs_review')
+          AND ($1::uuid IS NULL OR fact.contractor_id = $1::uuid)
+          AND fact.business_date BETWEEN $2::date AND $3::date
+          AND ($4::activity_enum IS NULL OR fact.activity = $4::activity_enum)
+        GROUP BY fact.business_date, fact.contractor_id, fact.activity
+        ORDER BY fact.business_date, fact.contractor_id, fact.activity`,
+      [query.contractorId ?? null, query.from, query.to, query.activity ?? null]
+    )
+    return rows.map((row) => ({
+      activity: row.activity,
+      contractorId: row.contractor_id,
+      date: row.date,
+      fuelLiters: Number(row.fuel_liters),
+      productionBcm: row.production_bcm === null ? null : Number(row.production_bcm),
+    }))
   }
 
   async previewBaseline(
@@ -299,24 +379,28 @@ export class CalculationService {
         `INSERT INTO fact_daily
           (contractor_id, unit_type_id, activity, business_date, shift, qty_units_avg,
            operating_hours, fuel_liters, production_bcm, rit_count, row_count)
-         SELECT contractor_id, unit_type_id, activity, business_date, shift,
+         SELECT fact.contractor_id, fact.unit_type_id, fact.activity, fact.business_date, fact.shift,
                 AVG(qty_units), SUM(operating_hours), SUM(fuel_liters), SUM(production_bcm),
                 SUM(rit_count), COUNT(*)
-           FROM hourly_facts
-          WHERE contractor_id = $1::uuid AND business_date = $2::date
-          GROUP BY contractor_id, unit_type_id, activity, business_date, shift`,
+           FROM hourly_facts fact
+           JOIN ingest_batches batch ON batch.id = fact.batch_id
+          WHERE fact.contractor_id = $1::uuid AND fact.business_date = $2::date
+            AND batch.status IN ('accepted', 'needs_review')
+          GROUP BY fact.contractor_id, fact.unit_type_id, fact.activity, fact.business_date, fact.shift`,
         [contractorId, businessDate]
       )
       await manager.query(
         `INSERT INTO fact_daily
           (contractor_id, unit_type_id, activity, business_date, shift, qty_units_avg,
            operating_hours, fuel_liters, production_bcm, rit_count, row_count)
-         SELECT contractor_id, unit_type_id, activity, business_date, NULL,
+         SELECT fact.contractor_id, fact.unit_type_id, fact.activity, fact.business_date, NULL,
                 AVG(qty_units), SUM(operating_hours), SUM(fuel_liters), SUM(production_bcm),
                 SUM(rit_count), COUNT(*)
-           FROM hourly_facts
-          WHERE contractor_id = $1::uuid AND business_date = $2::date
-          GROUP BY contractor_id, unit_type_id, activity, business_date`,
+           FROM hourly_facts fact
+           JOIN ingest_batches batch ON batch.id = fact.batch_id
+          WHERE fact.contractor_id = $1::uuid AND fact.business_date = $2::date
+            AND batch.status IN ('accepted', 'needs_review')
+          GROUP BY fact.contractor_id, fact.unit_type_id, fact.activity, fact.business_date`,
         [contractorId, businessDate]
       )
       const { year, month } = datePart(businessDate)
@@ -327,13 +411,17 @@ export class CalculationService {
       await manager.query(
         `INSERT INTO fact_monthly
           (contractor_id, unit_type_id, activity, year, month, operating_hours, fuel_liters, production_bcm)
-         SELECT contractor_id, unit_type_id, activity, EXTRACT(YEAR FROM business_date)::integer,
-                EXTRACT(MONTH FROM business_date)::integer, SUM(operating_hours), SUM(fuel_liters),
-                SUM(production_bcm)
-           FROM hourly_facts
-          WHERE contractor_id = $1::uuid AND business_date >= make_date($2, $3, 1)
-            AND business_date < make_date($2, $3, 1) + interval '1 month'
-          GROUP BY contractor_id, unit_type_id, activity, EXTRACT(YEAR FROM business_date), EXTRACT(MONTH FROM business_date)`,
+         SELECT fact.contractor_id, fact.unit_type_id, fact.activity,
+                EXTRACT(YEAR FROM fact.business_date)::integer,
+                EXTRACT(MONTH FROM fact.business_date)::integer, SUM(fact.operating_hours),
+                SUM(fact.fuel_liters), SUM(fact.production_bcm)
+           FROM hourly_facts fact
+           JOIN ingest_batches batch ON batch.id = fact.batch_id
+          WHERE fact.contractor_id = $1::uuid AND fact.business_date >= make_date($2, $3, 1)
+            AND fact.business_date < make_date($2, $3, 1) + interval '1 month'
+            AND batch.status IN ('accepted', 'needs_review')
+          GROUP BY fact.contractor_id, fact.unit_type_id, fact.activity,
+                   EXTRACT(YEAR FROM fact.business_date), EXTRACT(MONTH FROM fact.business_date)`,
         [contractorId, year, month]
       )
     })
@@ -341,12 +429,16 @@ export class CalculationService {
 
   private async facts(dataSource: DataSource, query: FuelRatioQuery): Promise<FactRow[]> {
     return dataSource.query(
-      `SELECT id::text, batch_id::text, contractor_id::text, unit_type_id::text, activity,
-              fuel_liters::text, production_bcm::text, operating_hours::text, qty_units
-         FROM hourly_facts
-        WHERE ($1::uuid IS NULL OR contractor_id = $1::uuid)
-          AND business_date BETWEEN $2::date AND $3::date
-        ORDER BY id`,
+      `SELECT fact.id::text, fact.batch_id::text, fact.contractor_id::text,
+              fact.unit_type_id::text, fact.unit_profile_id::text, fact.activity, fact.fuel_liters::text,
+              fact.production_bcm::text, fact.operating_hours::text, fact.qty_units,
+              batch.status AS batch_status, fact.source
+         FROM hourly_facts fact
+         JOIN ingest_batches batch ON batch.id = fact.batch_id
+        WHERE ($1::uuid IS NULL OR fact.contractor_id = $1::uuid)
+          AND fact.business_date BETWEEN $2::date AND $3::date
+          AND batch.status IN ('accepted', 'needs_review')
+        ORDER BY fact.id`,
       [query.contractorId ?? null, query.from, query.to]
     )
   }
@@ -356,8 +448,12 @@ export class CalculationService {
       `SELECT p.id::text AS plan_id, p.contractor_id::text, p.haul_distance_km::text,
               u.unit_type_id::text, u.planned_qty, t.activity,
               f.mid_l_per_hr::text AS fuel_mid, f.id::text AS fuel_spo_id,
+              f.effective_from::text AS fuel_effective_from,
               sp.bcm_per_hr::text AS productivity, sp.id::text AS productivity_spo_id,
-              a.id::text AS availability_id, a.pa::text, a.ua::text
+              sp.effective_from::text AS productivity_effective_from,
+              a.id::text AS availability_id, a.pa::text, a.ua::text,
+              a.effective_from::text AS availability_effective_from,
+              'planned'::text AS population_source
          FROM monthly_plans p
          JOIN monthly_plan_units u ON u.monthly_plan_id = p.id
          JOIN unit_types t ON t.id = u.unit_type_id
@@ -388,6 +484,65 @@ export class CalculationService {
         ORDER BY p.year, p.month, u.unit_type_id`,
       [query.contractorId ?? null, query.from, query.to]
     )
+  }
+
+  private async observedPopulationFallback(
+    dataSource: DataSource,
+    query: FuelRatioQuery,
+    plans: PlanRow[]
+  ): Promise<PlanRow[]> {
+    const observed = await dataSource.query<PlanRow[]>(
+      `SELECT p.id::text AS plan_id, p.contractor_id::text, p.haul_distance_km::text,
+              fact.unit_type_id::text, AVG(fact.qty_units)::integer AS planned_qty,
+              unit.activity, f.mid_l_per_hr::text AS fuel_mid, f.id::text AS fuel_spo_id,
+              f.effective_from::text AS fuel_effective_from,
+              sp.bcm_per_hr::text AS productivity, sp.id::text AS productivity_spo_id,
+              sp.effective_from::text AS productivity_effective_from,
+              a.id::text AS availability_id, a.pa::text, a.ua::text,
+              a.effective_from::text AS availability_effective_from,
+              'observed'::text AS population_source
+         FROM monthly_plans p
+         JOIN hourly_facts fact ON fact.contractor_id = p.contractor_id
+         JOIN ingest_batches batch ON batch.id = fact.batch_id
+         JOIN unit_types unit ON unit.id = fact.unit_type_id
+         LEFT JOIN LATERAL (
+           SELECT * FROM spo_fuel_ranges f0
+            WHERE f0.unit_type_id = fact.unit_type_id
+              AND f0.effective_from <= make_date(p.year, p.month, 1)
+              AND (f0.effective_to IS NULL OR f0.effective_to >= make_date(p.year, p.month, 1))
+            ORDER BY f0.effective_from DESC LIMIT 1
+         ) f ON true
+         LEFT JOIN LATERAL (
+           SELECT * FROM spo_productivity sp0
+            WHERE sp0.unit_type_id = fact.unit_type_id
+              AND sp0.effective_from <= make_date(p.year, p.month, 1)
+              AND (sp0.effective_to IS NULL OR sp0.effective_to >= make_date(p.year, p.month, 1))
+            ORDER BY sp0.effective_from DESC LIMIT 1
+         ) sp ON true
+         LEFT JOIN LATERAL (
+           SELECT * FROM spo_availability a0
+            WHERE a0.activity = unit.activity
+              AND a0.effective_from <= make_date(p.year, p.month, 1)
+              AND (a0.effective_to IS NULL OR a0.effective_to >= make_date(p.year, p.month, 1))
+            ORDER BY a0.effective_from DESC LIMIT 1
+         ) a ON true
+        WHERE ($1::uuid IS NULL OR p.contractor_id = $1::uuid)
+          AND fact.business_date BETWEEN $2::date AND $3::date
+          AND batch.status IN ('accepted', 'needs_review')
+          AND make_date(p.year, p.month, 1) <= $3::date
+          AND (make_date(p.year, p.month, 1) + interval '1 month - 1 day') >= $2::date
+          AND NOT EXISTS (
+            SELECT 1 FROM monthly_plan_units explicit_unit
+             WHERE explicit_unit.monthly_plan_id = p.id
+               AND explicit_unit.unit_type_id = fact.unit_type_id
+          )
+        GROUP BY p.id, p.contractor_id, p.haul_distance_km, p.year, p.month,
+                 fact.unit_type_id, unit.activity, f.mid_l_per_hr, f.id, f.effective_from,
+                 sp.bcm_per_hr, sp.id, sp.effective_from, a.id, a.pa, a.ua, a.effective_from
+        ORDER BY p.year, p.month, fact.unit_type_id`,
+      [query.contractorId ?? null, query.from, query.to]
+    )
+    return [...plans, ...observed]
   }
 
   private async targets(dataSource: DataSource, query: FuelRatioQuery): Promise<TargetRow[]> {
@@ -429,7 +584,14 @@ export class CalculationService {
         const ua = number(plan.ua)
         ewh = pa !== null && ua !== null ? effectiveWorkingHours(pa, ua) : null
       }
-      rows.get(plan.activity)?.push({ fuelRate, productivity, qty: plan.planned_qty, ewh })
+      rows.get(plan.activity)?.push({
+        fuelRate,
+        id: plan.unit_type_id,
+        populationSource: plan.population_source,
+        productivity,
+        qty: plan.planned_qty,
+        ewh,
+      })
       if (fuelRate === null)
         findings.push({
           code: "SPO_MISSING",
@@ -445,6 +607,11 @@ export class CalculationService {
           code: "SPO_MISSING",
           message: `Availability SPO is missing for ${plan.activity}`,
         })
+      if (plan.population_source === "observed")
+        findings.push({
+          code: "BASELINE_POPULATION_OBSERVED",
+          message: `Observed population is used for ${plan.unit_type_id}`,
+        })
     }
     if (plans.length === 0)
       findings.push({
@@ -452,6 +619,57 @@ export class CalculationService {
         message: "No monthly plan is available for the requested period",
       })
     return { rows, findings, denominator }
+  }
+
+  private actualRows(facts: FactRow[], activity?: Activity): CalculationRow[] {
+    const grouped = new Map<
+      string,
+      {
+        activity: Activity
+        fuel: number
+        operating: number
+        production: number
+        qty: number
+        count: number
+        hasNullProduction: boolean
+        unitTypeId: string
+      }
+    >()
+    for (const fact of facts) {
+      if (activity !== undefined && fact.activity !== activity) continue
+      const key = `${fact.activity}:${fact.unit_type_id}`
+      const current = grouped.get(key) ?? {
+        activity: fact.activity,
+        count: 0,
+        fuel: 0,
+        hasNullProduction: false,
+        operating: 0,
+        production: 0,
+        qty: 0,
+        unitTypeId: fact.unit_type_id,
+      }
+      current.count += 1
+      current.fuel += Number(fact.fuel_liters)
+      current.operating += Number(fact.operating_hours)
+      current.production += Number(fact.production_bcm ?? 0)
+      current.qty += fact.qty_units
+      current.hasNullProduction ||= fact.production_bcm === null
+      grouped.set(key, current)
+    }
+    return [...grouped.values()].map((group) => {
+      const averageQty = group.count > 0 ? group.qty / group.count : 0
+      return {
+        activity: group.activity,
+        ewh: averageQty > 0 ? group.operating / averageQty : null,
+        fuelRate: group.operating > 0 ? group.fuel / group.operating : null,
+        id: group.unitTypeId,
+        productivity:
+          group.operating > 0 && !group.hasNullProduction
+            ? group.production / group.operating
+            : null,
+        qty: averageQty,
+      }
+    })
   }
 
   private resultForActivity(
@@ -473,18 +691,7 @@ export class CalculationService {
     const frBaseline = activityIsFamilyA(activity)
       ? familyA(baselineRows)
       : familyB(baselineRows, denominator ?? 0)
-    const actualRows = activityFacts.map((fact) => ({
-      fuelRate:
-        Number(fact.operating_hours) > 0
-          ? Number(fact.fuel_liters) / Number(fact.operating_hours)
-          : null,
-      productivity:
-        Number(fact.operating_hours) > 0
-          ? Number(fact.production_bcm) / Number(fact.operating_hours)
-          : null,
-      qty: fact.qty_units,
-      ewh: Number(fact.operating_hours),
-    }))
+    const actualRows = this.actualRows(activityFacts, activity)
     const attribution = attributeChain(
       baselineRows,
       actualRows,
@@ -528,27 +735,7 @@ export class CalculationService {
       })
     )
     const allFuel = facts.reduce((sum, fact) => sum + Number(fact.fuel_liters), 0)
-    const actualRows = facts.map((fact) => ({
-      qty: fact.qty_units,
-      fuelRate:
-        Number(fact.operating_hours) > 0
-          ? Number(fact.fuel_liters) / Number(fact.operating_hours)
-          : null,
-      productivity:
-        Number(fact.operating_hours) > 0
-          ? Number(fact.production_bcm) / Number(fact.operating_hours)
-          : null,
-      ewh: Number(fact.operating_hours),
-    }))
-    const baseline = Object.values(Activity).flatMap((activity) => baselineRows.get(activity) ?? [])
-    const attribution = attributeChain(
-      baseline,
-      actualRows,
-      frBaseline,
-      frActual,
-      "B",
-      denominator ?? 0
-    )
+    const attribution = this.sumAttributions(resultRows)
     return this.newResult(
       scope,
       null,
@@ -561,6 +748,27 @@ export class CalculationService {
       findings,
       attribution
     )
+  }
+
+  private sumAttributions(results: FuelRatioResult[]): ReturnType<typeof attributeChain> {
+    const attributions = results
+      .map((result) => result.attribution)
+      .filter((value): value is NonNullable<ReturnType<typeof attributeChain>> => value !== null)
+    if (attributions.length !== results.length || attributions.length === 0) return null
+    const population = attributions.reduce((sum, value) => sum + value.population.value, 0)
+    const fuelRate = attributions.reduce((sum, value) => sum + value.fuelRate.value, 0)
+    const productivity = attributions.reduce((sum, value) => sum + value.productivity.value, 0)
+    return {
+      method: "chain_decomposition",
+      order: ["population", "fuel_rate", "productivity"],
+      population: { meaning: "Unit population; infrastructure performance", value: population },
+      fuelRate: {
+        meaning: "Fuel consumption per hour; equipment condition and age",
+        value: fuelRate,
+      },
+      productivity: { meaning: "Productivity; contractor performance", value: productivity },
+      total: population + fuelRate + productivity,
+    }
   }
 
   private newResult(
@@ -600,17 +808,26 @@ export class CalculationService {
   }
 
   private async coverage(dataSource: DataSource, query: FuelRatioQuery, floor: number) {
-    const [row] = await dataSource.query<{ expected: string; present: string }[]>(
-      `SELECT COUNT(DISTINCT b.id)::text AS expected,
-              COUNT(DISTINCT f.batch_id)::text AS present
+    const [row] = await dataSource.query<{ present: string }[]>(
+      `SELECT COUNT(DISTINCT (b.contractor_id, b.business_date, b.shift))::text AS present
          FROM ingest_batches b
-         LEFT JOIN hourly_facts f ON f.batch_id = b.id
         WHERE ($1::uuid IS NULL OR b.contractor_id = $1::uuid)
           AND b.business_date BETWEEN $2::date AND $3::date
           AND b.status IN ('accepted', 'needs_review')`,
       [query.contractorId ?? null, query.from, query.to]
     )
-    return coverage(Number(row?.expected ?? 0), Number(row?.present ?? 0), floor)
+    const activeContractors = await dataSource.query<{ id: string }[]>(
+      `SELECT id::text FROM contractors
+        WHERE is_active = true AND ($1::uuid IS NULL OR id = $1::uuid)
+        ORDER BY id`,
+      [query.contractorId ?? null]
+    )
+    const expected = expectedShiftSlots(
+      query.from,
+      query.to,
+      activeContractors.map(({ id }) => id)
+    ).length
+    return coverage(expected, Number(row?.present ?? 0), floor)
   }
 
   private async settings(
@@ -659,17 +876,41 @@ export class CalculationService {
     targets: TargetRow[],
     write: boolean
   ): Promise<FuelRatioResult[]> {
-    const factsIds = facts.map((fact) => fact.id).sort()
-    const planIds = plans.map((plan) => plan.plan_id).sort()
-    const targetIds = targets.map((target) => target.id).sort()
+    const canonicalFacts = facts
+      .map((fact) => ({
+        activity: fact.activity,
+        batchId: fact.batch_id,
+        batchStatus: fact.batch_status,
+        fuelLiters: fact.fuel_liters,
+        id: fact.id,
+        operatingHours: fact.operating_hours,
+        productionBcm: fact.production_bcm,
+        qtyUnits: fact.qty_units,
+        source: fact.source,
+        unitProfileId: fact.unit_profile_id,
+        unitTypeId: fact.unit_type_id,
+      }))
+      .sort((left, right) => left.id.localeCompare(right.id))
+    const canonicalPlans = plans
+      .map((plan) => ({ ...plan }))
+      .sort((left, right) =>
+        `${left.plan_id}:${left.unit_type_id}`.localeCompare(
+          `${right.plan_id}:${right.unit_type_id}`
+        )
+      )
+    const canonicalTargets = targets
+      .map((target) => ({ ...target }))
+      .sort((left, right) => left.id.localeCompare(right.id))
     for (const result of results) {
       const hash = calculationInputsHash({
         activity: result.activity,
+        denominator: provenance.denominator,
         engineVersion: ENGINE_VERSION,
-        factIds: factsIds,
-        planIds,
-        spoVersionIds: provenance.spoVersionIds,
-        targetIds,
+        facts: canonicalFacts,
+        plans: canonicalPlans,
+        provenanceCoverage: provenance.coverage,
+        spoVersionIds: [...provenance.spoVersionIds].sort(),
+        targets: canonicalTargets,
       })
       result.version = 1
       result.findings = [
@@ -727,6 +968,18 @@ export class CalculationService {
           hash,
         ]
       )
+      await this.auditService.record(dataSource, {
+        action: "fr.recomputed",
+        actorUserId: null,
+        afterState: { inputsHash: hash, version: result.version },
+        beforeState: {
+          inputsHash: current?.inputs_hash ?? null,
+          version: current?.version ?? null,
+        },
+        context: { auto: true, engineVersion: ENGINE_VERSION },
+        entityId: `${scope.scopeType}:${scope.contractorId ?? "global"}:${result.activity ?? "total"}:${query.periodType}:${query.from}`,
+        entityType: "fr_result",
+      })
     }
     return results
   }

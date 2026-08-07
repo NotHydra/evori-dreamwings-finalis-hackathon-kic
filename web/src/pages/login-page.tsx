@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
 import { type Language, useI18n } from "@/i18n/i18n"
-import { ApiError, authApi } from "@/lib/api"
+import { ApiError, authApi, isMockMode } from "@/lib/api"
 import { Fuel, LogIn, ShieldCheck, User } from "@/lib/icons"
 import { type Role, ROLES } from "@/lib/roles"
 import { useSession } from "@/state/session-store"
@@ -34,7 +34,11 @@ export function LoginPage() {
     setError(null)
 
     authApi
-      .login({ email: address, password, role: role === "admin" ? "admin" : "operator" })
+      .login({
+        email: address,
+        password,
+        ...(isMockMode() ? { role: role === "admin" ? "admin" : "operator" } : {}),
+      })
       .then(({ data }) => {
         signIn({
           email: data.user.email,
@@ -117,24 +121,26 @@ export function LoginPage() {
               />
             </div>
 
-            <div className="flex flex-col gap-2">
-              <Label>{t("login.roleLabel")}</Label>
-              <MineSegmentedControl
-                value={role}
-                onValueChange={setRole}
-                ariaLabel={t("login.roleLabel")}
-                className="w-full"
-                options={ROLES.map((option) => {
-                  const Icon = ROLE_ICON[option]
-                  return {
-                    value: option,
-                    label: t(option === "admin" ? "role.admin" : "role.user"),
-                    icon: <Icon className="size-3.5" />,
-                  }
-                })}
-              />
-              <p className="text-xs text-muted-foreground">{t("role.hint")}</p>
-            </div>
+            {isMockMode() ? (
+              <div className="flex flex-col gap-2">
+                <Label>{t("login.roleLabel")}</Label>
+                <MineSegmentedControl
+                  value={role}
+                  onValueChange={setRole}
+                  ariaLabel={t("login.roleLabel")}
+                  className="w-full"
+                  options={ROLES.map((option) => {
+                    const Icon = ROLE_ICON[option]
+                    return {
+                      value: option,
+                      label: t(option === "admin" ? "role.admin" : "role.user"),
+                      icon: <Icon className="size-3.5" />,
+                    }
+                  })}
+                />
+                <p className="text-xs text-muted-foreground">{t("role.hint")}</p>
+              </div>
+            ) : null}
           </div>
 
           {error ? <p className="text-xs text-destructive">{error}</p> : null}

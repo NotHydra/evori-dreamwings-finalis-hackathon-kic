@@ -23,6 +23,22 @@ export const periodTypeSchema = z.enum(PERIOD_TYPES)
 export const metricSchema = z.enum(METRICS)
 export const confidenceSchema = z.enum(["high", "medium", "low"])
 
+const numericSchema = z
+  .union([z.number(), z.string()])
+  .refine((value) => {
+    const parsed = typeof value === "number" ? value : Number(value)
+    return Number.isFinite(parsed)
+  }, "Expected a finite number")
+  .transform((value) => Number(value))
+
+const nullableNumericSchema = z
+  .union([z.number(), z.string(), z.null()])
+  .refine(
+    (value) => value === null || Number.isFinite(Number(value)),
+    "Expected a finite number or null"
+  )
+  .transform((value) => (value === null ? null : Number(value)))
+
 export const authUserSchema = z.object({
   id: z.string(),
   fullName: z.string(),
@@ -50,8 +66,8 @@ export const unitTypeSchema = z.object({
   displayName: z.string(),
   activity: activitySchema,
   itemClass: z.string(),
-  payloadBcm: z.number().nullable(),
-  flowM3PerHr: z.number().nullable(),
+  payloadBcm: nullableNumericSchema,
+  flowM3PerHr: nullableNumericSchema,
   isActive: z.boolean(),
 })
 
@@ -67,19 +83,24 @@ export const unitProfileSchema = z.object({
   id: z.string(),
   unitTypeId: z.string(),
   code: z.string(),
-  pa: z.number().nullable(),
-  ua: z.number().nullable(),
-  flowM3PerHr: z.number().nullable(),
+  pa: nullableNumericSchema,
+  ua: nullableNumericSchema,
+  flowM3PerHr: nullableNumericSchema,
   notes: z.string().nullable(),
+})
+
+export const unitTypeDetailSchema = unitTypeSchema.extend({
+  aliases: z.array(unitAliasSchema),
+  profiles: z.array(unitProfileSchema),
 })
 
 export const fuelRangeSchema = z.object({
   id: z.string(),
   unitTypeId: z.string(),
   unitTypeCode: z.string(),
-  lowLPerHr: z.number(),
-  midLPerHr: z.number(),
-  highLPerHr: z.number(),
+  lowLPerHr: numericSchema,
+  midLPerHr: numericSchema,
+  highLPerHr: numericSchema,
   effectiveFrom: z.string(),
   effectiveTo: z.string().nullable(),
   sourceNote: z.string().nullable(),
@@ -90,8 +111,8 @@ export const fuelRangeSchema = z.object({
 export const availabilitySchema = z.object({
   id: z.string(),
   activity: activitySchema,
-  pa: z.number(),
-  ua: z.number(),
+  pa: numericSchema,
+  ua: numericSchema,
   effectiveFrom: z.string(),
   effectiveTo: z.string().nullable(),
 })
@@ -102,15 +123,37 @@ export const monthlyPlanSchema = z.object({
   contractorName: z.string(),
   year: z.number().int(),
   month: z.number().int(),
-  obTargetBcm: z.number(),
-  haulDistanceKm: z.number(),
-  units: z.array(z.object({ unitTypeId: z.string(), code: z.string(), plannedQty: z.number() })),
+  obTargetBcm: numericSchema,
+  haulDistanceKm: numericSchema,
+  units: z.array(z.object({ unitTypeId: z.string(), code: z.string(), plannedQty: numericSchema })),
+})
+
+export const monthlyPlanUnitSchema = z.object({
+  id: z.string().optional(),
+  monthlyPlanId: z.string().optional(),
+  unitTypeId: z.string(),
+  code: z.string().optional(),
+  plannedQty: numericSchema,
+})
+
+export const productivitySchema = z.object({
+  id: z.string(),
+  unitTypeId: z.string(),
+  bcmPerHour: numericSchema,
+  effectiveFrom: z.string(),
+  effectiveTo: z.string().nullable(),
+})
+
+export const productionTargetSchema = z.object({
+  id: z.string(),
+  year: z.number().int(),
+  targetBcm: numericSchema,
 })
 
 export const fuelPriceSchema = z.object({
   id: z.string(),
   contractorId: z.string().nullable(),
-  priceIdrPerLiter: z.number(),
+  priceIdrPerLiter: numericSchema,
   effectiveFrom: z.string(),
   effectiveTo: z.string().nullable(),
   sourceNote: z.string().nullable(),
@@ -130,6 +173,19 @@ export const ingestExceptionSchema = z.object({
   createdAt: z.string().optional(),
 })
 
+export const batchRowSchema = z.object({
+  id: z.union([z.string(), z.number().int()]),
+  rowNumber: z.number().int(),
+  payload: z.record(z.string(), z.unknown()),
+  normalizedPayload: z.record(z.string(), z.unknown()),
+  factId: z.union([z.string(), z.number().int()]).nullable(),
+  unitTypeId: z.string().nullable(),
+  tsHour: z.string().nullable(),
+  exceptionId: z.union([z.string(), z.number().int()]).nullable(),
+  exceptionCode: z.string().nullable(),
+  exceptionStatus: reviewStatusSchema.nullable(),
+})
+
 export const batchSchema = z.object({
   id: z.string(),
   contractorId: z.string(),
@@ -147,6 +203,15 @@ export const batchSchema = z.object({
   startedAt: z.string().optional(),
   completedAt: z.string().nullable(),
   exceptions: z.array(ingestExceptionSchema).optional(),
+  postProcess: z
+    .object({
+      status: z.enum(["pending", "running", "retry", "complete", "failed"]),
+      attempts: z.number().int(),
+      nextRunAt: z.string().nullable(),
+      completedAt: z.string().nullable(),
+    })
+    .nullable()
+    .optional(),
 })
 
 /** A shift with no batch at all. Absence is itself a finding. */
@@ -210,7 +275,7 @@ export const activityBreakdownItemSchema = z.object({
   frActual: z.number().nullable(),
   frBaseline: z.number().nullable(),
   fuelLiters: z.number(),
-  sharePct: z.number(),
+  sharePct: z.number().nullable(),
 })
 
 export const unitTypeBreakdownItemSchema = z.object({
@@ -285,14 +350,14 @@ export const emissionSchema = z.object({
   intensityKgPerBcm: z.number().nullable(),
   factorKgPerLiter: z.number().nullable(),
   factorSourceNote: z.string().nullable(),
-  fuelLiters: z.number(),
+  fuelLiters: z.number().nullable(),
 })
 
 export const costSchema = z.object({
   costIdr: z.number().nullable(),
   priceIdrPerLiter: z.number().nullable(),
   priceEffectiveFrom: z.string().nullable(),
-  fuelLiters: z.number(),
+  fuelLiters: z.number().nullable(),
   warning: z.string().nullable(),
 })
 
@@ -330,13 +395,13 @@ export const simulationResultSchema = z.object({
 
 export const gapAssessmentSchema = z.object({
   targetBcm: z.number(),
-  actualToDateBcm: z.number(),
-  gapBcm: z.number(),
+  actualToDateBcm: z.number().nullable(),
+  gapBcm: z.number().nullable(),
   elapsedHours: z.number(),
   remainingHours: z.number(),
-  currentRateBcmPerHr: z.number(),
-  requiredRateBcmPerHr: z.number(),
-  onTrack: z.boolean(),
+  currentRateBcmPerHr: z.number().nullable(),
+  requiredRateBcmPerHr: z.number().nullable(),
+  onTrack: z.boolean().nullable(),
 })
 
 /**
@@ -452,19 +517,37 @@ export const appSettingSchema = z.object({
   effectiveFrom: z.string(),
 })
 
+export const auditEventSchema = z.object({
+  id: z.union([z.string(), z.number().int()]),
+  actorUserId: z.string().nullable(),
+  actorTokenId: z.string().nullable(),
+  action: z.string(),
+  entityType: z.string(),
+  entityId: z.string(),
+  beforeState: z.record(z.string(), z.unknown()).nullable(),
+  afterState: z.record(z.string(), z.unknown()).nullable(),
+  context: z.record(z.string(), z.unknown()).nullable(),
+  occurredAt: z.string(),
+})
+
 export type AuthUser = z.infer<typeof authUserSchema>
 export type AuthTokens = z.infer<typeof authTokensSchema>
 export type Contractor = z.infer<typeof contractorSchema>
 export type UnitType = z.infer<typeof unitTypeSchema>
+export type UnitTypeDetail = z.infer<typeof unitTypeDetailSchema>
 export type UnitAlias = z.infer<typeof unitAliasSchema>
 export type UnitProfile = z.infer<typeof unitProfileSchema>
 export type FuelRange = z.infer<typeof fuelRangeSchema>
 export type Availability = z.infer<typeof availabilitySchema>
 export type MonthlyPlan = z.infer<typeof monthlyPlanSchema>
 export type FuelPrice = z.infer<typeof fuelPriceSchema>
+export type MonthlyPlanUnit = z.infer<typeof monthlyPlanUnitSchema>
+export type Productivity = z.infer<typeof productivitySchema>
+export type ProductionTarget = z.infer<typeof productionTargetSchema>
 export type Batch = z.infer<typeof batchSchema>
 export type MissingBatch = z.infer<typeof missingBatchSchema>
 export type IngestException = z.infer<typeof ingestExceptionSchema>
+export type BatchRow = z.infer<typeof batchRowSchema>
 export type ReviewItem = z.infer<typeof reviewItemSchema>
 export type ReviewCandidate = z.infer<typeof reviewCandidateSchema>
 export type ReplayResult = z.infer<typeof replayResultSchema>
@@ -490,3 +573,4 @@ export type Notification = z.infer<typeof notificationSchema>
 export type User = z.infer<typeof userSchema>
 export type ApiToken = z.infer<typeof apiTokenSchema>
 export type AppSetting = z.infer<typeof appSettingSchema>
+export type AuditEvent = z.infer<typeof auditEventSchema>

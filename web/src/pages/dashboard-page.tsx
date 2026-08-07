@@ -14,10 +14,12 @@ import { ProvenanceFooter } from "@/components/mine/provenance-footer"
 import { MetricSkeleton, QueryState } from "@/components/mine/query-state"
 import { SegmentBar } from "@/components/mine/segment-bar"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { useI18n } from "@/i18n/i18n"
-import { type ContractorRank, useDashboardSummary } from "@/lib/api"
+import { type ContractorRank, referenceApi, useDashboardSummary } from "@/lib/api"
 import { frDeviationBadge } from "@/lib/domain-status"
+import { downloadCsv, downloadXlsx, printExport, toCsv, toXlsx } from "@/lib/export"
 import {
   formatCompact,
   formatCompactBcm,
@@ -45,6 +47,66 @@ export function DashboardPage() {
   const [period, setPeriod] = React.useState<Period>("month")
   const query = useDashboardSummary({ scope: {}, selection: { period } })
   const summary = query.data?.data
+  const provenance = query.data?.meta.provenance
+  const exportAudit = React.useMemo(
+    () => ({
+      scope: "global",
+      period,
+      denominator: provenance?.denominatorBcm ?? null,
+      coverage: provenance?.batchCoveragePct ?? null,
+      provisional: provenance?.provisional ?? true,
+      versions: [
+        provenance?.engineVersion,
+        provenance?.spoVersion,
+        provenance?.monthlyPlanId,
+      ].filter((value): value is string => value !== undefined && value !== null),
+    }),
+    [period, provenance]
+  )
+
+  const exportContent = React.useMemo(() => {
+    if (!summary) return null
+    return toCsv(
+      summary.contractors,
+      [
+        { key: "contractor", header: t("fr.contractor"), value: (row) => row.contractorName },
+        { key: "fr", header: t("fr.actual"), value: (row) => row.frActual },
+        { key: "baseline", header: t("fr.baseline"), value: (row) => row.frBaseline },
+        { key: "fuel", header: t("fr.fuelConsumed"), value: (row) => row.fuelLiters },
+        { key: "production", header: t("fr.production"), value: (row) => row.productionBcm },
+      ],
+      {
+        ...exportAudit,
+        generatedAt: new Date().toISOString(),
+      }
+    )
+  }, [exportAudit, summary, t])
+
+  const exportWorkbook = React.useMemo(() => {
+    if (!summary) return null
+    return toXlsx(
+      summary.contractors,
+      [
+        { key: "contractor", header: t("fr.contractor"), value: (row) => row.contractorName },
+        { key: "fr", header: t("fr.actual"), value: (row) => row.frActual },
+        { key: "baseline", header: t("fr.baseline"), value: (row) => row.frBaseline },
+        { key: "fuel", header: t("fr.fuelConsumed"), value: (row) => row.fuelLiters },
+        { key: "production", header: t("fr.production"), value: (row) => row.productionBcm },
+      ],
+      {
+        ...exportAudit,
+        generatedAt: new Date().toISOString(),
+      }
+    )
+  }, [exportAudit, summary, t])
+
+  const handleExport = React.useCallback(
+    async (format: "csv" | "xlsx" | "pdf", action: () => void) => {
+      await referenceApi.recordExport({ format, ...exportAudit })
+      action()
+    },
+    [exportAudit]
+  )
 
   const trend = React.useMemo<FrTrendPoint[]>(
     () =>
@@ -56,20 +118,73 @@ export function DashboardPage() {
     [summary]
   )
 
-  const segments = (summary?.byActivity ?? []).map((item) => ({
-    label: t(`activity.${item.activity}`),
-    value: Number((item.frActual ?? 0).toFixed(3)),
-    color: ACTIVITY_COLOR[item.activity],
-  }))
+  const segments = (summary?.byActivity ?? []).flatMap((item) =>
+    item.frActual === null
+      ? []
+      : [
+          {
+            label: t(`activity.${item.activity}`),
+            value: Number(item.frActual.toFixed(3)),
+            color: ACTIVITY_COLOR[item.activity],
+          },
+        ]
+  )
 
-  const nonProducingShare = (summary?.byActivity ?? [])
+  const nonProducingShares = (summary?.byActivity ?? [])
     .filter((item) => item.activity === "supporting" || item.activity === "dewatering")
-    .reduce((sum, item) => sum + item.sharePct, 0)
+    .map((item) => item.sharePct)
+    .filter((value): value is number => value !== null)
+  const nonProducingShare =
+    nonProducingShares.length === 2
+      ? nonProducingShares.reduce((sum, value) => sum + value, 0)
+      : null
 
   return (
     <div className="flex flex-col gap-5">
       <MinePageHeader title={t("nav.dashboard")} description={t("page.dashboard.desc")}>
-        <PeriodFilter value={period} onChange={setPeriod} />
+        <div className="flex flex-wrap items-center gap-2">
+          <PeriodFilter value={period} onChange={setPeriod} />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={exportContent === null}
+            onClick={() =>
+              void handleExport("csv", () => {
+                if (exportContent !== null) downloadCsv(`fuel-ratio-${period}.csv`, exportContent)
+              })
+            }
+          >
+            {t("export.csv")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={exportWorkbook === null}
+            onClick={() =>
+              void handleExport("xlsx", () => {
+                if (exportWorkbook !== null)
+                  downloadXlsx(`fuel-ratio-${period}.xlsx`, exportWorkbook)
+              })
+            }
+          >
+            {t("export.xlsx")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={exportContent === null}
+            onClick={() =>
+              void handleExport("pdf", () => {
+                if (exportContent !== null) printExport(t("nav.dashboard"), exportContent)
+              })
+            }
+          >
+            {t("export.print")}
+          </Button>
+        </div>
       </MinePageHeader>
 
       <QueryState
@@ -146,7 +261,13 @@ export function DashboardPage() {
                 }
                 meta={`${t("fr.openExceptions")}: ${String(summary.openExceptions)}`}
                 icon={<TriangleAlert />}
-                iconTone={(summary.openExceptions ?? 0) > 0 ? "warning" : "success"}
+                iconTone={
+                  summary.openExceptions === null
+                    ? "neutral"
+                    : summary.openExceptions > 0
+                      ? "warning"
+                      : "success"
+                }
               >
                 <ProvenanceBadge kind="derived" />
               </MineMetricCard>
@@ -222,18 +343,20 @@ export function DashboardPage() {
               />
               <div className="p-4">
                 <ComparisonBarChart
-                  data={summary.contractors.map((row) => ({
-                    label: row.contractorName,
-                    value: row.frActual ?? 0,
-                    tone:
-                      row.deviationPct == null
-                        ? "neutral"
-                        : row.deviationPct > 15
-                          ? "danger"
-                          : row.deviationPct > 5
-                            ? "warning"
-                            : "neutral",
-                  }))}
+                  data={summary.contractors
+                    .filter((row) => row.frActual !== null)
+                    .map((row) => ({
+                      label: row.contractorName,
+                      value: row.frActual!,
+                      tone:
+                        row.deviationPct == null
+                          ? "neutral"
+                          : row.deviationPct > 15
+                            ? "danger"
+                            : row.deviationPct > 5
+                              ? "warning"
+                              : "neutral",
+                    }))}
                   baseline={summary.total.frBaseline}
                   baselineLabel={t("fr.baseline")}
                   valueLabel={t("fr.actual")}
@@ -253,21 +376,31 @@ export function DashboardPage() {
               <MineCardHeader title={t("fr.byActivity")} />
               <div className="p-4">
                 <ActivityStackChart
-                  data={summary.contractors.map((row) => {
-                    const share =
-                      row.productionBcm === null || summary.total.productionBcm === null
-                        ? 0
-                        : row.productionBcm / (summary.total.productionBcm || 1)
-                    const of = (activity: string) =>
-                      (summary.byActivity.find((item) => item.activity === activity)?.fuelLiters ??
-                        0) * share
-                    return {
-                      label: row.contractorName,
-                      loading: of("loading"),
-                      hauling: of("hauling"),
-                      supporting: of("supporting"),
-                      dewatering: of("dewatering"),
-                    }
+                  data={summary.contractors.flatMap((row) => {
+                    if (
+                      row.productionBcm === null ||
+                      summary.total.productionBcm === null ||
+                      summary.total.productionBcm <= 0
+                    )
+                      return []
+                    const fuelByActivity = (
+                      ["loading", "hauling", "supporting", "dewatering"] as const
+                    ).map(
+                      (activity) =>
+                        summary.byActivity.find((item) => item.activity === activity)?.fuelLiters
+                    )
+                    if (!fuelByActivity.every((fuel): fuel is number => fuel !== undefined))
+                      return []
+                    const share = row.productionBcm / summary.total.productionBcm
+                    return [
+                      {
+                        label: row.contractorName,
+                        loading: fuelByActivity[0] * share,
+                        hauling: fuelByActivity[1] * share,
+                        supporting: fuelByActivity[2] * share,
+                        dewatering: fuelByActivity[3] * share,
+                      },
+                    ]
                   })}
                   formatValue={(value) => formatCompact(value, locale)}
                 />

@@ -35,7 +35,8 @@ export const provenanceSchema = rawProvenanceSchema.transform((value) => ({
   ...value,
   denominatorBcm: value.denominatorBcm ?? value.denominator ?? null,
   batchCoveragePct:
-    value.batchCoveragePct ?? (value.coverage === null ? null : (value.coverage?.ratio ?? 0) * 100),
+    value.batchCoveragePct ??
+    (value.coverage === null || value.coverage?.ratio == null ? null : value.coverage.ratio * 100),
   spoVersion: value.spoVersion ?? value.spoVersionIds?.[0] ?? null,
   monthlyPlanId: value.monthlyPlanId ?? value.monthlyPlanIds?.[0] ?? null,
 }))

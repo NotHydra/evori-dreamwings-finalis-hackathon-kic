@@ -40,7 +40,7 @@ export class ReviewController {
   @AllowAuthModes(AuthMode.Human)
   @RequireCapabilities(Capability.ReviewExceptions)
   list(@Query() query: ListReviewItemsDto) {
-    return this.reviews.list(query.page, query.pageSize, query.status)
+    return this.reviews.list(query.page, query.pageSize, query.status, query.sort)
   }
 
   @Post(":id/resolve")

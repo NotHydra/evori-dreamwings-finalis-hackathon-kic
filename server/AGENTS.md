@@ -14,7 +14,7 @@ Instructions for AI coding agents and contributors working on the backend. Read 
 
 ## 1. Status
 
-**Phase 0 is scaffolded.** The NestJS application now has its strict TypeScript/npm toolchain, validated environment configuration, global response envelope, request correlation, structured request logging, exception handling, boundary validation, and health endpoints.
+**Fases 0–7 are substantially implemented and revalidated.** The NestJS application has its strict TypeScript/npm toolchain, validated environment configuration, global response envelope, request correlation, structured request logging, exception handling, boundary validation, health endpoints, forward-only ingest integrity, durable post-processing metadata, calculation/provenance gates, analytics/insight services, and admin/security surfaces.
 
 PostgreSQL connectivity, TypeORM migration bootstrap, `GET /health/ready`, and Docker packaging for Postgres/server/web are implemented. Build the remaining phases on this scaffold.
 
@@ -32,7 +32,7 @@ PostgreSQL connectivity, TypeORM migration bootstrap, `GET /health/ready`, and D
 
 **Phase 2 is complete:** password/JWT primitives, human session endpoints, capability RBAC, and contractor-scoped API tokens are implemented. Login, atomic refresh rotation, current-device logout, `/auth/me`, database-current role checks, refresh-token hashing, admin-only token management, deny-by-default capability metadata, FMS route boundary enforcement, and authentication/token audit events have integration coverage.
 
-The design is finished and complete. Do not invent architecture; implement what `docs/system-design/` specifies.
+Fases 3–5 are substantially implemented but remain acceptance-partial in `docs/04_IMPLEMENTATION_AUDIT.md`. Do not invent architecture; implement what `docs/system-design/` specifies and keep the audit status evidence-backed.
 
 ---
 
@@ -175,8 +175,14 @@ npm run format
 npm run check            # prettier --check . && eslint . && tsc -b   ← before every commit
 npm run test             # unit
 npm run test:e2e
+npm run test:integration
+npm run test:all
+npm run verify
 npm run migration:run
 npm run seed             # idempotent; SEED_DEMO=true adds the demo dataset
+npm run seed:prod        # runs the compiled seed inside the production image
+npm run maintenance      # ensures current/next partitions and applies bounded retention
+npm run seed:demo        # seeds the fixed 90-day demo ending 2026-08-08
 ```
 
 Style follows the repository conventions in [`../AGENTS.md §6`](../AGENTS.md): Prettier with **no semicolons**, double quotes, 100-column width, 2-space indent, LF; ESLint with type-checked rules and `simple-import-sort` as an error; TypeScript `strict`; **one-line comments only**.

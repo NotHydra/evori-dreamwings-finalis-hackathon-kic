@@ -1,3 +1,5 @@
+import { Shift } from "@/database/entities/database.enums"
+
 import type {
   ActualProduction,
   Attribution,
@@ -6,7 +8,7 @@ import type {
   RollupValue,
 } from "./calculation.types"
 
-export const ENGINE_VERSION = "phase-5.1"
+export const ENGINE_VERSION = "phase-5.2"
 export const ANNUAL_PRODUCTION_TARGET = 86_930_000
 export const WORKBOOK_DENOMINATOR_LEGACY = 91_276_500
 export const HOURS_PER_DAY = 24
@@ -21,6 +23,30 @@ export const RETURN_SPEED_KMH = 35
 export const ENDZONE_KM = 0.2
 export const ENDZONE_SPEED_KMH = 10
 export const ENDZONE_TOTAL_KM = ENDZONE_KM * 2
+
+export interface ExpectedShiftSlot {
+  businessDate: string
+  contractorId: string
+  shift: Shift
+}
+
+export function expectedShiftSlots(
+  from: string,
+  to: string,
+  contractorIds: string[]
+): ExpectedShiftSlot[] {
+  const start = new Date(`${from}T00:00:00.000Z`)
+  const end = new Date(`${to}T00:00:00.000Z`)
+  const slots: ExpectedShiftSlot[] = []
+  for (const contractorId of contractorIds) {
+    for (const date = new Date(start); date <= end; date.setUTCDate(date.getUTCDate() + 1)) {
+      const businessDate = date.toISOString().slice(0, 10)
+      slots.push({ businessDate, contractorId, shift: Shift.One })
+      slots.push({ businessDate, contractorId, shift: Shift.Two })
+    }
+  }
+  return slots
+}
 
 function stableJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`
@@ -145,13 +171,14 @@ export function attributeChain(
   if (baseline === null || actual === null) return null
   const calculate = (rows: CalculationRow[]): number | null =>
     family === "A" ? familyA(rows) : familyB(rows, denominator)
+  const actualById = new Map(actualRows.map((row) => [row.id, row]))
   const qOnly = baselineRows.map((row, index) => ({
     ...row,
-    qty: actualRows[index]?.qty ?? row.qty,
+    qty: actualById.get(row.id)?.qty ?? actualRows[index]?.qty ?? row.qty,
   }))
   const fOnly = qOnly.map((row, index) => ({
     ...row,
-    fuelRate: actualRows[index]?.fuelRate ?? row.fuelRate,
+    fuelRate: actualById.get(row.id)?.fuelRate ?? actualRows[index]?.fuelRate ?? row.fuelRate,
   }))
   const population = (calculate(qOnly) ?? baseline) - baseline
   const fuelRate = (calculate(fOnly) ?? baseline) - (calculate(qOnly) ?? baseline)

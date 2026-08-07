@@ -10,6 +10,9 @@ export class HourlyFactEntity {
   @Column({ name: "batch_id", type: "uuid" })
   batchId!: string
 
+  @Column({ name: "source_raw_row_id", type: "bigint", nullable: true })
+  sourceRawRowId!: string | null
+
   @Column({ name: "contractor_id", type: "uuid" })
   contractorId!: string
 
@@ -43,8 +46,8 @@ export class HourlyFactEntity {
   @Column({ name: "fuel_liters", type: "numeric", precision: 14, scale: 3 })
   fuelLiters!: string
 
-  @Column({ name: "production_bcm", type: "numeric", precision: 14, scale: 3, default: 0 })
-  productionBcm!: string
+  @Column({ name: "production_bcm", type: "numeric", precision: 14, scale: 3, nullable: true })
+  productionBcm!: string | null
 
   @Column({ name: "rit_count", type: "integer", nullable: true })
   ritCount!: number | null

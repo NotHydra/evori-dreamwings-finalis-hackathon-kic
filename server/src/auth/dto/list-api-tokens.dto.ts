@@ -1,5 +1,5 @@
 import { Type } from "class-transformer"
-import { IsInt, Max, Min } from "class-validator"
+import { IsInt, IsOptional, IsString, Max, Min } from "class-validator"
 
 export class ListApiTokensDto {
   @Type(() => Number)
@@ -12,4 +12,8 @@ export class ListApiTokensDto {
   @Min(1)
   @Max(200)
   pageSize = 50
+
+  @IsString()
+  @IsOptional()
+  sort?: string
 }

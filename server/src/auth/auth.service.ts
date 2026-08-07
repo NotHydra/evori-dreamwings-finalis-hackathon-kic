@@ -1,8 +1,8 @@
 import { Injectable, UnauthorizedException } from "@nestjs/common"
 import type { DataSource, EntityManager } from "typeorm"
 
+import { AuditService } from "@/audit/audit.service"
 import { DatabaseConnectionService } from "@/database/database-connection.service"
-import { AuditEventEntity } from "@/database/entities/audit-event.entity"
 import { RefreshTokenEntity } from "@/database/entities/refresh-token.entity"
 import { UserEntity } from "@/database/entities/user.entity"
 
@@ -29,7 +29,8 @@ function profile(user: UserEntity): AuthenticatedUser {
 export class AuthService {
   constructor(
     private readonly connection: DatabaseConnectionService,
-    private readonly crypto: AuthCryptoService
+    private readonly crypto: AuthCryptoService,
+    private readonly auditService: AuditService
   ) {}
 
   async login(
@@ -214,32 +215,9 @@ export class AuthService {
 
   private async insertAudit(
     manager: EntityManager,
-    event: Pick<
-      AuditEventEntity,
-      | "action"
-      | "actorUserId"
-      | "afterState"
-      | "beforeState"
-      | "context"
-      | "entityId"
-      | "entityType"
-    >
+    event: Parameters<AuditService["record"]>[1]
   ): Promise<void> {
-    await manager.query(
-      `INSERT INTO audit_events
-        (actor_user_id, actor_token_id, action, entity_type, entity_id,
-         before_state, after_state, context)
-       VALUES ($1, NULL, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb)`,
-      [
-        event.actorUserId,
-        event.action,
-        event.entityType,
-        event.entityId,
-        event.beforeState === null ? null : JSON.stringify(event.beforeState),
-        event.afterState === null ? null : JSON.stringify(event.afterState),
-        event.context === null ? null : JSON.stringify(event.context),
-      ]
-    )
+    await this.auditService.record(manager, event)
   }
 
   private tokenResponse(

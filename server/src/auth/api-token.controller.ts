@@ -41,7 +41,7 @@ export class ApiTokenController {
 
   @Get()
   list(@Query() query: ListApiTokensDto) {
-    return this.tokens.list(query.page, query.pageSize)
+    return this.tokens.list(query.page, query.pageSize, query.sort)
   }
 
   @Post()

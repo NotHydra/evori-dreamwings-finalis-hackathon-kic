@@ -188,6 +188,8 @@ Sources and content are specified in [`03 §10`](./03-data-model.md).
 
 `hourly_facts` is range-partitioned by month `[03 §6.2]`. A scheduled job creates the next month's partition ahead of time; the migration creates the current and next month at install.
 
+The server maintenance command (`npm run maintenance`) ensures the current and next UTC-month partitions exist, removes refresh tokens expired for more than 30 days, and removes insight/forecast rows older than 12 months. It never deletes facts, raw ingest rows, FR versions, or audit events.
+
 ## §5 Health and observability
 
 | Endpoint / signal      | Purpose                                                                                             |
@@ -237,10 +239,17 @@ The generator **MUST** plant the real data hazards `[02 §7]` so the pipeline ca
 cp .env.example .env          # fill secrets
 docker compose up -d db
 docker compose run --rm server npm run migration:run
-SEED_DEMO=true docker compose run --rm server npm run seed
+SEED_DEMO=true DEMO_ANCHOR_DATE=2026-08-08 docker compose run --rm server npm run seed
 docker compose up -d server web
 # web at http://localhost:5173, API at http://localhost:3000/api/v1
 ```
+
+For a local demonstration from `server/`, use `npm run seed:demo`. The fixture covers the
+90-day period ending `2026-08-08`, creates three contractors, accepted facts, a pending review,
+missing-shift coverage, roll-ups, FR results, a classic forecast, deterministic insight,
+notifications, audit events, and one hashed FMS API token. Set `DEMO_API_TOKEN` to choose the
+development token input; only its SHA-256 hash is stored. Refresh tokens and rate-limit counters
+remain runtime state and are intentionally empty after seeding.
 
 Pre-flight checklist before presenting:
 

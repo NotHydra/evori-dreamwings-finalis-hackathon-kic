@@ -9,6 +9,8 @@ export {
   getAccessToken,
   isMockMode,
   setAccessToken,
+  setRefreshHandlers,
+  setRefreshToken,
   setTransport,
 } from "./client"
 export * as analyticsApi from "./endpoints/analytics"

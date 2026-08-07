@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common"
 import type { DataSource, EntityManager } from "typeorm"
 
+import { AuditService } from "@/audit/audit.service"
 import { DatabaseConnectionService } from "@/database/database-connection.service"
 import { Activity } from "@/database/entities/database.enums"
 import { UnitAliasEntity } from "@/database/entities/unit-alias.entity"
@@ -22,15 +23,37 @@ export interface AuditContext {
   userAgent: string | null
 }
 
+function unitTypeSort(value?: string): { column: string; direction: "ASC" | "DESC" } {
+  const parts = value?.split(":") ?? []
+  if (parts.length > 2) return { column: "unit.code", direction: "ASC" }
+  const [field, direction] = parts
+  const columns: Record<string, string> = {
+    activity: "unit.activity",
+    code: "unit.code",
+    displayName: "unit.display_name",
+  }
+  const column = field === undefined ? undefined : columns[field]
+  if (
+    column === undefined ||
+    (direction !== undefined && direction !== "asc" && direction !== "desc")
+  )
+    return { column: "unit.code", direction: "ASC" }
+  return { column, direction: direction === "desc" ? "DESC" : "ASC" }
+}
+
 @Injectable()
 export class MasterDataService {
-  constructor(private readonly connection: DatabaseConnectionService) {}
+  constructor(
+    private readonly connection: DatabaseConnectionService,
+    private readonly auditService: AuditService
+  ) {}
 
   async listUnitTypes(
     page: number,
     pageSize: number,
     activity?: Activity,
-    search?: string
+    search?: string,
+    sort?: string
   ): Promise<UnitTypeListResponse> {
     const dataSource = await this.connection.getDataSource()
     const query = dataSource.getRepository(UnitTypeEntity).createQueryBuilder("unit")
@@ -42,8 +65,9 @@ export class MasterDataService {
         search: `%${search.trim()}%`,
       })
     }
+    const ordering = unitTypeSort(sort)
     const [items, totalItems] = await query
-      .orderBy("unit.code", "ASC")
+      .orderBy(ordering.column, ordering.direction)
       .skip((page - 1) * pageSize)
       .take(pageSize)
       .getManyAndCount()
@@ -297,30 +321,8 @@ export class MasterDataService {
 
   private async insertAudit(
     manager: EntityManager,
-    event: {
-      action: string
-      actorUserId: string
-      afterState: unknown
-      beforeState: unknown
-      context: AuditContext
-      entityId: string
-      entityType: string
-    }
+    event: Parameters<AuditService["record"]>[1]
   ): Promise<void> {
-    await manager.query(
-      `INSERT INTO audit_events
-        (actor_user_id, actor_token_id, action, entity_type, entity_id,
-         before_state, after_state, context)
-       VALUES ($1, NULL, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb)`,
-      [
-        event.actorUserId,
-        event.action,
-        event.entityType,
-        event.entityId,
-        event.beforeState === null ? null : JSON.stringify(event.beforeState),
-        event.afterState === null ? null : JSON.stringify(event.afterState),
-        JSON.stringify(event.context),
-      ]
-    )
+    await this.auditService.record(manager, event)
   }
 }

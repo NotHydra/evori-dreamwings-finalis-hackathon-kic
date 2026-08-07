@@ -1,11 +1,12 @@
 import type { CanActivate, ExecutionContext } from "@nestjs/common"
-import { ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common"
+import { ForbiddenException, Injectable, Optional, UnauthorizedException } from "@nestjs/common"
 import { Reflector } from "@nestjs/core"
 import { IsNull } from "typeorm"
 
 import { DatabaseConnectionService } from "@/database/database-connection.service"
 import { ApiTokenEntity } from "@/database/entities/api-token.entity"
 import { ContractorEntity } from "@/database/entities/contractor.entity"
+import { RateLimitService } from "@/database/rate-limit.service"
 
 import { bearerToken } from "./access-token.guard"
 import { AuthCryptoService } from "./auth-crypto.service"
@@ -31,7 +32,8 @@ export class ApiTokenGuard implements CanActivate {
   constructor(
     private readonly connection: DatabaseConnectionService,
     private readonly crypto: AuthCryptoService,
-    private readonly reflector: Reflector
+    private readonly reflector: Reflector,
+    @Optional() private readonly rateLimit?: RateLimitService
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -75,6 +77,7 @@ export class ApiTokenGuard implements CanActivate {
       contractorId: contractor.id,
     }
     request.authenticatedTokenId = token.id
+    await this.rateLimit?.consume(`api-token:${token.id}`, 20)
     await dataSource.getRepository(ApiTokenEntity).update(token.id, { lastUsedAt: new Date() })
     return true
   }

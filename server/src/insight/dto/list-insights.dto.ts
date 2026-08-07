@@ -22,4 +22,8 @@ export class ListInsightsDto {
   @IsString()
   @IsOptional()
   scopeRef?: string
+
+  @IsString()
+  @IsOptional()
+  sort?: string
 }

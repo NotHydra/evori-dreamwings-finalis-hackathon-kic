@@ -390,7 +390,9 @@ function GapSolver({ scope }: { scope: { contractorId: string | null } }) {
                     label: t("gap.gap"),
                     value: (
                       <span className="font-mono tabular-nums">
-                        {formatSigned(-data.gap.gapBcm, formatBcm, locale)}
+                        {data.gap.gapBcm === null
+                          ? "—"
+                          : formatSigned(-data.gap.gapBcm, formatBcm, locale)}
                       </span>
                     ),
                   },

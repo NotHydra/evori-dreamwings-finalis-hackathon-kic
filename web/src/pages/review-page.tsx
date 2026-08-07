@@ -18,15 +18,8 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useI18n } from "@/i18n/i18n"
-import {
-  ApiError,
-  ingestApi,
-  type IngestException,
-  type ReviewItem,
-  useExceptions,
-  useReviewItems,
-} from "@/lib/api"
-import { reviewStatusBadge, severityBadge } from "@/lib/domain-status"
+import { ApiError, ingestApi, type ReviewItem, useExceptions, useReviewItems } from "@/lib/api"
+import { reviewStatusBadge } from "@/lib/domain-status"
 import { CircleCheck, Info, Lock } from "@/lib/icons"
 import { can } from "@/lib/roles"
 import { useDetailSheet } from "@/lib/use-detail-sheet"
@@ -59,8 +52,10 @@ function AliasQueue() {
   const queryClient = useQueryClient()
 
   const [status, setStatus] = React.useState("pending")
+  const [page, setPage] = React.useState(1)
+  const [sort, setSort] = React.useState("createdAt:desc")
   const detail = useDetailSheet<ReviewItem>()
-  const query = useReviewItems({ status })
+  const query = useReviewItems({ status, page, pageSize: 50, sort })
 
   const mayResolve = session ? can(session.role, "resolve_review_items") : false
 
@@ -113,12 +108,15 @@ function AliasQueue() {
         <MineCardHeader
           title={t("review.queue")}
           description={t("review.queueDesc")}
-          count={query.data?.data.length}
+          count={query.data?.meta.page?.totalItems ?? query.data?.data.length}
         />
         <div className="flex flex-col gap-3 p-4">
           <MineSegmentedControl
             value={status}
-            onValueChange={setStatus}
+            onValueChange={(value) => {
+              setStatus(value)
+              setPage(1)
+            }}
             ariaLabel={t("filter.allStatuses")}
             options={[
               { value: "pending", label: t("review.pending") },
@@ -137,6 +135,16 @@ function AliasQueue() {
               rows={query.data?.data ?? []}
               getRowKey={(row) => row.id}
               onRowClick={detail.show}
+              pageSize={50}
+              serverPagination={{
+                page,
+                totalItems: query.data?.meta.page?.totalItems ?? 0,
+                onPageChange: setPage,
+                onSortChange: (next) => {
+                  setSort(next)
+                  setPage(1)
+                },
+              }}
               selectable={mayResolve && status === "pending"}
               empty={
                 <EmptyState
@@ -314,29 +322,29 @@ function ReviewDetail({ item }: { item: ReviewItem }) {
 function ExceptionCentre() {
   const { t } = useI18n()
   const [severity, setSeverity] = React.useState("all")
-  const query = useExceptions({ severity: severity === "all" ? null : severity })
-
-  const grouped = React.useMemo(() => {
-    const map = new Map<string, IngestException[]>()
-    for (const exception of query.data?.data ?? []) {
-      const list = map.get(exception.code) ?? []
-      list.push(exception)
-      map.set(exception.code, list)
-    }
-    return [...map.entries()].sort((a, b) => b[1].length - a[1].length)
-  }, [query.data])
+  const [page, setPage] = React.useState(1)
+  const [sort, setSort] = React.useState("severity:desc")
+  const query = useExceptions({
+    severity: severity === "all" ? null : severity,
+    page,
+    pageSize: 50,
+    sort,
+  })
 
   return (
     <Card className="gap-0 p-0">
       <MineCardHeader
         title={t("exception.centre")}
         description={t("exception.centreDesc")}
-        count={query.data?.data.length}
+        count={query.data?.meta.page?.totalItems ?? query.data?.data.length}
       />
       <div className="flex flex-col gap-3 p-4">
         <MineSegmentedControl
           value={severity}
-          onValueChange={setSeverity}
+          onValueChange={(value) => {
+            setSeverity(value)
+            setPage(1)
+          }}
           ariaLabel={t("filter.allSeverities")}
           options={[
             { value: "all", label: t("filter.allSeverities") },
@@ -352,37 +360,82 @@ function ExceptionCentre() {
           onRetry={() => void query.refetch()}
           skeleton={<CardSkeleton rows={5} />}
         >
-          {grouped.length === 0 ? (
+          {(query.data?.data.length ?? 0) === 0 ? (
             <EmptyState
               icon={<CircleCheck />}
               title={t("exception.none")}
               hint={t("exception.noneHint")}
             />
           ) : (
-            <div className="flex flex-col gap-4">
-              {grouped.map(([code, items]) => {
-                const badge = severityBadge(items[0].severity)
-                return (
-                  <div key={code} className="flex flex-col gap-2">
-                    <div className="flex items-center gap-2">
-                      <MineStatusBadge status={badge.status}>{t(badge.labelKey)}</MineStatusBadge>
-                      <span className="font-mono text-xs font-semibold">{code}</span>
-                      <span className="rounded bg-muted px-1.5 font-mono text-2xs text-muted-foreground">
-                        {items.length}
-                      </span>
+            <DataTable
+              rows={query.data?.data ?? []}
+              getRowKey={(row) => String(row.id)}
+              pageSize={50}
+              serverPagination={{
+                page,
+                totalItems: query.data?.meta.page?.totalItems ?? 0,
+                onPageChange: setPage,
+                onSortChange: (next) => {
+                  setSort(next)
+                  setPage(1)
+                },
+              }}
+              columns={[
+                {
+                  key: "exception",
+                  header: t("exception.centre"),
+                  sortValue: (row) => row.code,
+                  cell: (row) => (
+                    <div className="flex flex-col gap-2">
+                      <ExceptionRow exception={row} />
+                      <ExceptionActions id={Number(row.id)} status={row.status} />
                     </div>
-                    <div className="flex flex-col gap-1.5 pl-1">
-                      {items.map((exception) => (
-                        <ExceptionRow key={exception.id} exception={exception} />
-                      ))}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+                  ),
+                },
+              ]}
+            />
           )}
         </QueryState>
       </div>
     </Card>
+  )
+}
+
+function ExceptionActions({ id, status }: { id: number; status: string }) {
+  const { t } = useI18n()
+  const { session } = useSession()
+  const { push } = useToast()
+  const queryClient = useQueryClient()
+  const mayAcknowledge = session ? can(session.role, "import_data") : false
+  const mutation = useMutation({
+    mutationFn: (decision: "resolved" | "dismissed") =>
+      ingestApi.acknowledgeException(id, decision),
+    onSuccess: () => {
+      push({ tone: "success", title: t("admin.updated") })
+      void queryClient.invalidateQueries({ queryKey: ["exceptions"] })
+    },
+    onError: (error: unknown) =>
+      push({
+        tone: "danger",
+        title: t("admin.failed"),
+        body: error instanceof ApiError ? error.message : undefined,
+        requestId: error instanceof ApiError ? error.requestId : undefined,
+      }),
+  })
+  if (!mayAcknowledge || status !== "pending") return null
+  return (
+    <div className="flex gap-2">
+      <Button size="sm" disabled={mutation.isPending} onClick={() => mutation.mutate("resolved")}>
+        {t("exception.acknowledge")}
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={mutation.isPending}
+        onClick={() => mutation.mutate("dismissed")}
+      >
+        {t("exception.dismiss")}
+      </Button>
+    </div>
   )
 }

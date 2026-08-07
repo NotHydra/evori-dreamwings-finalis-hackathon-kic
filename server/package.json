@@ -16,7 +16,8 @@
     "check": "prettier --check . && eslint . && tsc --noEmit",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:cov": "jest --coverage",
+    "test:cov": "jest --config ./test/jest-coverage.json --coverage --runInBand",
+    "coverage": "npm run test:cov",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:auth": "jest --config ./test/jest-auth.json --runInBand",
     "test:calculation": "jest --config ./test/jest-calculation.json --runInBand",
@@ -24,11 +25,19 @@
     "test:ingest": "jest --config ./test/jest-ingest.json --runInBand",
     "test:migration": "jest --config ./test/jest-migration.json --runInBand",
     "test:seed": "jest --config ./test/jest-seed.json --runInBand",
+    "test:insight": "jest --config ./test/jest-insight.json --runInBand",
+    "test:integration": "npm run test:migration && npm run test:seed && npm run test:auth && npm run test:ingest && npm run test:master-data && npm run test:calculation && npm run test:insight",
+    "test:all": "npm test -- --runInBand && npm run test:integration && npm run test:e2e",
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm test -- --runInBand && npm run test:integration && npm run test:e2e && npm run test:cov -- --runInBand",
+    "typecheck": "tsc --noEmit",
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
     "migration:run:prod": "typeorm migration:run -d dist/database/data-source.js",
     "migration:show": "typeorm-ts-node-commonjs migration:show -d src/database/data-source.ts",
+    "maintenance": "ts-node -r tsconfig-paths/register src/database/run-maintenance.ts",
     "seed:data:generate": "python3 scripts/generate-seed-data.py",
-    "seed": "ts-node -r tsconfig-paths/register src/database/seeds/run.ts"
+    "seed": "ts-node -r tsconfig-paths/register src/database/seeds/run.ts",
+    "seed:demo": "SEED_DEMO=true DEMO_ANCHOR_DATE=2026-08-08 npm run seed",
+    "seed:prod": "node dist/database/seeds/run.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.28",
@@ -64,6 +73,20 @@
     "collectCoverageFrom": [
       "**/*.(t|j)s"
     ],
+    "coverageThreshold": {
+      "global": {
+        "lines": 75
+      },
+      "./src/calculation/": {
+        "lines": 90
+      },
+      "./src/master-data/": {
+        "lines": 90
+      },
+      "./src/ingest/": {
+        "lines": 90
+      }
+    },
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
   },

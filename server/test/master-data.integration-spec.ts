@@ -14,8 +14,17 @@ import { AppSettingEntity } from "@/database/entities/app-setting.entity"
 import { AuditEventEntity } from "@/database/entities/audit-event.entity"
 import { ContractorEntity } from "@/database/entities/contractor.entity"
 import { UserRole } from "@/database/entities/database.enums"
+import { FuelPriceEntity } from "@/database/entities/fuel-price.entity"
 import { FuelReferenceEntryEntity } from "@/database/entities/fuel-reference-entry.entity"
+import { HourlyFactEntity } from "@/database/entities/hourly-fact.entity"
+import { IngestBatchEntity } from "@/database/entities/ingest-batch.entity"
+import { IngestExceptionEntity } from "@/database/entities/ingest-exception.entity"
+import { IngestFileEntity } from "@/database/entities/ingest-file.entity"
+import { MonthlyPlanEntity } from "@/database/entities/monthly-plan.entity"
+import { MonthlyPlanUnitEntity } from "@/database/entities/monthly-plan-unit.entity"
+import { PostProcessJobEntity } from "@/database/entities/postprocess-job.entity"
 import { ProductionTargetEntity } from "@/database/entities/production-target.entity"
+import { RawIngestRowEntity } from "@/database/entities/raw-ingest-row.entity"
 import { RefreshTokenEntity } from "@/database/entities/refresh-token.entity"
 import { ReviewItemEntity } from "@/database/entities/review-item.entity"
 import { SpoAvailabilityEntity } from "@/database/entities/spo-availability.entity"
@@ -25,13 +34,13 @@ import { UnitAliasEntity } from "@/database/entities/unit-alias.entity"
 import { UnitProfileEntity } from "@/database/entities/unit-profile.entity"
 import { UnitTypeEntity } from "@/database/entities/unit-type.entity"
 import { UserEntity } from "@/database/entities/user.entity"
-import { InitialSchema1785890400000 } from "@/database/migrations/1785890400000-initial-schema"
-import { AddFuelReferenceEntries1785901200000 } from "@/database/migrations/1785901200000-add-fuel-reference-entries"
-import { AllowInvalidFuelReferenceSourceRanges1785904800000 } from "@/database/migrations/1785904800000-allow-invalid-fuel-reference-source-ranges"
 import { seedDatabase } from "@/database/seeds/seed-database"
 import { AliasResolutionService } from "@/master-data/alias-resolution.service"
 import { MasterDataModule } from "@/master-data/master-data.module"
 import { MasterDataService } from "@/master-data/master-data.service"
+import { ReadModelModule } from "@/read-model/read-model.module"
+
+import { createTestDatabase, destroyTestDatabase, type TestDatabase } from "./database-test-helpers"
 
 const TEST_DATABASE_NAME = "kideco_master_data_test"
 const ADMIN_EMAIL = "master-data.admin@example.test"
@@ -40,21 +49,10 @@ const ADMIN_PASSWORD = "master-data-integration-password"
 interface Envelope<T> {
   data: T | null
   error: { code: string; message: string } | null
-  meta: { requestId: string }
-}
-
-function requiredAdminUrl(): string {
-  const value = process.env.TEST_DATABASE_ADMIN_URL
-  if (value === undefined || value.trim() === "") {
-    throw new Error("TEST_DATABASE_ADMIN_URL is required")
+  meta: {
+    requestId: string
+    page?: { number: number; size: number; totalItems: number; totalPages: number }
   }
-  return value.trim()
-}
-
-function databaseUrl(adminUrl: string): string {
-  const parsed = new URL(adminUrl)
-  parsed.pathname = `/${TEST_DATABASE_NAME}`
-  return parsed.toString()
 }
 
 function envelope<T>(body: unknown): Envelope<T> {
@@ -62,17 +60,42 @@ function envelope<T>(body: unknown): Envelope<T> {
 }
 
 describe("master data and alias resolution", () => {
-  let adminDataSource: DataSource | undefined
   let testDataSource: DataSource | undefined
+  let testDatabase: TestDatabase | undefined
   let app: NestExpressApplication | undefined
   let httpServer: Server
 
   beforeAll(async () => {
-    const adminUrl = requiredAdminUrl()
-    const masterDataDatabaseUrl = databaseUrl(adminUrl)
+    testDatabase = await createTestDatabase(TEST_DATABASE_NAME, [
+      ApiTokenEntity,
+      AppSettingEntity,
+      AuditEventEntity,
+      ContractorEntity,
+      FuelReferenceEntryEntity,
+      FuelPriceEntity,
+      HourlyFactEntity,
+      IngestBatchEntity,
+      IngestExceptionEntity,
+      IngestFileEntity,
+      MonthlyPlanEntity,
+      MonthlyPlanUnitEntity,
+      PostProcessJobEntity,
+      ProductionTargetEntity,
+      RawIngestRowEntity,
+      RefreshTokenEntity,
+      ReviewItemEntity,
+      SpoAvailabilityEntity,
+      SpoFuelRangeEntity,
+      SpoProductivityEntity,
+      UnitAliasEntity,
+      UnitProfileEntity,
+      UnitTypeEntity,
+      UserEntity,
+    ])
+    testDataSource = testDatabase.dataSource
     Object.assign(process.env, {
       CORS_ORIGINS: "http://localhost:5173",
-      DATABASE_URL: masterDataDatabaseUrl,
+      DATABASE_URL: testDatabase.databaseUrl,
       JWT_ACCESS_SECRET: "master-data-access-secret",
       JWT_ACCESS_TTL: "15m",
       JWT_REFRESH_SECRET: "master-data-refresh-secret",
@@ -81,44 +104,10 @@ describe("master data and alias resolution", () => {
       SEED_ADMIN_PASSWORD: ADMIN_PASSWORD,
       SEED_ADMIN_FULL_NAME: "Master Data Admin",
     })
-    adminDataSource = new DataSource({ type: "postgres", url: adminUrl })
-    await adminDataSource.initialize()
-    await adminDataSource.query(`DROP DATABASE IF EXISTS ${TEST_DATABASE_NAME} WITH (FORCE)`)
-    await adminDataSource.query(`CREATE DATABASE ${TEST_DATABASE_NAME}`)
-    testDataSource = new DataSource({
-      type: "postgres",
-      url: masterDataDatabaseUrl,
-      entities: [
-        ApiTokenEntity,
-        AppSettingEntity,
-        AuditEventEntity,
-        ContractorEntity,
-        FuelReferenceEntryEntity,
-        ProductionTargetEntity,
-        RefreshTokenEntity,
-        ReviewItemEntity,
-        SpoAvailabilityEntity,
-        SpoFuelRangeEntity,
-        SpoProductivityEntity,
-        UnitAliasEntity,
-        UnitProfileEntity,
-        UnitTypeEntity,
-        UserEntity,
-      ],
-      migrations: [
-        InitialSchema1785890400000,
-        AddFuelReferenceEntries1785901200000,
-        AllowInvalidFuelReferenceSourceRanges1785904800000,
-      ],
-      migrationsRun: false,
-      migrationsTableName: "migrations",
-      synchronize: false,
-    })
-    await testDataSource.initialize()
     await testDataSource.runMigrations()
     await seedDatabase(testDataSource)
     const moduleFixture = await Test.createTestingModule({
-      imports: [ConfigModule.forRoot({ isGlobal: true }), MasterDataModule],
+      imports: [ConfigModule.forRoot({ isGlobal: true }), MasterDataModule, ReadModelModule],
     })
       .overrideProvider(DATABASE_DATA_SOURCE)
       .useValue(testDataSource)
@@ -130,15 +119,8 @@ describe("master data and alias resolution", () => {
   })
 
   afterAll(async () => {
-    if (app !== undefined) {
-      await app.close()
-    } else if (testDataSource?.isInitialized === true) {
-      await testDataSource.destroy()
-    }
-    if (adminDataSource?.isInitialized === true) {
-      await adminDataSource.query(`DROP DATABASE IF EXISTS ${TEST_DATABASE_NAME} WITH (FORCE)`)
-      await adminDataSource.destroy()
-    }
+    if (app !== undefined) await app.close()
+    await destroyTestDatabase(testDatabase, TEST_DATABASE_NAME)
   })
 
   async function login(
@@ -156,19 +138,18 @@ describe("master data and alias resolution", () => {
     return body.data
   }
 
-  it("lists the seeded canonical registry and persists aliases with normalized uniqueness", async () => {
+  it("[A1-A4,A14,D2] lists the seeded canonical registry and persists aliases with normalized uniqueness", async () => {
     if (testDataSource === undefined) {
       throw new Error("Master data test database was not initialized")
     }
     const admin = await login()
     const list = await request(httpServer)
       .get("/api/v1/unit-types")
-      .query({ page: 1, pageSize: 10 })
+      .query({ page: 1, pageSize: 10, sort: "displayName:desc" })
       .set("authorization", `Bearer ${admin.accessToken}`)
       .expect(200)
-    expect(
-      envelope<{ items: UnitTypeEntity[]; totalItems: number }>(list.body).data?.totalItems
-    ).toBe(47)
+    expect(envelope<UnitTypeEntity[]>(list.body).data).toHaveLength(10)
+    expect(envelope<UnitTypeEntity[]>(list.body).meta.page?.totalItems).toBe(47)
 
     const created = await request(httpServer)
       .post("/api/v1/unit-types")
@@ -196,7 +177,7 @@ describe("master data and alias resolution", () => {
       .expect(409)
   })
 
-  it("routes truncations to review, resolves them once, and reuses the persisted alias", async () => {
+  it("[A5,A8,A10-A11] routes truncations to review, resolves them once, and reuses the persisted alias", async () => {
     if (app === undefined || testDataSource === undefined) {
       throw new Error("Master data test fixture was not initialized")
     }
@@ -226,7 +207,39 @@ describe("master data and alias resolution", () => {
     expect(reused).toMatchObject({ code: "DREDGER 12/1", status: "resolved" })
   })
 
-  it("creates profiles without duplicating a canonical unit and audits automatic aliases", async () => {
+  it("[F3] returns canonical paginated read models without per-row batch lookups", async () => {
+    const admin = await login()
+    const paths = [
+      "/contractors?sort=name:desc",
+      "/batches?sort=businessDate:desc",
+      "/exceptions?sort=severity:asc",
+      "/review-items?status=resolved&sort=rawName:asc",
+      "/aliases?sort=normalizedName:desc",
+      "/unit-profiles?sort=createdAt:desc",
+      "/spo/fuel-ranges?sort=effectiveFrom:desc",
+      "/spo/availability?sort=effectiveFrom:desc",
+      "/spo/productivity?sort=unitTypeId:asc",
+      "/plans/monthly?sort=month:desc",
+      "/production-targets?sort=year:asc",
+      "/fuel-prices?sort=price:asc",
+      "/settings?sort=effectiveFrom:desc",
+      "/users?sort=email:desc",
+      "/audit-events?sort=action:asc",
+    ]
+    for (const path of paths) {
+      const response = await request(httpServer)
+        .get(`/api/v1${path}`)
+        .query({ page: 1, pageSize: 1 })
+        .set("authorization", `Bearer ${admin.accessToken}`)
+        .expect(200)
+      const body = envelope<unknown[]>(response.body)
+      expect(Array.isArray(body.data)).toBe(true)
+      expect(body.data?.length).toBeLessThanOrEqual(1)
+      expect(body.meta.page).toMatchObject({ number: 1, size: 1 })
+    }
+  })
+
+  it("[A9,A15,D2-D3] creates profiles without duplicating a canonical unit and audits automatic aliases", async () => {
     if (app === undefined || testDataSource === undefined) {
       throw new Error("Master data test fixture was not initialized")
     }
@@ -271,7 +284,7 @@ describe("master data and alias resolution", () => {
     expect(audit).toHaveLength(1)
   })
 
-  it("rejects an operator from mutating the registry", async () => {
+  it("[D6-D8] rejects an operator from mutating the registry", async () => {
     if (testDataSource === undefined) {
       throw new Error("Master data test database was not initialized")
     }
@@ -294,5 +307,62 @@ describe("master data and alias resolution", () => {
       .set("authorization", `Bearer ${operator.accessToken}`)
       .send({ displayName: "Should be forbidden" })
       .expect(403)
+    await request(httpServer)
+      .post("/api/v1/review-items/bulk-resolve")
+      .set("authorization", `Bearer ${operator.accessToken}`)
+      .send({ itemIds: [], decision: { decision: "merge", unitTypeId: unit.id } })
+      .expect(403)
+    await request(httpServer)
+      .put("/api/v1/spo/fuel-ranges")
+      .set("authorization", `Bearer ${operator.accessToken}`)
+      .send({})
+      .expect(403)
+    const forbiddenMutations = [
+      ["post", "/api/v1/contractors"],
+      ["post", "/api/v1/unit-types"],
+      ["post", `/api/v1/unit-types/${unit.id}/aliases`],
+      ["post", `/api/v1/unit-types/${unit.id}/profiles`],
+      ["put", "/api/v1/spo/availability"],
+      ["put", "/api/v1/spo/productivity"],
+      ["post", "/api/v1/plans/monthly"],
+      ["put", `/api/v1/plans/monthly/${unit.id}`],
+      ["put", `/api/v1/plans/monthly/${unit.id}/units`],
+      ["put", "/api/v1/production-targets"],
+      ["post", "/api/v1/fuel-prices"],
+      ["put", "/api/v1/settings"],
+      ["post", "/api/v1/users"],
+      ["patch", `/api/v1/users/${unit.id}`],
+      ["post", `/api/v1/review-items/${unit.id}/resolve`],
+    ] as const
+    for (const [method, path] of forbiddenMutations) {
+      const mutation = request(httpServer)[method](path)
+      await mutation.set("authorization", `Bearer ${operator.accessToken}`).send({}).expect(403)
+    }
+  })
+
+  it("[D3] stores primitive settings as effect-dated values and audits the mutation", async () => {
+    if (testDataSource === undefined) {
+      throw new Error("Master data test database was not initialized")
+    }
+    const admin = await login()
+    const response = await request(httpServer)
+      .put("/api/v1/settings")
+      .set("authorization", `Bearer ${admin.accessToken}`)
+      .send({
+        effectiveFrom: "2026-08-08",
+        key: "coverage_floor",
+        sourceNote: "integration test",
+        value: 0.75,
+      })
+      .expect(200)
+    expect(envelope<{ key: string; value: unknown }>(response.body).data).toMatchObject({
+      key: "coverage_floor",
+      value: 0.75,
+    })
+    const audit: unknown = await testDataSource.query(
+      `SELECT action FROM audit_events WHERE action = 'settings.update'`
+    )
+    expect(Array.isArray(audit)).toBe(true)
+    if (Array.isArray(audit)) expect(audit.length).toBeGreaterThan(0)
   })
 })

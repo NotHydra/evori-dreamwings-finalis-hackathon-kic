@@ -51,8 +51,8 @@ export function AktivitasPage() {
         .filter((unit) => unit.impliedLPerHr !== null && unit.spoMidLPerHr !== null)
         .map((unit) => ({
           label: unit.code,
-          x: unit.spoMidLPerHr ?? 0,
-          y: unit.impliedLPerHr ?? 0,
+          x: unit.spoMidLPerHr!,
+          y: unit.impliedLPerHr!,
           outlier: unit.flag !== null,
         })),
     [units]

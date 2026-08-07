@@ -4,6 +4,7 @@ import { MineSegmentedControl } from "@/components/mine/segmented-control"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
 import { useI18n } from "@/i18n/i18n"
+import { isMockMode } from "@/lib/api"
 import { Lock, ShieldCheck, User } from "@/lib/icons"
 import { type Role, ROLES } from "@/lib/roles"
 import { useSession } from "@/state/session-store"
@@ -46,22 +47,24 @@ export function RoleIsland() {
             <Lock className="size-3" aria-hidden />
             {t("role.title")}
           </PopoverTitle>
-          <MineSegmentedControl
-            value={role}
-            onValueChange={(next) => {
-              setRole(next)
-              setOpen(false)
-            }}
-            ariaLabel={t("role.switch")}
-            options={ROLES.map((option) => {
-              const Icon = ROLE_ICON[option]
-              return {
-                value: option,
-                label: t(ROLE_LABEL_KEY[option]),
-                icon: <Icon className="size-3.5" />,
-              }
-            })}
-          />
+          {isMockMode() ? (
+            <MineSegmentedControl
+              value={role}
+              onValueChange={(next) => {
+                setRole(next)
+                setOpen(false)
+              }}
+              ariaLabel={t("role.switch")}
+              options={ROLES.map((option) => {
+                const Icon = ROLE_ICON[option]
+                return {
+                  value: option,
+                  label: t(ROLE_LABEL_KEY[option]),
+                  icon: <Icon className="size-3.5" />,
+                }
+              })}
+            />
+          ) : null}
         </PopoverContent>
       </Popover>
     </div>

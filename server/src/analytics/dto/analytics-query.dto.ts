@@ -1,3 +1,4 @@
+import { Type } from "class-transformer"
 import { IsDateString, IsEnum, IsInt, IsOptional, IsUUID, Matches, Max, Min } from "class-validator"
 
 import { Activity, PeriodType } from "@/database/entities/database.enums"
@@ -40,6 +41,7 @@ export class ForecastQueryDto extends AnalyticsQueryDto {
   metric!: AnalyticsMetric
 
   @IsOptional()
+  @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(180)

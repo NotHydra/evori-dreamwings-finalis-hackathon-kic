@@ -3,6 +3,11 @@ import * as XLSX from "xlsx"
 
 import type { IngestRowDto } from "./dto/ingest-payload.dto"
 
+export interface ParsedExcelFile {
+  rawRows: Array<Record<string, unknown>>
+  rows: IngestRowDto[]
+}
+
 const aliases: Record<string, keyof IngestRowDto> = {
   asset: "assetId",
   asset_id: "assetId",
@@ -50,18 +55,51 @@ function textValue(value: unknown): string {
   return ""
 }
 
+function hasRecognizedSignature(buffer: Buffer): boolean {
+  const isZip = buffer.subarray(0, 4).equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]))
+  const isLegacyWorkbook = buffer
+    .subarray(0, 8)
+    .equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]))
+  const text = buffer.toString("utf8")
+  const isCsv = text.includes("\n") && (text.includes(",") || text.includes("\t"))
+  return isZip || isLegacyWorkbook || isCsv
+}
+
+function containsFormulaOrExternalReference(workbook: XLSX.WorkBook): boolean {
+  if ((workbook as XLSX.WorkBook & { ExternalLinks?: unknown }).ExternalLinks !== undefined)
+    return true
+  return workbook.SheetNames.some((sheetName) => {
+    const sheet = workbook.Sheets[sheetName]
+    if (sheet === undefined) return false
+    return Object.values(sheet).some((cell) => {
+      if (typeof cell !== "object" || cell === null) return false
+      const formula = (cell as { f?: unknown }).f
+      return typeof formula === "string" && formula.trim() !== ""
+    })
+  })
+}
+
 @Injectable()
 export class ExcelParserService {
-  parse(buffer: Buffer): IngestRowDto[] {
+  parse(buffer: Buffer): ParsedExcelFile {
+    if (buffer.length === 0) return { rawRows: [], rows: [] }
     try {
-      const workbook = XLSX.read(buffer, { cellDates: true, type: "buffer" })
+      if (!hasRecognizedSignature(buffer)) throw new Error("Unrecognized file signature")
+      const workbook = XLSX.read(buffer, {
+        bookDeps: false,
+        cellDates: true,
+        cellFormula: true,
+        type: "buffer",
+      })
+      if (containsFormulaOrExternalReference(workbook))
+        throw new Error("Formulas and external workbook references are not allowed")
       const firstSheet = workbook.Sheets[workbook.SheetNames[0] ?? ""]
       if (firstSheet === undefined) throw new Error("Workbook has no sheets")
       const records = XLSX.utils.sheet_to_json<Record<string, unknown>>(firstSheet, {
         defval: null,
         raw: true,
       })
-      return records.map((record) => this.mapRow(record))
+      return { rawRows: records, rows: records.map((record) => this.mapRow(record)) }
     } catch {
       throw new BadRequestException({
         code: "FILE_PARSE_FAILED",

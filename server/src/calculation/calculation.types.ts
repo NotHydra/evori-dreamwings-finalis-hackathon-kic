@@ -2,6 +2,7 @@ import type { Activity } from "@/database/entities/database.enums"
 
 export interface CalculationRow {
   id?: string
+  populationSource?: "planned" | "observed"
   activity?: Activity
   qty: number
   fuelRate: number | null

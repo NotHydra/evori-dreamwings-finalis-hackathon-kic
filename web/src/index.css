@@ -79,14 +79,6 @@
   --radius-4xl: calc(var(--radius) + 1rem);
 }
 
-/* --spacing must live in @theme to drive Tailwind's scale; mirror tokens.css. */
-@theme {
-  --spacing: 0.28rem;
-
-  --text-2xs: 0.6875rem;
-  --text-2xs--line-height: 1.45;
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;

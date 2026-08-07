@@ -25,6 +25,13 @@ export interface SortState {
   direction: SortDirection
 }
 
+export interface ServerPaginationState {
+  page: number
+  totalItems: number
+  onPageChange: (page: number) => void
+  onSortChange?: (sort: string) => void
+}
+
 type Sortable = string | number | null | undefined
 
 // Absent values always sink, whichever direction is active: a gap is not a small number.
@@ -51,6 +58,7 @@ export function DataTable<T>({
   onRowClick,
   maxHeight,
   className,
+  serverPagination,
 }: {
   columns: DataColumn<T>[]
   rows: T[]
@@ -64,6 +72,7 @@ export function DataTable<T>({
   onRowClick?: (row: T) => void
   maxHeight?: string
   className?: string
+  serverPagination?: ServerPaginationState
 }) {
   const { t, formatNumber } = useI18n()
   const [sort, setSort] = React.useState<SortState | null>(defaultSort ?? null)
@@ -76,19 +85,24 @@ export function DataTable<T>({
   )
 
   const sorted = React.useMemo(() => {
+    if (serverPagination) return rows
     if (!sort) return rows
     const sortValue = columnByKey.get(sort.key)?.sortValue
     if (!sortValue) return rows
     const factor = sort.direction === "asc" ? 1 : -1
     return [...rows].sort((a, b) => compare(sortValue(a), sortValue(b)) * factor)
-  }, [rows, sort, columnByKey])
+  }, [rows, sort, columnByKey, serverPagination])
 
-  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize))
+  const totalItems = serverPagination?.totalItems ?? sorted.length
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize))
   // Clamped on read rather than synchronised, so a shrinking result set cannot strand the view.
-  const currentPage = Math.min(page, totalPages)
+  const currentPage = Math.min(serverPagination?.page ?? page, totalPages)
   const visible = React.useMemo(
-    () => sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize),
-    [sorted, currentPage, pageSize]
+    () =>
+      serverPagination
+        ? sorted
+        : sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [sorted, currentPage, pageSize, serverPagination]
   )
 
   // Keys are resolved once against the unsliced list, so pagination cannot renumber a selection.
@@ -143,6 +157,11 @@ export function DataTable<T>({
               ? { key: column.key, direction: current.direction === "asc" ? "desc" : "asc" }
               : { key: column.key, direction: "asc" }
           )
+          if (serverPagination?.onSortChange !== undefined) {
+            const nextDirection =
+              sort?.key === column.key && sort.direction === "asc" ? "desc" : "asc"
+            serverPagination.onSortChange(`${column.key}:${nextDirection}`)
+          }
         }}
       >
         {column.header}
@@ -235,8 +254,8 @@ export function DataTable<T>({
           <span className="text-2xs text-muted-foreground">
             {t("table.rangeLabel", {
               from: formatNumber((currentPage - 1) * pageSize + 1),
-              to: formatNumber(Math.min(currentPage * pageSize, sorted.length)),
-              total: formatNumber(sorted.length),
+              to: formatNumber(Math.min(currentPage * pageSize, totalItems)),
+              total: formatNumber(totalItems),
             })}
           </span>
           <Pagination className="mx-0 w-auto justify-end">
@@ -247,7 +266,8 @@ export function DataTable<T>({
                   size="sm"
                   disabled={currentPage === 1}
                   onClick={() => {
-                    setPage(currentPage - 1)
+                    if (serverPagination) serverPagination.onPageChange(currentPage - 1)
+                    else setPage(currentPage - 1)
                   }}
                 >
                   {t("table.previous")}
@@ -270,7 +290,8 @@ export function DataTable<T>({
                       <PaginationLink
                         isActive={number === currentPage}
                         onClick={() => {
-                          setPage(number)
+                          if (serverPagination) serverPagination.onPageChange(number)
+                          else setPage(number)
                         }}
                       >
                         {number}
@@ -284,7 +305,8 @@ export function DataTable<T>({
                   size="sm"
                   disabled={currentPage === totalPages}
                   onClick={() => {
-                    setPage(currentPage + 1)
+                    if (serverPagination) serverPagination.onPageChange(currentPage + 1)
+                    else setPage(currentPage + 1)
                   }}
                 >
                   {t("table.next")}

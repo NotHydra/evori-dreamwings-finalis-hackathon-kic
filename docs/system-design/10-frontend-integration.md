@@ -17,8 +17,8 @@
 | Domain component layer — `components/mine/*` | **Built**, 20 presentational components carried over with organizer permission |
 | shadcn primitives — `components/ui/*` | **Built**, ~30 components |
 | Design tokens | **Built**, `design-system/styles/tokens.css` is the single source of truth |
-| Feature pages — `pages/*.tsx` | **Empty stubs** rendering `PlaceholderPage` |
-| Data layer, API client, feature logic | **Does not exist** |
+| Feature pages — `pages/*.tsx` | **Built** for dashboard, contractor, activity, SPO, reference, ingest, review, analytics, and settings |
+| Data layer, API client, feature logic | **Built** with typed Zod adapters, mock/live transports, query hooks, mutation endpoints, and contract fixtures |
 
 Per [`../DESIGN_SYSTEM_PROVENANCE.md`](../DESIGN_SYSTEM_PROVENANCE.md), the reuse permission covers **presentational code only**. All feature logic, data models, calculations, and pages **MUST** be written fresh — 23 domain-bound components from the original prototype were deliberately left behind. Any component that encodes fuel-ratio meaning is new work by design.
 
@@ -101,7 +101,9 @@ The styleguide sections are useful reference implementations: `DomainScoresSecti
 
 ## §4 Components to build
 
-Twelve gaps. Each is genuinely new domain work `[§1]`.
+The original gap list is historical. The following components are now implemented; the remaining
+acceptance work is tracked in `docs/04_IMPLEMENTATION_AUDIT.md` rather than being treated as an
+unverified design TODO.
 
 | # | Component | Needed by | Notes |
 |---|---|---|---|
@@ -153,6 +155,16 @@ Because the app now shows four kinds of number in one chart, encoding **MUST** b
 Every one of these also carries the provenance badge (§4 item 5), so the distinction never rests on line style alone.
 
 ## §6 Data and state
+
+Live responses follow the API contract exactly: list data is an array and pagination is retained in
+`meta.page`; adapters do not manufacture `[]` or `0` for missing mandatory server fields. A missing
+domain value remains `null` and is rendered as `—` with its reason. Forecast history is supplied by
+the server's measured-series calculation, and batch detail may include the public `postProcess`
+status object. Large list clients pass `page`, `pageSize`, filters, and endpoint-allowlisted `sort`
+values to the server instead of slicing an unbounded response in the browser.
+
+The dashboard export path implements CSV, native XLSX, and browser print/PDF with the provenance
+header above. Each export records a server-side `export.generate` audit event before the download.
 
 | Concern | Convention |
 |---|---|

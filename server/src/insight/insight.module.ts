@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common"
 
+import { AuditModule } from "@/audit/audit.module"
 import { AuthModule } from "@/auth/auth.module"
 import { CalculationModule } from "@/calculation/calculation.module"
 import { DatabaseModule } from "@/database/database.module"
@@ -12,7 +13,7 @@ import { InsightPayloadBuilder } from "./payload-builder"
 @Module({
   controllers: [InsightController],
   exports: [InsightService],
-  imports: [AuthModule, CalculationModule, DatabaseModule],
+  imports: [AuditModule, AuthModule, CalculationModule, DatabaseModule],
   providers: [ClaudeNarrationAdapter, InsightPayloadBuilder, InsightService],
 })
 export class InsightModule {}

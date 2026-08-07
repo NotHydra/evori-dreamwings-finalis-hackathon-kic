@@ -36,6 +36,7 @@ import {
   ingestApi,
   useBatch,
   useBatches,
+  useBatchRows,
   useContractors,
   useDashboardSummary,
 } from "@/lib/api"
@@ -54,10 +55,17 @@ export function IngestPage() {
   const { t } = useI18n()
   const { session } = useSession()
   const [statusFilter, setStatusFilter] = React.useState<string>("all")
+  const [page, setPage] = React.useState(1)
+  const [sort, setSort] = React.useState("businessDate:desc")
   const [method, setMethod] = React.useState<IngestMethod>("upload")
   const detail = useDetailSheet<Batch>()
 
-  const batches = useBatches({ status: statusFilter === "all" ? null : statusFilter })
+  const batches = useBatches({
+    status: statusFilter === "all" ? null : statusFilter,
+    page,
+    pageSize: 50,
+    sort,
+  })
   const summary = useDashboardSummary({ scope: {}, selection: { period: "month" } })
   const mayImport = session ? can(session.role, "import_data") : false
 
@@ -106,7 +114,10 @@ export function IngestPage() {
         <div className="flex flex-col gap-3 p-4">
           <MineSegmentedControl
             value={statusFilter}
-            onValueChange={setStatusFilter}
+            onValueChange={(value) => {
+              setStatusFilter(value)
+              setPage(1)
+            }}
             ariaLabel={t("filter.allStatuses")}
             options={[
               { value: "all", label: t("filter.allStatuses") },
@@ -126,7 +137,22 @@ export function IngestPage() {
               rows={batches.data?.data ?? []}
               getRowKey={(row) => row.id}
               onRowClick={detail.show}
-              pageSize={15}
+              pageSize={50}
+              serverPagination={{
+                page,
+                totalItems: batches.data?.meta.page?.totalItems ?? 0,
+                onPageChange: setPage,
+                onSortChange: (next) => {
+                  setSort(
+                    next === "date:asc"
+                      ? "businessDate:asc"
+                      : next === "date:desc"
+                        ? "businessDate:desc"
+                        : next
+                  )
+                  setPage(1)
+                },
+              }}
               empty={<EmptyState title={t("table.noData")} />}
               columns={[
                 {
@@ -330,8 +356,13 @@ function UploadCard() {
 
 function BatchDetail({ batchId }: { batchId: string }) {
   const { t } = useI18n()
+  const { session } = useSession()
   const query = useBatch(batchId)
+  const [rowPage, setRowPage] = React.useState(1)
+  const [rowSort, setRowSort] = React.useState("hour:asc")
+  const rowsQuery = useBatchRows(batchId, { page: rowPage, pageSize: 50, sort: rowSort })
   const batch = query.data?.data
+  const mayReplace = session ? can(session.role, "import_data") : false
 
   return (
     <QueryState
@@ -341,6 +372,7 @@ function BatchDetail({ batchId }: { batchId: string }) {
     >
       {batch ? (
         <div className="flex flex-col gap-4">
+          {mayReplace ? <BatchReplaceForm batchId={batchId} /> : null}
           <JobProgress
             status={batch.status}
             total={batch.rowCountTotal}
@@ -359,6 +391,17 @@ function BatchDetail({ batchId }: { batchId: string }) {
                 subtle: true,
               },
             ]}
+          />
+
+          <BatchRowsTable
+            rows={rowsQuery.data?.data ?? []}
+            page={rowPage}
+            totalItems={rowsQuery.data?.meta.page?.totalItems ?? 0}
+            onPageChange={setRowPage}
+            onSortChange={(sort) => {
+              setRowSort(sort)
+              setRowPage(1)
+            }}
           />
 
           <Card className="gap-0 p-0">
@@ -382,5 +425,136 @@ function BatchDetail({ batchId }: { batchId: string }) {
         </div>
       ) : null}
     </QueryState>
+  )
+}
+
+function BatchRowsTable({
+  rows,
+  page,
+  totalItems,
+  onPageChange,
+  onSortChange,
+}: {
+  rows: Record<string, unknown>[]
+  page: number
+  totalItems: number
+  onPageChange: (page: number) => void
+  onSortChange: (sort: string) => void
+}) {
+  const { t } = useI18n()
+  const keys = React.useMemo(() => Object.keys(rows[0] ?? {}).slice(0, 12), [rows])
+  return (
+    <Card className="gap-0 p-0">
+      <MineCardHeader
+        title={t("ingest.batchRows")}
+        description={t("ingest.batchRowsDesc")}
+        count={totalItems}
+      />
+      <div className="p-3">
+        <DataTable<Record<string, unknown>>
+          rows={rows}
+          getRowKey={(row, index) => {
+            const rawKey = row.id ?? row.rowNumber
+            return typeof rawKey === "string" || typeof rawKey === "number"
+              ? String(rawKey)
+              : String(index)
+          }}
+          pageSize={50}
+          serverPagination={{ page, totalItems, onPageChange, onSortChange }}
+          empty={<EmptyState title={t("table.noData")} />}
+          columns={keys.map((key) => ({
+            key,
+            header: key,
+            sortValue: (row) => {
+              const value = valueAt(row, key)
+              return typeof value === "number" || typeof value === "string" ? value : null
+            },
+            cell: (row) => (
+              <span className="font-mono text-2xs tabular-nums">
+                {valueAt(row, key) === null || valueAt(row, key) === undefined
+                  ? "—"
+                  : String(valueAt(row, key))}
+              </span>
+            ),
+          }))}
+        />
+      </div>
+    </Card>
+  )
+}
+
+function valueAt(row: Record<string, unknown>, key: string): unknown {
+  return Object.prototype.hasOwnProperty.call(row, key) ? row[key] : undefined
+}
+
+function BatchReplaceForm({ batchId }: { batchId: string }) {
+  const { t } = useI18n()
+  const { push } = useToast()
+  const queryClient = useQueryClient()
+  const [file, setFile] = React.useState<File | null>(null)
+  const [businessDate, setBusinessDate] = React.useState("")
+  const [shift, setShift] = React.useState<"1" | "2" | "">("")
+  const mutation = useMutation({
+    mutationFn: () =>
+      ingestApi.replaceBatch({
+        id: batchId,
+        file: file as File,
+        ...(businessDate ? { businessDate } : {}),
+        ...(shift ? { shift } : {}),
+      }),
+    onSuccess: () => {
+      push({ tone: "success", title: t("admin.updated") })
+      setFile(null)
+      void queryClient.invalidateQueries({ queryKey: ["batches", batchId] })
+      void queryClient.invalidateQueries({ queryKey: ["batches"] })
+    },
+    onError: (error: unknown) =>
+      push({
+        tone: "danger",
+        title: t("admin.failed"),
+        body: error instanceof ApiError ? error.message : undefined,
+        requestId: error instanceof ApiError ? error.requestId : undefined,
+      }),
+  })
+
+  return (
+    <Card className="gap-0 border-warning/40 bg-warning/5 p-0">
+      <MineCardHeader title={t("admin.replaceBatch")} description={t("admin.replaceBatchDesc")} />
+      <form
+        className="flex flex-col gap-3 p-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (file) mutation.mutate()
+        }}
+      >
+        <Input
+          type="file"
+          accept=".xlsx,.xls,.csv"
+          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+          required
+        />
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Input
+            aria-label={t("ingest.businessDate")}
+            type="date"
+            value={businessDate}
+            onChange={(event) => setBusinessDate(event.target.value)}
+          />
+          <Select value={shift} onValueChange={(value) => setShift((value as "1" | "2") ?? "")}>
+            <SelectTrigger>
+              <SelectValue placeholder={t("ingest.shift")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="1">Shift 1</SelectItem>
+              <SelectItem value="2">Shift 2</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <Button type="submit" variant="outline" disabled={mutation.isPending || file === null}>
+          {mutation.isPending ? <Spinner data-icon="inline-start" /> : null}
+          {t("admin.replace")}
+        </Button>
+      </form>
+    </Card>
   )
 }

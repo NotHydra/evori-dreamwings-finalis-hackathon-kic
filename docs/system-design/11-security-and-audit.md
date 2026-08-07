@@ -91,6 +91,11 @@ Two roles `[02 §1]`. `operator` is the stored value for **Operator/Analis**.
 | A4  | Calculation results are **versioned**, never overwritten `[06 §10]`                                                          |
 | A5  | Automated actions (auto-mapped aliases, recomputations) are audited too, with `auto: true` in `context`                      |
 
+All application mutations use the shared server `AuditService`. It records the human actor or
+scoped API-token actor, action, entity, before/after state, request context, and database timestamp
+inside the mutation transaction where a transaction exists. Application privileges remain
+`SELECT`/`INSERT` on `audit_events`; update and delete are denied at database level.
+
 ### §4.2 Event catalogue
 
 | Action                                                                         | Recorded because                                              |

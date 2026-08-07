@@ -1,5 +1,5 @@
 import { Type } from "class-transformer"
-import { IsBoolean, IsInt, IsOptional, Max, Min } from "class-validator"
+import { IsBoolean, IsInt, IsOptional, IsString, Max, Min } from "class-validator"
 
 export class ListNotificationsDto {
   @Type(() => Number)
@@ -16,4 +16,8 @@ export class ListNotificationsDto {
   @IsBoolean()
   @IsOptional()
   unreadOnly = false
+
+  @IsString()
+  @IsOptional()
+  sort?: string
 }

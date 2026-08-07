@@ -1,12 +1,13 @@
 import { QueryClientProvider } from "@tanstack/react-query"
-import { lazy, Suspense, useState } from "react"
+import { lazy, type ReactNode, Suspense, useState } from "react"
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
 
 import { RouteFallback } from "@/components/mine/route-fallback"
 import { ToastProvider } from "@/components/mine/toast"
-import { LanguageProvider } from "@/i18n/i18n"
+import { LanguageProvider, useI18n } from "@/i18n/i18n"
 import { AppShell } from "@/layout/app-shell"
 import { createQueryClient, installApiTransport } from "@/lib/api"
+import { can, type Capability } from "@/lib/roles"
 import { LoginPage } from "@/pages/login-page"
 import { SessionProvider, useSession } from "@/state/session-store"
 
@@ -61,11 +62,43 @@ function Gate() {
         <Route path="review" element={<ReviewPage />} />
         <Route path="spo" element={<SpoPage />} />
         <Route path="analitik" element={<AnalitikPage />} />
-        <Route path="referensi" element={<ReferensiPage />} />
-        <Route path="pengaturan" element={<PengaturanPage />} />
+        <Route
+          path="referensi"
+          element={
+            <CapabilityRoute capability="manage_reference_data">
+              <ReferensiPage />
+            </CapabilityRoute>
+          }
+        />
+        <Route
+          path="pengaturan"
+          element={
+            <CapabilityRoute capability="manage_system">
+              <PengaturanPage />
+            </CapabilityRoute>
+          }
+        />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
     </Routes>
+  )
+}
+
+function CapabilityRoute({
+  capability,
+  children,
+}: {
+  capability: Capability
+  children: ReactNode
+}) {
+  const { session } = useSession()
+  const { t } = useI18n()
+  if (!session || can(session.role, capability)) return <>{children}</>
+  return (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-2 p-8 text-center">
+      <h1 className="font-heading text-xl font-semibold">{t("route.forbiddenTitle")}</h1>
+      <p className="max-w-md text-sm text-muted-foreground">{t("route.forbiddenBody")}</p>
+    </div>
   )
 }
 

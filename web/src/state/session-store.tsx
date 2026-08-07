@@ -1,6 +1,6 @@
 import * as React from "react"
 
-import { authApi, setAccessToken } from "@/lib/api"
+import { authApi, setAccessToken, setRefreshHandlers, setRefreshToken } from "@/lib/api"
 import { isRole, type Role } from "@/lib/roles"
 import { readJSON, remove, STORAGE_KEYS, writeJSON } from "@/lib/storage"
 
@@ -51,6 +51,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     const stored = readJSON<unknown>(STORAGE_KEYS.session, null)
     if (!isSession(stored)) return null
     if (stored.accessToken) setAccessToken(stored.accessToken)
+    if (stored.refreshToken) setRefreshToken(stored.refreshToken)
     return stored
   })
 
@@ -66,6 +67,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       }
       setSession(next)
       setAccessToken(accessToken ?? null)
+      setRefreshToken(refreshToken ?? null)
       writeJSON(STORAGE_KEYS.session, next)
     },
     []
@@ -76,8 +78,29 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     if (refreshToken) void authApi.logout(refreshToken).catch(() => undefined)
     setSession(null)
     setAccessToken(null)
+    setRefreshToken(null)
     remove(STORAGE_KEYS.session)
   }, [session])
+
+  React.useEffect(() => {
+    setRefreshHandlers(
+      ({ accessToken, refreshToken }) => {
+        setSession((previous) => {
+          if (previous === null) return null
+          const next = { ...previous, accessToken, refreshToken }
+          writeJSON(STORAGE_KEYS.session, next)
+          return next
+        })
+      },
+      () => {
+        setSession(null)
+        setAccessToken(null)
+        setRefreshToken(null)
+        remove(STORAGE_KEYS.session)
+      }
+    )
+    return () => setRefreshHandlers(null)
+  }, [])
 
   const setRole = React.useCallback((role: Role) => {
     setSession((prev) => {

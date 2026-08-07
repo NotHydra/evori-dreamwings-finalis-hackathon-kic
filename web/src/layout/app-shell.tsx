@@ -16,7 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -234,10 +234,6 @@ function AppSidebar({
               }
             >
               <Avatar className="size-9 shrink-0 rounded-full group-data-[collapsible=icon]:size-9">
-                <AvatarImage
-                  src={`https://api.dicebear.com/9.x/notionists/svg?seed=${name}&backgroundColor=e5e7eb`}
-                  alt={name}
-                />
                 <AvatarFallback className="rounded-lg">{name.charAt(0)}</AvatarFallback>
               </Avatar>
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 leading-tight group-data-[collapsible=icon]:hidden">
@@ -344,10 +340,6 @@ function AppSidebar({
           </DialogHeader>
           <div className="flex items-center gap-3">
             <Avatar className="size-12 rounded-full">
-              <AvatarImage
-                src={`https://api.dicebear.com/9.x/notionists/svg?seed=${name}&backgroundColor=e5e7eb`}
-                alt={name}
-              />
               <AvatarFallback className="rounded-lg">{name.charAt(0)}</AvatarFallback>
             </Avatar>
             <div className="flex flex-col">

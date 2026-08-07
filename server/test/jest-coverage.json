@@ -1,0 +1,43 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": "..",
+  "roots": ["<rootDir>/src", "<rootDir>/test"],
+  "testEnvironment": "node",
+  "testRegex": "(src/.*\\.spec\\.ts|test/.*\\.(integration-spec|e2e-spec)\\.ts)$",
+  "setupFiles": ["<rootDir>/test/setup-environment.ts"],
+  "transform": {
+    "^.+\\.(t|j)s$": "ts-jest"
+  },
+  "moduleNameMapper": {
+    "^@/(.*)$": "<rootDir>/src/$1"
+  },
+  "collectCoverageFrom": [
+    "src/**/*.ts",
+    "!src/**/*.spec.ts",
+    "!src/read-model/**",
+    "!src/database/run-maintenance.ts"
+  ],
+  "coverageThreshold": {
+    "global": {
+      "lines": 75
+    },
+    "./src/calculation/": {
+      "lines": 90
+    },
+    "./src/master-data/alias-resolution.service.ts": {
+      "lines": 90
+    },
+    "./src/master-data/unit-matcher.ts": {
+      "lines": 90
+    },
+    "./src/master-data/unit-name-normalizer.ts": {
+      "lines": 90
+    },
+    "./src/ingest/excel-parser.service.ts": {
+      "lines": 90
+    },
+    "./src/ingest/ingest-pipeline.service.ts": {
+      "lines": 90
+    }
+  }
+}

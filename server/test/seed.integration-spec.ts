@@ -2,6 +2,8 @@ import { DataSource } from "typeorm"
 
 import { AppSettingEntity } from "@/database/entities/app-setting.entity"
 import { FuelReferenceEntryEntity } from "@/database/entities/fuel-reference-entry.entity"
+import { InsightEntity } from "@/database/entities/insight.entity"
+import { NotificationEntity } from "@/database/entities/notification.entity"
 import { ProductionTargetEntity } from "@/database/entities/production-target.entity"
 import { SpoAvailabilityEntity } from "@/database/entities/spo-availability.entity"
 import { SpoFuelRangeEntity } from "@/database/entities/spo-fuel-range.entity"
@@ -9,10 +11,10 @@ import { SpoProductivityEntity } from "@/database/entities/spo-productivity.enti
 import { UnitAliasEntity } from "@/database/entities/unit-alias.entity"
 import { UnitTypeEntity } from "@/database/entities/unit-type.entity"
 import { UserEntity } from "@/database/entities/user.entity"
-import { InitialSchema1785890400000 } from "@/database/migrations/1785890400000-initial-schema"
-import { AddFuelReferenceEntries1785901200000 } from "@/database/migrations/1785901200000-add-fuel-reference-entries"
-import { AllowInvalidFuelReferenceSourceRanges1785904800000 } from "@/database/migrations/1785904800000-allow-invalid-fuel-reference-source-ranges"
+import { runMaintenance } from "@/database/maintenance"
 import { seedDatabase } from "@/database/seeds/seed-database"
+
+import { createTestDatabase, destroyTestDatabase, type TestDatabase } from "./database-test-helpers"
 
 const TEST_DATABASE_NAME = "kideco_seed_test"
 const SEEDED_TABLES = [
@@ -56,20 +58,6 @@ interface DredgerRow {
   unit_type_id: string | null
 }
 
-function requiredAdminUrl(): string {
-  const value = process.env.TEST_DATABASE_ADMIN_URL
-  if (value === undefined || value.trim() === "") {
-    throw new Error("TEST_DATABASE_ADMIN_URL is required")
-  }
-  return value.trim()
-}
-
-function databaseUrl(adminUrl: string): string {
-  const parsed = new URL(adminUrl)
-  parsed.pathname = `/${TEST_DATABASE_NAME}`
-  return parsed.toString()
-}
-
 function singleRow<Row>(value: unknown): Row {
   if (!Array.isArray(value) || value.length !== 1) {
     throw new Error("Expected exactly one database row")
@@ -91,44 +79,30 @@ async function fingerprints(dataSource: DataSource): Promise<Record<string, stri
 }
 
 describe("database seed", () => {
-  let adminDataSource: DataSource | undefined
+  jest.setTimeout(60_000)
+
   let testDataSource: DataSource | undefined
+  let testDatabase: TestDatabase | undefined
 
   beforeAll(async () => {
     process.env.SEED_ADMIN_EMAIL = "admin.seed@example.test"
     process.env.SEED_ADMIN_PASSWORD = "seed-integration-password"
     process.env.SEED_ADMIN_FULL_NAME = "Seed Integration Admin"
 
-    const adminUrl = requiredAdminUrl()
-    adminDataSource = new DataSource({ type: "postgres", url: adminUrl })
-    await adminDataSource.initialize()
-    await adminDataSource.query(`DROP DATABASE IF EXISTS ${TEST_DATABASE_NAME} WITH (FORCE)`)
-    await adminDataSource.query(`CREATE DATABASE ${TEST_DATABASE_NAME}`)
-
-    testDataSource = new DataSource({
-      type: "postgres",
-      url: databaseUrl(adminUrl),
-      entities: [
-        AppSettingEntity,
-        FuelReferenceEntryEntity,
-        ProductionTargetEntity,
-        SpoAvailabilityEntity,
-        SpoFuelRangeEntity,
-        SpoProductivityEntity,
-        UnitAliasEntity,
-        UnitTypeEntity,
-        UserEntity,
-      ],
-      migrations: [
-        InitialSchema1785890400000,
-        AddFuelReferenceEntries1785901200000,
-        AllowInvalidFuelReferenceSourceRanges1785904800000,
-      ],
-      migrationsRun: false,
-      migrationsTableName: "migrations",
-      synchronize: false,
-    })
-    await testDataSource.initialize()
+    testDatabase = await createTestDatabase(TEST_DATABASE_NAME, [
+      AppSettingEntity,
+      FuelReferenceEntryEntity,
+      ProductionTargetEntity,
+      SpoAvailabilityEntity,
+      SpoFuelRangeEntity,
+      SpoProductivityEntity,
+      UnitAliasEntity,
+      UnitTypeEntity,
+      UserEntity,
+      InsightEntity,
+      NotificationEntity,
+    ])
+    testDataSource = testDatabase.dataSource
     await testDataSource.runMigrations()
   })
 
@@ -136,13 +110,7 @@ describe("database seed", () => {
     delete process.env.SEED_ADMIN_EMAIL
     delete process.env.SEED_ADMIN_PASSWORD
     delete process.env.SEED_ADMIN_FULL_NAME
-    if (testDataSource?.isInitialized === true) {
-      await testDataSource.destroy()
-    }
-    if (adminDataSource?.isInitialized === true) {
-      await adminDataSource.query(`DROP DATABASE IF EXISTS ${TEST_DATABASE_NAME} WITH (FORCE)`)
-      await adminDataSource.destroy()
-    }
+    await destroyTestDatabase(testDatabase, TEST_DATABASE_NAME)
   })
 
   it("seeds every reference category without inventing unresolved mappings", async () => {
@@ -221,5 +189,120 @@ describe("database seed", () => {
 
     expect(summary.adminCreated).toBe(false)
     expect(after).toEqual(before)
+  })
+
+  it("seeds an idempotent 90-day demo with planted review and coverage gaps", async () => {
+    if (testDataSource === undefined) {
+      throw new Error("Test data source was not initialized")
+    }
+    process.env.SEED_DEMO = "true"
+    process.env.DEMO_ANCHOR_DATE = "2026-08-08"
+    try {
+      await seedDatabase(testDataSource)
+      const result: unknown = await testDataSource.query(`
+        SELECT
+          (SELECT count(*)::int FROM ingest_batches
+           WHERE file_sha256 LIKE 'demo-%' AND source = 'manual') AS batches,
+          (SELECT count(*)::int FROM contractors WHERE code LIKE 'DEMO-%') AS contractors,
+          (SELECT count(*)::int FROM ingest_exceptions
+           WHERE code = 'UNIT_UNKNOWN' AND status = 'pending') AS pending_review,
+          (SELECT count(*)::int FROM insights) AS insights,
+          (SELECT count(*)::int FROM contractors WHERE code LIKE 'DEMO-%') AS contractors_again,
+          (SELECT count(*)::int FROM unit_profiles WHERE code LIKE 'DEMO-%') AS profiles,
+          (SELECT count(*)::int FROM monthly_plans) AS monthly_plans,
+          (SELECT count(*)::int FROM monthly_plan_units) AS monthly_plan_units,
+          (SELECT count(*)::int FROM fuel_prices) AS fuel_prices,
+          (SELECT count(*)::int FROM ingest_files) AS ingest_files,
+          (SELECT count(*)::int FROM raw_ingest_rows) AS raw_rows,
+          (SELECT count(*)::int FROM hourly_facts) AS hourly_facts,
+          (SELECT count(*)::int FROM fact_daily) AS fact_daily,
+          (SELECT count(*)::int FROM fact_monthly) AS fact_monthly,
+          (SELECT count(*)::int FROM postprocess_jobs) AS postprocess_jobs,
+          (SELECT count(*)::int FROM fr_results) AS fr_results,
+          (SELECT count(*)::int FROM forecasts) AS forecasts,
+          (SELECT count(*)::int FROM review_items) AS review_items,
+          (SELECT count(*)::int FROM notifications) AS notifications,
+          (SELECT count(*)::int FROM audit_events) AS audit_events,
+          (SELECT count(*)::int FROM api_tokens) AS api_tokens,
+          (SELECT count(*)::int FROM refresh_tokens) AS refresh_tokens,
+          (SELECT count(*)::int FROM rate_limit_counters) AS rate_limit_counters,
+          (SELECT to_char(min(business_date), 'YYYY-MM-DD') FROM ingest_batches
+           WHERE file_sha256 LIKE 'demo-%') AS first_date,
+          (SELECT to_char(max(business_date), 'YYYY-MM-DD') FROM ingest_batches
+           WHERE file_sha256 LIKE 'demo-%') AS last_date
+      `)
+      const demoCounts = singleRow<Record<string, unknown>>(result)
+      expect(demoCounts).toMatchObject({
+        batches: 539,
+        contractors: 3,
+        pending_review: 1,
+        contractors_again: 3,
+        profiles: 4,
+        monthly_plans: 12,
+        monthly_plan_units: 48,
+        fuel_prices: 3,
+        ingest_files: 1,
+        raw_rows: 2157,
+        hourly_facts: 2156,
+        postprocess_jobs: 539,
+        forecasts: 1,
+        review_items: 1,
+        api_tokens: 1,
+        refresh_tokens: 0,
+        rate_limit_counters: 0,
+        first_date: "2026-05-11",
+        last_date: "2026-08-08",
+      })
+      for (const table of [
+        "insights",
+        "fact_daily",
+        "fact_monthly",
+        "fr_results",
+        "notifications",
+        "audit_events",
+      ]) {
+        expect(demoCounts[table]).toEqual(expect.any(Number))
+        expect(Number(demoCounts[table])).toBeGreaterThan(0)
+      }
+
+      await seedDatabase(testDataSource)
+      const beforeSecondSeed: unknown = await testDataSource.query(`
+        SELECT
+          (SELECT count(*)::int FROM ingest_batches) AS batches,
+          (SELECT count(*)::int FROM raw_ingest_rows) AS raw_rows,
+          (SELECT count(*)::int FROM hourly_facts) AS hourly_facts,
+          (SELECT count(*)::int FROM fact_daily) AS fact_daily,
+          (SELECT count(*)::int FROM fact_monthly) AS fact_monthly,
+          (SELECT count(*)::int FROM fr_results) AS fr_results,
+          (SELECT count(*)::int FROM forecasts) AS forecasts,
+          (SELECT count(*)::int FROM insights) AS insights,
+          (SELECT count(*)::int FROM audit_events) AS audit_events,
+          (SELECT count(*)::int FROM notifications) AS notifications
+      `)
+      await seedDatabase(testDataSource)
+      const afterSecondSeed: unknown = await testDataSource.query(`
+        SELECT
+          (SELECT count(*)::int FROM ingest_batches) AS batches,
+          (SELECT count(*)::int FROM raw_ingest_rows) AS raw_rows,
+          (SELECT count(*)::int FROM hourly_facts) AS hourly_facts,
+          (SELECT count(*)::int FROM fact_daily) AS fact_daily,
+          (SELECT count(*)::int FROM fact_monthly) AS fact_monthly,
+          (SELECT count(*)::int FROM fr_results) AS fr_results,
+          (SELECT count(*)::int FROM forecasts) AS forecasts,
+          (SELECT count(*)::int FROM insights) AS insights,
+          (SELECT count(*)::int FROM audit_events) AS audit_events,
+          (SELECT count(*)::int FROM notifications) AS notifications
+      `)
+      expect(afterSecondSeed).toEqual(beforeSecondSeed)
+
+      const maintenance = await runMaintenance(testDataSource, new Date("2026-08-08T00:00:00Z"))
+      expect(maintenance.partitionsEnsured).toEqual([
+        "hourly_facts_2026_08",
+        "hourly_facts_2026_09",
+      ])
+    } finally {
+      delete process.env.SEED_DEMO
+      delete process.env.DEMO_ANCHOR_DATE
+    }
   })
 })

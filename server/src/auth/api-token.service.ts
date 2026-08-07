@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common"
 import type { EntityManager } from "typeorm"
 
+import { AuditService } from "@/audit/audit.service"
 import { DatabaseConnectionService } from "@/database/database-connection.service"
 import { ApiTokenEntity } from "@/database/entities/api-token.entity"
 import { ContractorEntity } from "@/database/entities/contractor.entity"
@@ -41,22 +42,43 @@ interface ApiTokenRow {
   created_at: Date
 }
 
+function tokenSort(value?: string): { column: string; direction: "ASC" | "DESC" } {
+  const parts = value?.split(":") ?? []
+  if (parts.length > 2) return { column: "t.created_at", direction: "DESC" }
+  const [field, direction] = parts
+  const columns: Record<string, string> = {
+    contractorName: "c.name",
+    createdAt: "t.created_at",
+    lastUsedAt: "t.last_used_at",
+    name: "t.name",
+  }
+  const column = field === undefined ? undefined : columns[field]
+  if (
+    column === undefined ||
+    (direction !== undefined && direction !== "asc" && direction !== "desc")
+  )
+    return { column: "t.created_at", direction: "DESC" }
+  return { column, direction: direction === "desc" ? "DESC" : "ASC" }
+}
+
 @Injectable()
 export class ApiTokenService {
   constructor(
     private readonly connection: DatabaseConnectionService,
-    private readonly crypto: AuthCryptoService
+    private readonly crypto: AuthCryptoService,
+    private readonly auditService: AuditService
   ) {}
 
-  async list(page: number, pageSize: number): Promise<ApiTokenListResponse> {
+  async list(page: number, pageSize: number, sort?: string): Promise<ApiTokenListResponse> {
     const dataSource = await this.connection.getDataSource()
     const offset = (page - 1) * pageSize
+    const ordering = tokenSort(sort)
     const rows: ApiTokenRow[] = await dataSource.query(
       `SELECT t.id, t.contractor_id, c.code AS contractor_code, c.name AS contractor_name,
               t.name, t.last_used_at, t.revoked_at, t.created_at
          FROM api_tokens t
          JOIN contractors c ON c.id = t.contractor_id
-        ORDER BY t.created_at DESC, t.id DESC
+        ORDER BY ${ordering.column} ${ordering.direction}, t.id DESC
         LIMIT $1 OFFSET $2`,
       [pageSize, offset]
     )
@@ -162,30 +184,8 @@ export class ApiTokenService {
 
   private async insertAudit(
     manager: EntityManager,
-    event: {
-      action: string
-      actorUserId: string
-      afterState: Record<string, unknown>
-      beforeState: Record<string, unknown> | null
-      context: AuditRequestContext
-      entityId: string
-      entityType: string
-    }
+    event: Parameters<AuditService["record"]>[1]
   ): Promise<void> {
-    await manager.query(
-      `INSERT INTO audit_events
-        (actor_user_id, actor_token_id, action, entity_type, entity_id,
-         before_state, after_state, context)
-       VALUES ($1, NULL, $2, $3, $4, $5::jsonb, $6::jsonb, $7::jsonb)`,
-      [
-        event.actorUserId,
-        event.action,
-        event.entityType,
-        event.entityId,
-        event.beforeState === null ? null : JSON.stringify(event.beforeState),
-        JSON.stringify(event.afterState),
-        JSON.stringify(event.context),
-      ]
-    )
+    await this.auditService.record(manager, event)
   }
 }

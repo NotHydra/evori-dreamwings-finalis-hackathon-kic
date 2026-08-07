@@ -9,6 +9,12 @@ export interface ApiError {
 export interface ApiMeta {
   generatedAt: string
   requestId: string
+  page?: {
+    number: number
+    size: number
+    totalItems: number
+    totalPages: number
+  }
   provenance?: unknown
 }
 

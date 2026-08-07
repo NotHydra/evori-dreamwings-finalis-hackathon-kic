@@ -44,7 +44,13 @@ export class MasterDataController {
   @AllowAuthModes(AuthMode.Human)
   @RequireCapabilities(Capability.ViewAnalytics)
   list(@Query() query: ListUnitTypesDto) {
-    return this.masterData.listUnitTypes(query.page, query.pageSize, query.activity, query.search)
+    return this.masterData.listUnitTypes(
+      query.page,
+      query.pageSize,
+      query.activity,
+      query.search,
+      query.sort
+    )
   }
 
   @Post()

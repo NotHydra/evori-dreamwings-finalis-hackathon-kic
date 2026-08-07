@@ -65,7 +65,7 @@ describe("Claude narration adapter", () => {
     })
   })
 
-  it("degrades provider failures to a typed error", async () => {
+  it("[D14] degrades provider failures to a typed error", async () => {
     const request = jest.fn().mockRejectedValue(new Error("network unavailable"))
     const adapter = new ClaudeNarrationAdapter(
       new ConfigService({ ANTHROPIC_API_KEY: "test" }),

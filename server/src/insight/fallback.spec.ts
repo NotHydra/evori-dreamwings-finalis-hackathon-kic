@@ -1,7 +1,7 @@
 import { deterministicFallback } from "./fallback"
 
 describe("deterministic insight fallback", () => {
-  it("is available without a provider", () => {
+  it("[D14] is available without a provider", () => {
     const result = deterministicFallback([
       {
         code: "COVERAGE_GAP",

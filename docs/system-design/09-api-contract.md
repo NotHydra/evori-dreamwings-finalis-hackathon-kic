@@ -44,6 +44,11 @@ On failure `data` is `null` and `error` is populated (§7). List endpoints add p
 }
 ```
 
+The canonical list contract is always `data: []`; pagination metadata never appears inside
+`data`. Clients must treat a missing mandatory list as a contract error. The maximum `pageSize`
+is 200. Batch detail additionally exposes `postProcess` with only `status`, `attempts`,
+`nextRunAt`, and `completedAt`; internal stack traces are never serialized.
+
 ### §1.2 Common parameters
 
 | Parameter          | Applies to           | Values                                           |
@@ -54,6 +59,9 @@ On failure `data` is `null` and `error` is populated (§7). List endpoints add p
 | `activity`         | Analytical endpoints | `loading`, `hauling`, `supporting`, `dewatering` |
 | `periodType`       | Analytical endpoints | `hour`, `shift`, `day`, `month`, `year`          |
 | `from`, `to`       | Analytical endpoints | business dates, inclusive                        |
+
+Read-model list handlers accept `sort` only from their endpoint-specific allowlist; an unknown
+field or direction falls back to the documented stable default rather than reaching SQL.
 
 ### §1.3 Provenance metadata
 
@@ -1166,6 +1174,29 @@ paths:
       responses:
         "200": { description: Audit event list }
 
+  /audit-events/export:
+    post:
+      tags: [Admin, Analytics]
+      summary: Record a user export
+      description: Records export.generate before the client downloads a WYSIWYG report.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [format, scope, period, provisional, versions]
+              properties:
+                format: { type: string, enum: [csv, xlsx, pdf] }
+                scope: { type: string }
+                period: { type: string }
+                denominator: { type: [number, 'null'] }
+                coverage: { type: [number, 'null'] }
+                provisional: { type: boolean }
+                versions: { type: array, items: { type: string } }
+      responses:
+        "201": { description: Export audit recorded }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1191,6 +1222,11 @@ components:
       name: pageSize
       in: query
       schema: { type: integer, default: 50, minimum: 1, maximum: 200 }
+    Sort:
+      name: sort
+      in: query
+      description: Endpoint-specific stable sort field and direction.
+      schema: { type: string, pattern: "^[A-Za-z][A-Za-z0-9]*:(asc|desc)$" }
     ContractorId:
       name: contractorId
       in: query
@@ -1373,15 +1409,8 @@ components:
               description: Opaque secret returned exactly once and never stored in plaintext.
 
     ApiTokenList:
-      type: object
-      required: [items, page, pageSize, totalItems]
-      properties:
-        items:
-          type: array
-          items: { $ref: "#/components/schemas/ApiTokenMetadata" }
-        page: { type: integer, minimum: 1 }
-        pageSize: { type: integer, minimum: 1, maximum: 200 }
-        totalItems: { type: integer, minimum: 0 }
+      type: array
+      items: { $ref: "#/components/schemas/ApiTokenMetadata" }
 
     UserProfile:
       type: object
@@ -1561,15 +1590,8 @@ components:
         status: { type: string, enum: [pending, resolved, dismissed] }
 
     ReviewItemList:
-      type: object
-      required: [items, page, pageSize, totalItems]
-      properties:
-        items:
-          type: array
-          items: { $ref: "#/components/schemas/ReviewItem" }
-        page: { type: integer, minimum: 1 }
-        pageSize: { type: integer, minimum: 1, maximum: 200 }
-        totalItems: { type: integer, minimum: 0 }
+      type: array
+      items: { $ref: "#/components/schemas/ReviewItem" }
 
     ReviewDecision:
       type: object

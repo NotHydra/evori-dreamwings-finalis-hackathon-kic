@@ -1,7 +1,7 @@
 export type Locale = "id-ID" | "en-US"
 
 /** A figure that could not be computed renders as this, never as 0. */
-export const EMPTY_VALUE = "-"
+export const EMPTY_VALUE = "—"
 
 export const UNIT = {
   fr: "L/BCM",

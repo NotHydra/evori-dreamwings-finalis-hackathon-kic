@@ -1,12 +1,11 @@
 import { DataSource } from "typeorm"
 
-import { InitialSchema1785890400000 } from "@/database/migrations/1785890400000-initial-schema"
-import { AddFuelReferenceEntries1785901200000 } from "@/database/migrations/1785901200000-add-fuel-reference-entries"
-import { AllowInvalidFuelReferenceSourceRanges1785904800000 } from "@/database/migrations/1785904800000-allow-invalid-fuel-reference-source-ranges"
-import { AddIngestIdempotencyAndReplacements1785912000000 } from "@/database/migrations/1785912000000-add-ingest-idempotency-and-replacements"
-import { AddCalculationResultMetadata1785926400000 } from "@/database/migrations/1785926400000-add-calculation-result-metadata"
-import { AddAnalyticsCacheMetadata1785930000000 } from "@/database/migrations/1785930000000-add-analytics-cache-metadata"
-import { AddInsightMetadata1785933600000 } from "@/database/migrations/1785933600000-add-insight-metadata"
+import {
+  createTestDatabase,
+  destroyTestDatabase,
+  TEST_MIGRATIONS,
+  type TestDatabase,
+} from "./database-test-helpers"
 
 const TEST_DATABASE_NAME = "kideco_migration_test"
 
@@ -24,6 +23,7 @@ const EXPECTED_TABLES = [
   "hourly_facts",
   "hourly_facts_2026_08",
   "hourly_facts_2026_09",
+  "ingest_files",
   "ingest_batches",
   "ingest_exceptions",
   "insights",
@@ -31,6 +31,8 @@ const EXPECTED_TABLES = [
   "monthly_plans",
   "notifications",
   "production_targets",
+  "postprocess_jobs",
+  "rate_limit_counters",
   "raw_ingest_rows",
   "refresh_tokens",
   "review_items",
@@ -45,21 +47,6 @@ const EXPECTED_TABLES = [
 
 interface NameRow {
   name: string
-}
-
-function requiredAdminUrl(): string {
-  const value = process.env.TEST_DATABASE_ADMIN_URL
-  if (value === undefined || value.trim() === "") {
-    throw new Error("TEST_DATABASE_ADMIN_URL is required")
-  }
-
-  return value.trim()
-}
-
-function databaseUrl(adminUrl: string): string {
-  const parsed = new URL(adminUrl)
-  parsed.pathname = `/${TEST_DATABASE_NAME}`
-  return parsed.toString()
 }
 
 function nameRows(value: unknown): NameRow[] {
@@ -85,47 +72,20 @@ function nameRows(value: unknown): NameRow[] {
 }
 
 describe("database migrations", () => {
-  let adminDataSource: DataSource
   let testDataSource: DataSource
+  let testDatabase: TestDatabase | undefined
 
   beforeAll(async () => {
-    const adminUrl = requiredAdminUrl()
-    adminDataSource = new DataSource({ type: "postgres", url: adminUrl })
-    await adminDataSource.initialize()
-    await adminDataSource.query(`DROP DATABASE IF EXISTS ${TEST_DATABASE_NAME} WITH (FORCE)`)
-    await adminDataSource.query(`CREATE DATABASE ${TEST_DATABASE_NAME}`)
-
-    testDataSource = new DataSource({
-      type: "postgres",
-      url: databaseUrl(adminUrl),
-      migrations: [
-        InitialSchema1785890400000,
-        AddFuelReferenceEntries1785901200000,
-        AllowInvalidFuelReferenceSourceRanges1785904800000,
-        AddIngestIdempotencyAndReplacements1785912000000,
-        AddCalculationResultMetadata1785926400000,
-        AddAnalyticsCacheMetadata1785930000000,
-        AddInsightMetadata1785933600000,
-      ],
-      migrationsRun: false,
-      migrationsTableName: "migrations",
-      synchronize: false,
-    })
-    await testDataSource.initialize()
+    testDatabase = await createTestDatabase(TEST_DATABASE_NAME)
+    testDataSource = testDatabase.dataSource
   })
 
   afterAll(async () => {
-    if (testDataSource?.isInitialized === true) {
-      await testDataSource.destroy()
-    }
-    if (adminDataSource?.isInitialized === true) {
-      await adminDataSource.query(`DROP DATABASE IF EXISTS ${TEST_DATABASE_NAME} WITH (FORCE)`)
-      await adminDataSource.destroy()
-    }
+    await destroyTestDatabase(testDatabase, TEST_DATABASE_NAME)
   })
 
   it("creates every domain table, required extension, and monthly partition", async () => {
-    await expect(testDataSource.runMigrations()).resolves.toHaveLength(7)
+    await expect(testDataSource.runMigrations()).resolves.toHaveLength(TEST_MIGRATIONS.length)
 
     const tableResult: unknown = await testDataSource.query(`
       SELECT tablename AS name
@@ -159,20 +119,20 @@ describe("database migrations", () => {
     ])
   })
 
-  it("is idempotent through migration tracking", async () => {
+  it("[F0] is idempotent through migration tracking", async () => {
     await expect(testDataSource.runMigrations()).resolves.toEqual([])
   })
 
   it("stores calculation provenance only on fr_results", async () => {
     const resultColumns: unknown = await testDataSource.query(`
-      SELECT column_name
+      SELECT column_name AS name
       FROM information_schema.columns
       WHERE table_schema = 'public' AND table_name = 'fr_results'
         AND column_name IN ('production_source', 'coverage', 'provisional')
       ORDER BY column_name
     `)
     const monthlyColumns: unknown = await testDataSource.query(`
-      SELECT column_name
+      SELECT column_name AS name
       FROM information_schema.columns
       WHERE table_schema = 'public' AND table_name = 'fact_monthly'
         AND column_name IN ('production_source', 'coverage', 'provisional')
@@ -276,5 +236,117 @@ describe("database migrations", () => {
     const result: unknown = await testDataSource.query(insert)
 
     expect(result).toEqual([{ unit_type_id: null }])
+  })
+
+  it("[D4] restricts the application role to insert-only audit access", async () => {
+    const inserted: unknown = await testDataSource.query(
+      `INSERT INTO audit_events
+        (actor_user_id, action, entity_type, entity_id, before_state, after_state, context)
+       VALUES (NULL, 'test', 'test', 'role-test', NULL, NULL, '{}'::jsonb)
+       RETURNING id::text AS name`
+    )
+    const [event] = nameRows(inserted)
+    if (event === undefined) throw new Error("Expected an audit event")
+
+    await testDataSource.query("SET ROLE kideco_app")
+    try {
+      await expect(
+        testDataSource.query("UPDATE audit_events SET action = 'changed' WHERE id = $1", [
+          event.name,
+        ])
+      ).rejects.toThrow()
+      await expect(
+        testDataSource.query("DELETE FROM audit_events WHERE id = $1", [event.name])
+      ).rejects.toThrow()
+      await expect(
+        testDataSource.query(
+          `INSERT INTO audit_events
+            (actor_user_id, action, entity_type, entity_id, before_state, after_state, context)
+           VALUES (NULL, 'test-insert', 'test', 'role-test-2', NULL, NULL, '{}'::jsonb)`
+        )
+      ).resolves.toBeDefined()
+    } finally {
+      await testDataSource.query("RESET ROLE")
+    }
+
+    await testDataSource.query("ALTER ROLE kideco_app LOGIN PASSWORD 'migration-test-app'")
+    const appUrl = new URL(testDatabase?.databaseUrl ?? "")
+    appUrl.username = "kideco_app"
+    appUrl.password = "migration-test-app"
+    const applicationDataSource = new DataSource({ type: "postgres", url: appUrl.toString() })
+    await applicationDataSource.initialize()
+    try {
+      const appInsert: unknown = await applicationDataSource.query(
+        `INSERT INTO audit_events
+          (actor_user_id, action, entity_type, entity_id, before_state, after_state, context)
+         VALUES (NULL, 'app-test', 'test', 'app-role-test', NULL, NULL, '{}'::jsonb)
+         RETURNING id::text AS name`
+      )
+      const [appEvent] = nameRows(appInsert)
+      if (appEvent === undefined) throw new Error("Expected the application role to insert")
+      await expect(
+        applicationDataSource.query("UPDATE audit_events SET action = 'changed' WHERE id = $1", [
+          appEvent.name,
+        ])
+      ).rejects.toThrow()
+      await expect(
+        applicationDataSource.query("DELETE FROM audit_events WHERE id = $1", [appEvent.name])
+      ).rejects.toThrow()
+      await testDataSource.query("DELETE FROM audit_events WHERE id = $1", [appEvent.name])
+    } finally {
+      await applicationDataSource.destroy()
+    }
+  })
+
+  it("[B7] rolls back the whole batch when the fact uniqueness constraint fails", async () => {
+    const contractorResult: unknown = await testDataSource.query(
+      `INSERT INTO contractors (code, name) VALUES ('B7-CONTRACTOR', 'B7 Contractor')
+       RETURNING id::text AS name`
+    )
+    const unitResult: unknown = await testDataSource.query(
+      `INSERT INTO unit_types (code, display_name, activity, item_class)
+       VALUES ('B7-UNIT', 'B7 Unit', 'loading', 'test')
+       RETURNING id::text AS name`
+    )
+    const contractor = nameRows(contractorResult)[0]?.name
+    const unit = nameRows(unitResult)[0]?.name
+    if (contractor === undefined || unit === undefined) {
+      throw new Error("Expected B7 reference rows")
+    }
+
+    await expect(
+      testDataSource.transaction(async (manager) => {
+        const batchRows: Array<{ id: string }> = await manager.query(
+          `INSERT INTO ingest_batches
+             (contractor_id, business_date, shift, source, status, row_count_total)
+           VALUES ($1, '2026-08-14', '1', 'manual', 'accepted', 1)
+           RETURNING id::text AS id`,
+          [contractor]
+        )
+        const batchId = batchRows[0]?.id
+        if (batchId === undefined) throw new Error("Expected B7 batch")
+        const rawRows: Array<{ id: string }> = await manager.query(
+          `INSERT INTO raw_ingest_rows (batch_id, row_number, payload)
+           VALUES ($1, 1, '{}'::jsonb)
+           RETURNING id::text AS id`,
+          [batchId]
+        )
+        const rawRowId = rawRows[0]?.id
+        if (rawRowId === undefined) throw new Error("Expected B7 raw row")
+        const factSql = `
+          INSERT INTO hourly_facts
+            (batch_id, source_raw_row_id, contractor_id, unit_type_id, activity, ts_hour,
+             business_date, shift, qty_units, operating_hours, fuel_liters, production_bcm, source)
+          VALUES ($1, $2, $3, $4, 'loading', '2026-08-14T06:00:00Z', '2026-08-14', '1',
+                  1, 1, 10, 100, 'manual')`
+        await manager.query(factSql, [batchId, rawRowId, contractor, unit])
+        await manager.query(factSql, [batchId, rawRowId, contractor, unit])
+      })
+    ).rejects.toThrow()
+
+    const remaining: Array<{ count: number }> = await testDataSource.query(
+      `SELECT COUNT(*)::int AS count FROM hourly_facts WHERE business_date = '2026-08-14'`
+    )
+    expect(remaining[0]?.count).toBe(0)
   })
 })

@@ -112,6 +112,17 @@ export function useBatch(id: string | null) {
   })
 }
 
+export function useBatchRows(
+  id: string | null,
+  filters: { page?: number; pageSize?: number; sort?: string } = {}
+) {
+  return useQuery({
+    queryKey: ["batch-rows", id, filters],
+    queryFn: () => ingestApi.listBatchRows(id ?? "", filters),
+    enabled: Boolean(id),
+  })
+}
+
 export function useExceptions(filters: ingestApi.ExceptionFilters = {}) {
   return useQuery({
     queryKey: queryKeys.exceptions(filters as Record<string, unknown>),
@@ -119,7 +130,9 @@ export function useExceptions(filters: ingestApi.ExceptionFilters = {}) {
   })
 }
 
-export function useReviewItems(filters: { status?: string | null } = {}) {
+export function useReviewItems(
+  filters: { status?: string | null; page?: number; pageSize?: number; sort?: string } = {}
+) {
   return useQuery({
     queryKey: queryKeys.reviewItems(filters as Record<string, unknown>),
     queryFn: () => ingestApi.listReviewItems(filters),
@@ -134,7 +147,15 @@ export function useContractors() {
   })
 }
 
-export function useUnitTypes(filters: { activity?: string | null } = {}) {
+export function useUnitTypes(
+  filters: {
+    activity?: string | null
+    search?: string | null
+    page?: number
+    pageSize?: number
+    sort?: string
+  } = {}
+) {
   return useQuery({
     queryKey: queryKeys.unitTypes(filters as Record<string, unknown>),
     queryFn: () => referenceApi.listUnitTypes(filters),
@@ -142,57 +163,75 @@ export function useUnitTypes(filters: { activity?: string | null } = {}) {
   })
 }
 
-export function useAliases() {
-  return useQuery({ queryKey: ["aliases"], queryFn: () => referenceApi.listAliases() })
-}
-
-export function useUnitProfiles() {
-  return useQuery({ queryKey: ["unit-profiles"], queryFn: () => referenceApi.listUnitProfiles() })
-}
-
-export function useFuelRanges() {
+export function useAliases(filters: { page?: number; pageSize?: number; sort?: string } = {}) {
   return useQuery({
-    queryKey: queryKeys.fuelRanges({}),
-    queryFn: () => referenceApi.listFuelRanges(),
+    queryKey: ["aliases", filters],
+    queryFn: () => referenceApi.listAliases(filters),
   })
 }
 
-export function useAvailability() {
+export function useUnitProfiles(filters: { page?: number; pageSize?: number; sort?: string } = {}) {
   return useQuery({
-    queryKey: queryKeys.availability(),
-    queryFn: () => referenceApi.listAvailability(),
+    queryKey: ["unit-profiles", filters],
+    queryFn: () => referenceApi.listUnitProfiles(filters),
   })
 }
 
-export function useMonthlyPlans(filters: { contractorId?: string | null } = {}) {
+export function useFuelRanges(
+  filters: { page?: number; pageSize?: number; sort?: string; search?: string | null } = {}
+) {
+  return useQuery({
+    queryKey: queryKeys.fuelRanges(filters),
+    queryFn: () => referenceApi.listFuelRanges(filters),
+  })
+}
+
+export function useAvailability(filters: { page?: number; pageSize?: number; sort?: string } = {}) {
+  return useQuery({
+    queryKey: ["availability", filters],
+    queryFn: () => referenceApi.listAvailability(filters),
+  })
+}
+
+export function useMonthlyPlans(
+  filters: { contractorId?: string | null; page?: number; pageSize?: number; sort?: string } = {}
+) {
   return useQuery({
     queryKey: queryKeys.monthlyPlans(filters as Record<string, unknown>),
     queryFn: () => referenceApi.listMonthlyPlans(filters),
   })
 }
 
-export function useFuelPrices() {
+export function useFuelPrices(filters: { page?: number; pageSize?: number; sort?: string } = {}) {
   return useQuery({
-    queryKey: queryKeys.fuelPrices(),
-    queryFn: () => referenceApi.listFuelPrices(),
+    queryKey: ["fuel-prices", filters],
+    queryFn: () => referenceApi.listFuelPrices(filters),
   })
 }
 
-export function useSettings() {
-  return useQuery({ queryKey: queryKeys.settings(), queryFn: () => referenceApi.listSettings() })
-}
-
-export function useUsers() {
-  return useQuery({ queryKey: queryKeys.users(), queryFn: () => referenceApi.listUsers() })
-}
-
-export function useApiTokens() {
-  return useQuery({ queryKey: queryKeys.apiTokens(), queryFn: () => referenceApi.listApiTokens() })
-}
-
-export function useNotifications() {
+export function useSettings(filters: { page?: number; pageSize?: number; sort?: string } = {}) {
   return useQuery({
-    queryKey: queryKeys.notifications(),
-    queryFn: () => referenceApi.listNotifications(),
+    queryKey: ["settings", filters],
+    queryFn: () => referenceApi.listSettings(filters),
+  })
+}
+
+export function useUsers(filters: { page?: number; pageSize?: number; sort?: string } = {}) {
+  return useQuery({ queryKey: ["users", filters], queryFn: () => referenceApi.listUsers(filters) })
+}
+
+export function useApiTokens(filters: { page?: number; pageSize?: number; sort?: string } = {}) {
+  return useQuery({
+    queryKey: ["api-tokens", filters],
+    queryFn: () => referenceApi.listApiTokens(filters),
+  })
+}
+
+export function useNotifications(
+  filters: { page?: number; pageSize?: number; unreadOnly?: boolean; sort?: string } = {}
+) {
+  return useQuery({
+    queryKey: ["notifications", filters],
+    queryFn: () => referenceApi.listNotifications(filters),
   })
 }

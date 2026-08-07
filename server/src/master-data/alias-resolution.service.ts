@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common"
 import { IsNull } from "typeorm"
 
+import { AuditService } from "@/audit/audit.service"
 import { DatabaseConnectionService } from "@/database/database-connection.service"
 import { AppSettingEntity } from "@/database/entities/app-setting.entity"
 import { ReviewStatus } from "@/database/entities/database.enums"
@@ -41,7 +42,8 @@ export type ResolutionResult = ResolvedUnit | ReviewUnit
 export class AliasResolutionService {
   constructor(
     private readonly connection: DatabaseConnectionService,
-    private readonly inference: InferenceClient
+    private readonly inference: InferenceClient,
+    private readonly auditService: AuditService
   ) {}
 
   async resolve(rawName: string, context: ResolutionContext = {}): Promise<ResolutionResult> {
@@ -197,18 +199,15 @@ export class AliasResolutionService {
           unitTypeId: unit.id,
         })
       }
-      await manager.query(
-        `INSERT INTO audit_events
-          (actor_user_id, actor_token_id, action, entity_type, entity_id,
-           before_state, after_state, context)
-         VALUES ($1, NULL, 'alias.auto_map', 'unit_alias', $2, NULL, $3::jsonb, $4::jsonb)`,
-        [
-          context.actorUserId ?? null,
-          unit.id,
-          JSON.stringify({ auto: true, normalizedName, unitTypeId: unit.id }),
-          JSON.stringify(context.audit ?? null),
-        ]
-      )
+      await this.auditService.record(manager, {
+        action: "alias.auto_map",
+        actorUserId: context.actorUserId ?? null,
+        afterState: { auto: true, normalizedName, unitTypeId: unit.id },
+        beforeState: null,
+        context: context.audit ?? {},
+        entityId: unit.id,
+        entityType: "unit_alias",
+      })
     })
     return {
       aliasCreated: true,
@@ -261,18 +260,15 @@ export class AliasResolutionService {
         })
       )
       if (context.actorUserId !== undefined && context.audit !== undefined) {
-        await manager.query(
-          `INSERT INTO audit_events
-            (actor_user_id, actor_token_id, action, entity_type, entity_id,
-             before_state, after_state, context)
-           VALUES ($1, NULL, 'alias.review_queued', 'review_item', $2, NULL, $3::jsonb, $4::jsonb)`,
-          [
-            context.actorUserId,
-            item.id,
-            JSON.stringify({ candidates, normalizedName, rawName }),
-            JSON.stringify(context.audit),
-          ]
-        )
+        await this.auditService.record(manager, {
+          action: "alias.review_queued",
+          actorUserId: context.actorUserId,
+          afterState: { candidates, normalizedName, rawName },
+          beforeState: null,
+          context: context.audit,
+          entityId: item.id,
+          entityType: "review_item",
+        })
       }
       return item
     })

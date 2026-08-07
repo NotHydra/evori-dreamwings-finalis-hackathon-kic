@@ -40,7 +40,7 @@ export class InsightController {
 
   @Get("insights")
   list(@Query() query: ListInsightsDto) {
-    return this.insights.list(query.page, query.pageSize, query.layer, query.scopeRef)
+    return this.insights.list(query.page, query.pageSize, query.layer, query.scopeRef, query.sort)
   }
 
   @Post("insights/generate")
@@ -55,7 +55,8 @@ export class InsightController {
       request.authUser.id,
       query.page,
       query.pageSize,
-      query.unreadOnly
+      query.unreadOnly,
+      query.sort
     )
   }
 

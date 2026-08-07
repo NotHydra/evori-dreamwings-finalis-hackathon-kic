@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common"
 import { JwtModule } from "@nestjs/jwt"
 
+import { AuditModule } from "@/audit/audit.module"
 import { DatabaseModule } from "@/database/database.module"
 
 import { AccessTokenGuard } from "./access-token.guard"
@@ -13,7 +14,7 @@ import { AuthCryptoService } from "./auth-crypto.service"
 import { CapabilityGuard } from "./capability.guard"
 
 @Module({
-  imports: [DatabaseModule, JwtModule.register({})],
+  imports: [AuditModule, DatabaseModule, JwtModule.register({})],
   controllers: [ApiTokenController, AuthController],
   providers: [
     AccessTokenGuard,

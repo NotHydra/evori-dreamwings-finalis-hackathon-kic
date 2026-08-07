@@ -1,5 +1,5 @@
 import { Type } from "class-transformer"
-import { IsEnum, IsInt, Max, Min } from "class-validator"
+import { IsEnum, IsInt, IsOptional, IsString, Max, Min } from "class-validator"
 
 import { ReviewStatus } from "@/database/entities/database.enums"
 
@@ -17,4 +17,8 @@ export class ListReviewItemsDto {
 
   @IsEnum(ReviewStatus)
   status = ReviewStatus.Pending
+
+  @IsString()
+  @IsOptional()
+  sort?: string
 }
