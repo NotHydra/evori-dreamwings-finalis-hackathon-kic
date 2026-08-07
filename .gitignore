@@ -1,3 +1,6 @@
+.env
+
+docs/*
 !docs/*.md
 !docs/*.xlsx
-.env
+!docs/system-design/
