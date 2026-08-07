@@ -228,6 +228,7 @@ export function DataTable<T>({
         getRowKey={getRowKey}
         empty={empty}
         maxHeight={maxHeight}
+        className="rounded-xl border border-border/90 bg-card"
       />
 
       {totalPages > 1 ? (

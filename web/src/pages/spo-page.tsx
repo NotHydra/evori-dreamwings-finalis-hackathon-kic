@@ -9,21 +9,13 @@ import { ProvenanceBadge } from "@/components/mine/provenance-badge"
 import { ProvenanceFooter } from "@/components/mine/provenance-footer"
 import { CardSkeleton, MetricSkeleton, QueryState } from "@/components/mine/query-state"
 import { FactGrid, InfoBlock } from "@/components/mine/readable-content"
-import { MineSegmentedControl } from "@/components/mine/segmented-control"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useI18n } from "@/i18n/i18n"
-import {
-  analyticsApi,
-  useBreakdown,
-  useContractors,
-  useDeviation,
-  useFuelRatio,
-  useGapSolver,
-} from "@/lib/api"
+import { analyticsApi, useBreakdown, useDeviation, useFuelRatio, useGapSolver } from "@/lib/api"
 import {
   formatBcm,
   formatBcmPerHr,
@@ -36,6 +28,7 @@ import { isDisplayable } from "@/lib/gap-options"
 import { CircleCheck, Info } from "@/lib/icons"
 import type { Period } from "@/lib/period"
 
+import { ContractorFilter } from "./shared/contractor-filter"
 import { PeriodFilter } from "./shared/period-filter"
 import { SolutionOptionCard } from "./shared/solution-option-card"
 
@@ -45,27 +38,14 @@ export function SpoPage() {
   const [contractorId, setContractorId] = React.useState<string>("all")
   const [tab, setTab] = React.useState<"alignment" | "simulator" | "gap">("alignment")
 
-  const contractors = useContractors()
   const scope = { contractorId: contractorId === "all" ? null : contractorId }
 
   return (
     <div className="flex flex-col gap-5">
       <MinePageHeader title={t("nav.spo")} description={t("page.spo.desc")}>
+        <ContractorFilter value={contractorId} onChange={setContractorId} />
         <PeriodFilter value={period} onChange={setPeriod} />
       </MinePageHeader>
-
-      <MineSegmentedControl
-        value={contractorId}
-        onValueChange={setContractorId}
-        ariaLabel={t("filter.allContractors")}
-        options={[
-          { value: "all", label: t("filter.allContractors") },
-          ...(contractors.data?.data ?? []).map((contractor) => ({
-            value: contractor.id,
-            label: contractor.code,
-          })),
-        ]}
-      />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as typeof tab)}>
         <TabsList variant="line">

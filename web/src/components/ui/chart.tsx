@@ -1,5 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any -- recharts passes loosely
-   typed tooltip/legend payloads to custom content components. */
+/* eslint-disable @typescript-eslint/no-explicit-any -- recharts passes loosely typed payloads. */
 
 import * as React from "react"
 import * as RechartsPrimitive from "recharts"

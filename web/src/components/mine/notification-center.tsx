@@ -1,6 +1,9 @@
 import { Button } from "@/components/ui/button"
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
-import { ScrollArea } from "@/components/ui/scroll-area"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { useI18n } from "@/i18n/i18n"
 import { Bell, type LucideIcon } from "@/lib/icons"
 import { cn } from "@/lib/utils"
@@ -18,9 +21,9 @@ export type Notification = {
 }
 
 const TONE: Record<Tone, string> = {
-  critical: "border border-destructive-border bg-destructive-subtle text-destructive-text",
-  warning: "border border-warning-border bg-warning-subtle text-warning-foreground",
-  info: "border border-info-border bg-info-subtle text-info-foreground",
+  critical: "border border-destructive/30 bg-destructive-subtle text-destructive-text",
+  warning: "border border-warning/30 bg-warning-subtle text-warning-foreground",
+  info: "border border-info/25 bg-info-subtle text-info-foreground",
 }
 
 export function NotificationCenter({
@@ -36,8 +39,8 @@ export function NotificationCenter({
   const unread = items.filter((n) => n.unread).length
 
   return (
-    <Popover>
-      <PopoverTrigger
+    <DropdownMenu>
+      <DropdownMenuTrigger
         render={
           <Button
             variant="outline"
@@ -51,11 +54,11 @@ export function NotificationCenter({
         {unread > 0 && (
           <span className="absolute top-1 right-1 size-1.5 rounded-full bg-signal ring-2 ring-background" />
         )}
-      </PopoverTrigger>
+      </DropdownMenuTrigger>
 
-      <PopoverContent align="end" sideOffset={8} className="w-80 gap-0 p-0">
+      <DropdownMenuContent align="end" sideOffset={8} className="w-80 p-0">
         <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
-          <PopoverTitle className="text-sm font-semibold">{t("notif.title")}</PopoverTitle>
+          <span className="font-heading text-sm font-semibold">{t("notif.title")}</span>
           {unread > 0 && (
             <span className="rounded-full bg-signal/10 px-2 py-0.5 text-2xs font-bold text-signal">
               {t("notif.new", { count: unread })}
@@ -63,7 +66,7 @@ export function NotificationCenter({
           )}
         </div>
 
-        <ScrollArea className="h-80">
+        <div className="max-h-80 overflow-y-auto">
           {items.length === 0 ? (
             <p className="px-3 py-6 text-center text-xs text-muted-foreground">
               {t("notif.empty")}
@@ -100,7 +103,7 @@ export function NotificationCenter({
               </Button>
             )
           })}
-        </ScrollArea>
+        </div>
 
         {items.length > 0 && onMarkAllRead ? (
           <div className="border-t border-border px-3 py-2">
@@ -115,7 +118,7 @@ export function NotificationCenter({
             </Button>
           </div>
         ) : null}
-      </PopoverContent>
-    </Popover>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

@@ -9,9 +9,9 @@ import { MinePageHeader } from "@/components/mine/mine-page-header"
 import { ProvenanceBadge } from "@/components/mine/provenance-badge"
 import { CardSkeleton, QueryState } from "@/components/mine/query-state"
 import { FactGrid } from "@/components/mine/readable-content"
-import { MineSegmentedControl } from "@/components/mine/segmented-control"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Card } from "@/components/ui/card"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useI18n } from "@/i18n/i18n"
 import { ApiError, useContractors, useCost, useEmission, useForecast } from "@/lib/api"
 import type { Metric } from "@/lib/domain"
@@ -45,30 +45,28 @@ export function AnalitikPage() {
     <div className="flex flex-col gap-5">
       <MinePageHeader title={t("nav.analitik")} description={t("page.analitik.desc")} />
 
-      <MineSegmentedControl
-        value={contractorId}
-        onValueChange={setContractorId}
-        ariaLabel={t("filter.allContractors")}
-        options={[
-          { value: "all", label: t("filter.allContractors") },
-          ...(contractors.data?.data ?? []).map((contractor) => ({
-            value: contractor.id,
-            label: contractor.code,
-          })),
-        ]}
-      />
+      <div className="max-w-full overflow-x-auto">
+        <Tabs value={contractorId} onValueChange={(v) => setContractorId(v as string)}>
+          <TabsList variant="line" aria-label={t("filter.allContractors")}>
+            <TabsTrigger value="all">{t("filter.allContractors")}</TabsTrigger>
+            {(contractors.data?.data ?? []).map((contractor) => (
+              <TabsTrigger key={contractor.id} value={contractor.id}>
+                {contractor.code}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+      </div>
 
       <HeadlineFigures scope={scope} />
 
-      <MineSegmentedControl<ForecastMetric>
-        value={metric}
-        onValueChange={setMetric}
-        options={[
-          { value: "fuel_liters", label: t("forecast.fuel") },
-          { value: "emission_kg", label: t("forecast.emission") },
-          { value: "cost_idr", label: t("forecast.cost") },
-        ]}
-      />
+      <Tabs value={metric} onValueChange={(v) => setMetric(v as ForecastMetric)}>
+        <TabsList variant="line">
+          <TabsTrigger value="fuel_liters">{t("forecast.fuel")}</TabsTrigger>
+          <TabsTrigger value="emission_kg">{t("forecast.emission")}</TabsTrigger>
+          <TabsTrigger value="cost_idr">{t("forecast.cost")}</TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       <ForecastCard scope={scope} metric={metric} />
     </div>
@@ -162,15 +160,22 @@ function ForecastCard({
 
   const series = React.useMemo<FrTrendPoint[]>(() => {
     if (!forecast) return []
-    // History and forecast share one axis, but never one field: they are separate series.
+    // History and forecast are separate series; the last history point doubles as
+    // the forecast's starting value so the two lines meet instead of leaving a gap.
     const history = forecast.history.slice(-45).map((point) => ({
       t: point.t.slice(5),
       actual: point.value,
       baseline: null,
-      forecast: null,
-      lower: null,
-      band: null,
+      forecast: null as number | null,
+      lower: null as number | null,
+      band: null as number | null,
     }))
+    // Only the center line joins at the boundary; the uncertainty band starts
+    // fresh at the first forecast point so it doesn't fan out from a zero-width spike.
+    const last = history.at(-1)
+    if (last) {
+      last.forecast = last.actual
+    }
     const projection = forecast.points.map((point) => ({
       t: point.t.slice(5),
       actual: null,

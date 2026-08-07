@@ -409,6 +409,7 @@ const id = {
   "chart.forecast": "Forecast",
   "chart.simulated": "Simulasi",
   "chart.spoRange": "Rentang SPO",
+  "chart.outlier": "Di luar rentang",
 
   "fr.total": "Total Fuel Ratio",
   "fr.actual": "Fuel Ratio aktual",
@@ -899,6 +900,7 @@ const en: Record<TranslationKey, string> = {
   "chart.forecast": "Forecast",
   "chart.simulated": "Simulated",
   "chart.spoRange": "SPO range",
+  "chart.outlier": "Outlier",
 
   "fr.total": "Total Fuel Ratio",
   "fr.actual": "Actual Fuel Ratio",

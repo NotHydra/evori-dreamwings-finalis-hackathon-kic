@@ -4,7 +4,6 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom"
 import { CommandPalette } from "@/components/mine/command-palette"
 import { ConnectedNotificationCenter } from "@/components/mine/notification-center-connected"
 import { RouteFallback } from "@/components/mine/route-fallback"
-import { MineSegmentedControl } from "@/components/mine/segmented-control"
 import { Flag, LiveClock } from "@/components/mine/topbar-controls"
 import {
   AlertDialog,
@@ -17,7 +16,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
@@ -25,7 +23,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Separator } from "@/components/ui/separator"
 import {
   Sidebar,
@@ -41,6 +47,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { GROUP_LABEL, GROUPS, NAV, type NavItem } from "@/data/nav"
 import { type Language, useI18n } from "@/i18n/i18n"
@@ -149,7 +156,6 @@ function AppSidebar({
   const { theme, setTheme } = useTheme()
   const [profileOpen, setProfileOpen] = useState(false)
   const [signOutOpen, setSignOutOpen] = useState(false)
-  const [accountOpen, setAccountOpen] = useState(false)
   const currentRoleLabel = t(role === "admin" ? "role.admin" : "role.user")
   const signedInAt = session ? new Date(session.signedInAt) : new Date()
 
@@ -206,7 +212,7 @@ function AppSidebar({
                             isActive={activeItem}
                             tooltip={t(n.labelKey)}
                             onClick={() => go(n.key)}
-                            className="relative px-2.5 py-1.5 text-sidebar-foreground/75 group-data-[collapsible=icon]:justify-center hover:bg-sidebar-accent hover:text-sidebar-foreground data-active:border data-active:border-sidebar-border data-active:bg-card data-active:font-semibold data-active:text-sidebar-foreground data-active:shadow-xs data-active:hover:bg-card dark:data-active:bg-sidebar-accent dark:data-active:hover:bg-sidebar-accent data-active:[&_svg]:text-signal"
+                            className="relative px-2.5 py-1.5 group-data-[collapsible=icon]:justify-center data-active:bg-signal/10 data-active:font-medium data-active:text-signal data-active:before:absolute data-active:before:top-1/2 data-active:before:left-0 data-active:before:h-5 data-active:before:w-0.5 data-active:before:-translate-y-1/2 data-active:before:rounded-r-full data-active:before:bg-signal group-data-[collapsible=icon]:data-active:before:hidden data-active:hover:bg-signal/15 data-active:hover:text-signal"
                           >
                             <Icon />
                             <span className="group-data-[collapsible=icon]:hidden">
@@ -224,12 +230,12 @@ function AppSidebar({
         </SidebarContent>
 
         <SidebarFooter className="border-t border-sidebar-border p-3 pt-3 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:p-2">
-          <Popover open={accountOpen} onOpenChange={setAccountOpen}>
-            <PopoverTrigger
+          <DropdownMenu>
+            <DropdownMenuTrigger
               render={
                 <SidebarMenuButton
                   size="lg"
-                  className="rounded-xl border border-sidebar-border bg-card p-2 shadow-xs group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-0! data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground dark:bg-sidebar-accent/70"
+                  className="rounded-xl bg-sidebar-accent/50 p-2 group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:p-0! data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
                 />
               }
             >
@@ -247,92 +253,80 @@ function AppSidebar({
                 </span>
               </div>
               <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
-            </PopoverTrigger>
+            </DropdownMenuTrigger>
 
-            <PopoverContent side="right" align="end" sideOffset={16} className="min-w-60 gap-2">
-              <div className="flex flex-col px-1 py-0.5">
-                <span className="pb-0.5 text-sm leading-tight font-bold text-foreground">
-                  {name}
-                </span>
-                <span className="font-mono text-2xs leading-tight tracking-wide text-signal uppercase">
-                  {currentRoleLabel}
-                </span>
-              </div>
-              <Separator />
-              <div className="flex flex-col gap-0.5">
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start"
-                  onClick={() => {
-                    setAccountOpen(false)
-                    setProfileOpen(true)
-                  }}
-                >
+            <DropdownMenuContent side="right" align="end" sideOffset={16} className="min-w-60">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="font-normal">
+                  <div className="flex flex-col">
+                    <span className="pb-0.5 text-sm leading-tight font-bold text-foreground">
+                      {name}
+                    </span>
+                    <span className="-mt-0.5 font-mono text-2xs leading-tight tracking-wide text-signal uppercase">
+                      {currentRoleLabel}
+                    </span>
+                  </div>
+                </DropdownMenuLabel>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                {/* Deferred a tick so the closing menu's focus-return is not read as an outside-press that dismisses the dialog. */}
+                <DropdownMenuItem onClick={() => setTimeout(() => setProfileOpen(true), 0)}>
                   <User className="mr-2 size-4" />
                   {t("account.profile")}
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start"
-                  onClick={() => window.open("?ds", "_blank", "noopener")}
-                >
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => window.open("?ds", "_blank", "noopener")}>
                   <CircleHelp className="mr-2 size-4" />
                   {t("account.help")}
-                </Button>
-              </div>
-              <Separator />
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
 
               <div className="px-1.5 py-1">
                 <span className="mb-1 block text-2xs font-bold tracking-wider text-muted-foreground uppercase">
                   {t("account.language")}
                 </span>
-                <MineSegmentedControl
-                  value={language}
-                  onValueChange={setLanguage}
-                  ariaLabel={t("account.language")}
-                  className="w-full"
-                  options={langs.map((item) => ({
-                    value: item.lang,
-                    label: item.lang === "id" ? "ID" : "EN",
-                    icon: <Flag lang={item.lang} />,
-                  }))}
-                />
+                <Tabs value={language} onValueChange={(v) => setLanguage(v as Language)}>
+                  <TabsList className="w-full" aria-label={t("account.language")}>
+                    {langs.map((item) => (
+                      <TabsTrigger key={item.lang} value={item.lang} className="gap-1.5">
+                        <Flag lang={item.lang} />
+                        {item.lang === "id" ? "ID" : "EN"}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </Tabs>
               </div>
 
               <div className="px-1.5 pt-1 pb-1.5">
                 <span className="mb-1 block text-2xs font-bold tracking-wider text-muted-foreground uppercase">
                   {t("account.theme")}
                 </span>
-                <MineSegmentedControl
-                  value={theme}
-                  onValueChange={setTheme}
-                  ariaLabel={t("account.theme")}
-                  className="w-full"
-                  options={themes.map((item) => {
-                    const Icon = item.icon
-                    return {
-                      value: item.pref,
-                      label: item.label,
-                      icon: <Icon className="size-3.5" />,
-                    }
-                  })}
-                />
+                <Tabs value={theme} onValueChange={(v) => setTheme(v as ThemePref)}>
+                  <TabsList className="w-full" aria-label={t("account.theme")}>
+                    {themes.map((item) => {
+                      const Icon = item.icon
+                      return (
+                        <TabsTrigger key={item.pref} value={item.pref} className="gap-1">
+                          <Icon className="size-3.5" />
+                          {item.label}
+                        </TabsTrigger>
+                      )
+                    })}
+                  </TabsList>
+                </Tabs>
               </div>
 
-              <Separator />
-              <Button
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
                 variant="destructive"
-                className="w-full justify-start"
-                onClick={() => {
-                  setAccountOpen(false)
-                  setSignOutOpen(true)
-                }}
+                onClick={() => setTimeout(() => setSignOutOpen(true), 0)}
               >
                 <LogOut className="mr-2 size-4" />
                 {t("nav.signOut")}
-              </Button>
-            </PopoverContent>
-          </Popover>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </SidebarFooter>
       </Sidebar>
 

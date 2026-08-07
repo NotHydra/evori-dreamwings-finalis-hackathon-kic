@@ -2,7 +2,7 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-/** Keyboard hint. Renders a styled <kbd> for shortcut keys (Ctrl, K, Esc). */
+/** Keyboard hint. Renders a styled <kbd> for shortcuts (⌘K, Shift A, Esc). */
 function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
   return (
     <kbd

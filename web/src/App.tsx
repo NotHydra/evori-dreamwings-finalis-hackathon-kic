@@ -1,4 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query"
+import { Agentation } from "agentation"
 import { lazy, Suspense, useState } from "react"
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom"
 
@@ -78,6 +79,7 @@ function App() {
         <Suspense fallback={<RouteFallback />}>
           <DesignSystemPage />
         </Suspense>
+        {import.meta.env.DEV && <Agentation />}
       </LanguageProvider>
     )
   }
@@ -93,6 +95,7 @@ function App() {
           </BrowserRouter>
         </ToastProvider>
       </QueryClientProvider>
+      {import.meta.env.DEV && <Agentation />}
     </LanguageProvider>
   )
 }

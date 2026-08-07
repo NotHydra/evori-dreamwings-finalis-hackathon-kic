@@ -11,7 +11,6 @@ import { MinePageHeader } from "@/components/mine/mine-page-header"
 import { MineStatusBadge } from "@/components/mine/mine-status-badge"
 import { CardSkeleton, QueryState } from "@/components/mine/query-state"
 import { InfoBlock } from "@/components/mine/readable-content"
-import { MineSegmentedControl } from "@/components/mine/segmented-control"
 import { useToast } from "@/components/mine/toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -116,16 +115,13 @@ function AliasQueue() {
           count={query.data?.data.length}
         />
         <div className="flex flex-col gap-3 p-4">
-          <MineSegmentedControl
-            value={status}
-            onValueChange={setStatus}
-            ariaLabel={t("filter.allStatuses")}
-            options={[
-              { value: "pending", label: t("review.pending") },
-              { value: "resolved", label: t("review.resolved") },
-              { value: "dismissed", label: t("review.dismissed") },
-            ]}
-          />
+          <Tabs value={status} onValueChange={(v) => setStatus(v as typeof status)}>
+            <TabsList variant="line" aria-label={t("filter.allStatuses")}>
+              <TabsTrigger value="pending">{t("review.pending")}</TabsTrigger>
+              <TabsTrigger value="resolved">{t("review.resolved")}</TabsTrigger>
+              <TabsTrigger value="dismissed">{t("review.dismissed")}</TabsTrigger>
+            </TabsList>
+          </Tabs>
 
           <QueryState
             isPending={query.isPending}
@@ -334,17 +330,14 @@ function ExceptionCentre() {
         count={query.data?.data.length}
       />
       <div className="flex flex-col gap-3 p-4">
-        <MineSegmentedControl
-          value={severity}
-          onValueChange={setSeverity}
-          ariaLabel={t("filter.allSeverities")}
-          options={[
-            { value: "all", label: t("filter.allSeverities") },
-            { value: "critical", label: t("severity.critical") },
-            { value: "warning", label: t("severity.warning") },
-            { value: "info", label: t("severity.info") },
-          ]}
-        />
+        <Tabs value={severity} onValueChange={(v) => setSeverity(v as typeof severity)}>
+          <TabsList variant="line" aria-label={t("filter.allSeverities")}>
+            <TabsTrigger value="all">{t("filter.allSeverities")}</TabsTrigger>
+            <TabsTrigger value="critical">{t("severity.critical")}</TabsTrigger>
+            <TabsTrigger value="warning">{t("severity.warning")}</TabsTrigger>
+            <TabsTrigger value="info">{t("severity.info")}</TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         <QueryState
           isPending={query.isPending}

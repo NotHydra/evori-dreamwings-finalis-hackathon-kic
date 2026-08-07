@@ -1,12 +1,12 @@
 import * as React from "react"
 
 import { FlowLines } from "@/components/mine/flow-lines"
-import { MineSegmentedControl } from "@/components/mine/segmented-control"
 import { Flag } from "@/components/mine/topbar-controls"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { type Language, useI18n } from "@/i18n/i18n"
 import { ApiError, authApi } from "@/lib/api"
 import { Fuel, LogIn, ShieldCheck, User } from "@/lib/icons"
@@ -119,20 +119,19 @@ export function LoginPage() {
 
             <div className="flex flex-col gap-2">
               <Label>{t("login.roleLabel")}</Label>
-              <MineSegmentedControl
-                value={role}
-                onValueChange={setRole}
-                ariaLabel={t("login.roleLabel")}
-                className="w-full"
-                options={ROLES.map((option) => {
-                  const Icon = ROLE_ICON[option]
-                  return {
-                    value: option,
-                    label: t(option === "admin" ? "role.admin" : "role.user"),
-                    icon: <Icon className="size-3.5" />,
-                  }
-                })}
-              />
+              <Tabs value={role} onValueChange={(v) => setRole(v as Role)}>
+                <TabsList className="w-full" aria-label={t("login.roleLabel")}>
+                  {ROLES.map((option) => {
+                    const Icon = ROLE_ICON[option]
+                    return (
+                      <TabsTrigger key={option} value={option} className="gap-1.5">
+                        <Icon className="size-3.5" />
+                        {t(option === "admin" ? "role.admin" : "role.user")}
+                      </TabsTrigger>
+                    )
+                  })}
+                </TabsList>
+              </Tabs>
               <p className="text-xs text-muted-foreground">{t("role.hint")}</p>
             </div>
           </div>
@@ -151,15 +150,18 @@ export function LoginPage() {
           <p className="text-2xs leading-relaxed text-muted-foreground">{t("login.note")}</p>
         </form>
 
-        <MineSegmentedControl<Language>
-          value={language}
-          onValueChange={setLanguage}
-          ariaLabel={t("account.language")}
-          options={[
-            { value: "id", label: "ID", icon: <Flag lang="id" /> },
-            { value: "en", label: "EN", icon: <Flag lang="en" /> },
-          ]}
-        />
+        <Tabs value={language} onValueChange={(v) => setLanguage(v as Language)}>
+          <TabsList aria-label={t("account.language")}>
+            <TabsTrigger value="id" className="gap-1.5">
+              <Flag lang="id" />
+              ID
+            </TabsTrigger>
+            <TabsTrigger value="en" className="gap-1.5">
+              <Flag lang="en" />
+              EN
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
     </div>
   )

@@ -17,7 +17,7 @@ source of truth untuk halaman statis maupun mapping ke shadcn/Tailwind.
 Styleguide adalah halaman **React** di app, bukan lagi HTML statis:
 
 ```text
-cd app && pnpm dev   →   buka http://localhost:5173/?ds
+cd web && npm run dev   →   buka http://localhost:5173/?ds
 ```
 
 Sumbernya di `web/src/styleguide/DesignSystemPage.tsx`. Ubah `styles/tokens.css`

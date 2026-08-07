@@ -25,19 +25,19 @@ const ToastContext = React.createContext<ToastContextValue | null>(null)
 
 const TONE: Record<ToastTone, { className: string; icon: React.ReactNode }> = {
   success: {
-    className: "border-success-border bg-success-subtle text-success-foreground",
+    className: "border-success/25 bg-success-subtle text-success-foreground",
     icon: <CircleCheck className="size-4" />,
   },
   warning: {
-    className: "border-warning-border bg-warning-subtle text-warning-foreground",
+    className: "border-warning/30 bg-warning-subtle text-warning-foreground",
     icon: <CircleAlert className="size-4" />,
   },
   danger: {
-    className: "border-destructive-border bg-destructive-subtle text-destructive-text",
+    className: "border-destructive/30 bg-destructive-subtle text-destructive-text",
     icon: <CircleAlert className="size-4" />,
   },
   info: {
-    className: "border-info-border bg-info-subtle text-info-foreground",
+    className: "border-info/25 bg-info-subtle text-info-foreground",
     icon: <Info className="size-4" />,
   },
 }

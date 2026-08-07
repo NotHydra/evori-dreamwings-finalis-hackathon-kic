@@ -36,14 +36,8 @@ export function MineTable<T>({
   className?: string
 }) {
   return (
-    <Table
-      containerClassName={cn(
-        maxHeight,
-        "overflow-auto rounded-xl border border-border/90 bg-card",
-        className
-      )}
-    >
-      <TableHeader className="sticky top-0 z-10 [&_th]:bg-card [&_th]:shadow-[inset_0_-1px_0_var(--border)] [&_th:first-child]:rounded-tl-xl [&_th:last-child]:rounded-tr-xl">
+    <Table containerClassName={cn(maxHeight, "overflow-auto", className)}>
+      <TableHeader className="sticky top-0 z-10 [&_th]:bg-card [&_th]:shadow-[inset_0_-1px_0_var(--border)]">
         <TableRow className="hover:bg-transparent">
           {columns.map((c) => (
             <TableHead

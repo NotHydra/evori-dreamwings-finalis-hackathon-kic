@@ -12,7 +12,6 @@ import { MinePageHeader } from "@/components/mine/mine-page-header"
 import { MineStatusBadge } from "@/components/mine/mine-status-badge"
 import { CardSkeleton, QueryState } from "@/components/mine/query-state"
 import { FactGrid } from "@/components/mine/readable-content"
-import { MineSegmentedControl } from "@/components/mine/segmented-control"
 import { useToast } from "@/components/mine/toast"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -104,17 +103,14 @@ export function IngestPage() {
           count={batches.data?.meta.page?.totalItems}
         />
         <div className="flex flex-col gap-3 p-4">
-          <MineSegmentedControl
-            value={statusFilter}
-            onValueChange={setStatusFilter}
-            ariaLabel={t("filter.allStatuses")}
-            options={[
-              { value: "all", label: t("filter.allStatuses") },
-              { value: "needs_review", label: t("batch.needsReview") },
-              { value: "accepted", label: t("batch.accepted") },
-              { value: "rejected", label: t("batch.rejected") },
-            ]}
-          />
+          <Tabs value={statusFilter} onValueChange={(v) => setStatusFilter(v as string)}>
+            <TabsList variant="line" aria-label={t("filter.allStatuses")}>
+              <TabsTrigger value="all">{t("filter.allStatuses")}</TabsTrigger>
+              <TabsTrigger value="needs_review">{t("batch.needsReview")}</TabsTrigger>
+              <TabsTrigger value="accepted">{t("batch.accepted")}</TabsTrigger>
+              <TabsTrigger value="rejected">{t("batch.rejected")}</TabsTrigger>
+            </TabsList>
+          </Tabs>
 
           <QueryState
             isPending={batches.isPending}
@@ -293,16 +289,12 @@ function UploadCard() {
 
           <div className="flex flex-col gap-2">
             <Label>{t("ingest.shift")}</Label>
-            <MineSegmentedControl
-              value={shift}
-              onValueChange={setShift}
-              ariaLabel={t("ingest.shift")}
-              className="w-full"
-              options={[
-                { value: "1", label: "Shift 1" },
-                { value: "2", label: "Shift 2" },
-              ]}
-            />
+            <Tabs value={shift} onValueChange={(v) => setShift(v as "1" | "2")}>
+              <TabsList className="w-full" aria-label={t("ingest.shift")}>
+                <TabsTrigger value="1">Shift 1</TabsTrigger>
+                <TabsTrigger value="2">Shift 2</TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
         </div>
 

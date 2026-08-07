@@ -1,8 +1,8 @@
 import * as React from "react"
 
-import { MineSegmentedControl } from "@/components/mine/segmented-control"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useI18n } from "@/i18n/i18n"
 import { Lock, ShieldCheck, User } from "@/lib/icons"
 import { type Role, ROLES } from "@/lib/roles"
@@ -46,22 +46,25 @@ export function RoleIsland() {
             <Lock className="size-3" aria-hidden />
             {t("role.title")}
           </PopoverTitle>
-          <MineSegmentedControl
+          <Tabs
             value={role}
             onValueChange={(next) => {
-              setRole(next)
+              setRole(next as Role)
               setOpen(false)
             }}
-            ariaLabel={t("role.switch")}
-            options={ROLES.map((option) => {
-              const Icon = ROLE_ICON[option]
-              return {
-                value: option,
-                label: t(ROLE_LABEL_KEY[option]),
-                icon: <Icon className="size-3.5" />,
-              }
-            })}
-          />
+          >
+            <TabsList aria-label={t("role.switch")}>
+              {ROLES.map((option) => {
+                const Icon = ROLE_ICON[option]
+                return (
+                  <TabsTrigger key={option} value={option} className="gap-1.5">
+                    <Icon className="size-3.5" />
+                    {t(ROLE_LABEL_KEY[option])}
+                  </TabsTrigger>
+                )
+              })}
+            </TabsList>
+          </Tabs>
         </PopoverContent>
       </Popover>
     </div>

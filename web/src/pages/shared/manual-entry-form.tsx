@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import * as React from "react"
 
 import { MineCardHeader } from "@/components/mine/mine-card-header"
-import { MineSegmentedControl } from "@/components/mine/segmented-control"
 import { useToast } from "@/components/mine/toast"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -17,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useI18n } from "@/i18n/i18n"
 import { ApiError, ingestApi, useContractors } from "@/lib/api"
 import type { ManualRow } from "@/lib/api/endpoints/ingest"
@@ -173,16 +173,12 @@ export function ManualEntryCard() {
 
           <div className="flex flex-col gap-2">
             <Label>{t("ingest.shift")}</Label>
-            <MineSegmentedControl
-              value={shift}
-              onValueChange={setShift}
-              ariaLabel={t("ingest.shift")}
-              className="w-full"
-              options={[
-                { value: "1", label: "Shift 1" },
-                { value: "2", label: "Shift 2" },
-              ]}
-            />
+            <Tabs value={shift} onValueChange={(v) => setShift(v as "1" | "2")}>
+              <TabsList className="w-full" aria-label={t("ingest.shift")}>
+                <TabsTrigger value="1">Shift 1</TabsTrigger>
+                <TabsTrigger value="2">Shift 2</TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
         </div>
 

@@ -7,9 +7,9 @@ export type MineStatus = "active" | "normal" | "watch" | "critical" | "draft"
 
 const statusStyles: Record<MineStatus, string> = {
   active: "border-signal/25 bg-signal/10 text-signal",
-  normal: "border-success-border bg-success-subtle text-success-foreground",
-  watch: "border-warning-border bg-warning-subtle text-warning-foreground",
-  critical: "border-destructive-border bg-destructive-subtle text-destructive-text",
+  normal: "border-success/25 bg-success-subtle text-success-foreground",
+  watch: "border-warning/30 bg-warning-subtle text-warning-foreground",
+  critical: "border-destructive/30 bg-destructive/10 text-destructive",
   draft: "border-border bg-muted text-muted-foreground",
 }
 

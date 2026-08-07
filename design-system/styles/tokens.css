@@ -16,11 +16,10 @@
   --muted-foreground: hsl(210, 10%, 40%);
   --accent: hsl(210, 10%, 94%);
   --accent-foreground: hsl(210, 10%, 22%);
-  --destructive: hsl(0, 74%, 50%);
+  --destructive: hsl(0, 84%, 60%);
   --destructive-foreground: hsl(0, 0%, 100%);
-  --destructive-subtle: hsl(2, 82%, 96%);
-  --destructive-border: hsl(2, 66%, 68%);
-  --destructive-text: hsl(2, 72%, 36%);
+  --destructive-subtle: hsl(0, 84%, 96%);
+  --destructive-text: hsl(0, 74%, 38%);
   --border: hsl(210, 10%, 90%);
   --input: hsl(210, 10%, 90%);
   --ring: hsl(356, 84%, 48%);
@@ -28,12 +27,11 @@
   --signal-foreground: hsl(0, 0%, 100%);
   --flag-en-accent: #c8102e;
   --flag-light: #ffffff;
-  /* Slot order is the CVD-safety mechanism; assign in sequence, never reorder. */
-  --chart-1: hsl(356, 72%, 50%);
-  --chart-2: hsl(214, 76%, 44%);
-  --chart-3: hsl(36, 94%, 42%);
-  --chart-4: hsl(168, 95%, 28%);
-  --chart-5: hsl(268, 54%, 55%);
+  --chart-1: hsl(356, 84%, 48%);
+  --chart-2: hsl(210, 10%, 20%);
+  --chart-3: hsl(142, 70%, 45%);
+  --chart-4: hsl(47, 95%, 55%);
+  --chart-5: hsl(25, 95%, 55%);
   --sidebar: hsl(210, 10%, 98%);
   --sidebar-foreground: hsl(210, 10%, 20%);
   --sidebar-primary: hsl(210, 10%, 18%);
@@ -70,19 +68,15 @@
   --color-coal-950: hsl(210, 10%, 4%);
 
   /* Names match web/src/index.css so the app can @import this file directly. */
-  /* Four steps per state: mark (>=3:1 on surface), subtle fill, border, text (>=7:1 on subtle). */
-  --success: hsl(148, 64%, 36%);
-  --success-subtle: hsl(145, 62%, 95%);
-  --success-border: hsl(146, 48%, 66%);
-  --success-foreground: hsl(148, 72%, 21%);
-  --warning: hsl(36, 94%, 42%);
-  --warning-subtle: hsl(45, 88%, 94%);
-  --warning-border: hsl(40, 72%, 58%);
-  --warning-foreground: hsl(28, 86%, 26%);
-  --info: hsl(214, 76%, 44%);
-  --info-subtle: hsl(208, 86%, 96%);
-  --info-border: hsl(211, 64%, 64%);
-  --info-foreground: hsl(212, 82%, 30%);
+  --success: hsl(142, 70%, 45%);
+  --success-subtle: hsl(142, 70%, 95%);
+  --success-foreground: hsl(142, 70%, 24%);
+  --warning: hsl(47, 95%, 55%);
+  --warning-subtle: hsl(47, 95%, 94%);
+  --warning-foreground: hsl(35, 90%, 28%);
+  --info: hsl(210, 90%, 52%);
+  --info-subtle: hsl(210, 90%, 96%);
+  --info-foreground: hsl(210, 85%, 32%);
 
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, sans-serif, system-ui;
   --font-serif: Georgia, serif;
@@ -118,8 +112,8 @@
   --space-10: calc(var(--spacing) * 10);
   --space-12: calc(var(--spacing) * 12);
   --space-16: calc(var(--spacing) * 16);
-  /* Medium corners keep controls friendly while preserving dashboard precision. */
-  --radius: 0.5rem;
+  /* Thin radius; flatter ladder so -sm never collapses to 0 and -xl stays crisp. */
+  --radius: 0.25rem;
   --radius-sm: calc(var(--radius) - 0.125rem);
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 0.125rem);
@@ -130,23 +124,23 @@
   --radius-full: 9999px;
 
   --shadow-color: 0 0 0;
-  --shadow-opacity: 0.08;
-  --shadow-blur: 12px;
+  --shadow-opacity: 0.05;
+  --shadow-blur: 4px;
   --shadow-spread: 0px;
   --shadow-offset-x: 0px;
-  --shadow-offset-y: 3px;
-  --shadow-xs:
-    0 1px 2px rgb(var(--shadow-color) / 0.06),
-    0 0 0 1px rgb(var(--shadow-color) / 0.015);
+  --shadow-offset-y: 1px;
+  --shadow-xs: 0 1px 2px rgb(var(--shadow-color) / 0.04);
+  /* Three layers of low opacity and growing blur give a diffuse falloff, not an edge. */
   --shadow-sm:
-    0 1px 2px -1px rgb(var(--shadow-color) / 0.08),
-    0 6px 16px -6px rgb(var(--shadow-color) / 0.09);
+    0 1px 2px -1px rgb(var(--shadow-color) / 0.06),
+    0 4px 8px -3px rgb(var(--shadow-color) / 0.05),
+    0 10px 20px -6px rgb(var(--shadow-color) / 0.04);
   --shadow-md:
-    0 2px 5px -2px rgb(var(--shadow-color) / 0.1),
-    0 12px 28px -10px rgb(var(--shadow-color) / 0.14);
+    0 6px 18px -8px rgb(var(--shadow-color) / 0.18),
+    0 2px 8px -4px rgb(var(--shadow-color) / 0.12);
   --shadow-lg:
-    0 4px 10px -4px rgb(var(--shadow-color) / 0.12),
-    0 20px 44px -14px rgb(var(--shadow-color) / 0.2);
+    0 16px 36px -16px rgb(var(--shadow-color) / 0.22),
+    0 6px 14px -8px rgb(var(--shadow-color) / 0.18);
   --ring-focus: 0 0 0 3px color-mix(in srgb, var(--ring) 30%, transparent);
 
   --color-bg-default: var(--background);
@@ -166,26 +160,22 @@
   --color-border-focus: var(--ring);
   --color-state-danger: var(--destructive);
   --color-state-danger-subtle: var(--destructive-subtle);
-  --color-state-danger-border: var(--destructive-border);
   --color-state-danger-text: var(--destructive-text);
   --color-state-success: var(--success);
   --color-state-success-subtle: var(--success-subtle);
-  --color-state-success-border: var(--success-border);
   --color-state-success-text: var(--success-foreground);
   --color-state-warning: var(--warning);
   --color-state-warning-subtle: var(--warning-subtle);
-  --color-state-warning-border: var(--warning-border);
   --color-state-warning-text: var(--warning-foreground);
   --color-state-info: var(--info);
   --color-state-info-subtle: var(--info-subtle);
-  --color-state-info-border: var(--info-border);
   --color-state-info-text: var(--info-foreground);
 
   --component-card-bg: var(--card);
   --component-card-text: var(--card-foreground);
   --component-card-border: var(--border);
   --component-card-shadow: var(--shadow-sm);
-  --component-button-primary-bg: var(--signal);
+  --component-button-primary-bg: var(--primary);
   --component-button-primary-bg-hover: var(--color-brand-primary-hover);
   --component-button-primary-text: var(--primary-foreground);
   --component-button-secondary-bg: var(--secondary);
@@ -222,18 +212,18 @@
   --muted-foreground: hsl(210, 10%, 65%);
   --accent: hsl(210, 10%, 18%);
   --accent-foreground: hsl(210, 10%, 85%);
-  --destructive: hsl(0, 72%, 58%);
+  --destructive: hsl(0, 62%, 30%);
   --destructive-foreground: hsl(0, 0%, 98%);
   --border: hsl(210, 10%, 16%);
   --input: hsl(210, 10%, 16%);
   --ring: hsl(356, 84%, 48%);
   --signal: hsl(356, 84%, 58%);
   --signal-foreground: hsl(0, 0%, 100%);
-  --chart-1: hsl(356, 72%, 58%);
-  --chart-2: hsl(214, 72%, 56%);
-  --chart-3: hsl(34, 86%, 41%);
-  --chart-4: hsl(168, 72%, 36%);
-  --chart-5: hsl(268, 52%, 62%);
+  --chart-1: hsl(356, 84%, 48%);
+  --chart-2: hsl(210, 10%, 80%);
+  --chart-3: hsl(142, 70%, 45%);
+  --chart-4: hsl(47, 95%, 55%);
+  --chart-5: hsl(25, 95%, 55%);
   --sidebar: hsl(210, 10%, 8%);
   --sidebar-foreground: hsl(210, 10%, 90%);
   --sidebar-primary: hsl(0, 0%, 90%);
@@ -246,19 +236,12 @@
   --color-text-muted: hsl(210, 10%, 55%);
   --color-brand-primary-hover: hsl(356, 84%, 55%);
   --color-border-strong: hsl(210, 10%, 24%);
-  --destructive-subtle: hsl(2, 48%, 15%);
-  --destructive-border: hsl(2, 40%, 36%);
-  --destructive-text: hsl(2, 82%, 74%);
-  --success: hsl(148, 58%, 48%);
-  --success-subtle: hsl(148, 42%, 13%);
-  --success-border: hsl(148, 34%, 32%);
-  --success-foreground: hsl(145, 58%, 70%);
-  --warning: hsl(38, 80%, 50%);
-  --warning-subtle: hsl(40, 50%, 13%);
-  --warning-border: hsl(40, 42%, 33%);
-  --warning-foreground: hsl(43, 88%, 68%);
-  --info: hsl(214, 72%, 56%);
-  --info-subtle: hsl(212, 52%, 15%);
-  --info-border: hsl(212, 42%, 35%);
-  --info-foreground: hsl(209, 82%, 72%);
+  --destructive-subtle: hsl(0, 62%, 16%);
+  --destructive-text: hsl(0, 84%, 78%);
+  --success-subtle: hsl(142, 70%, 12%);
+  --success-foreground: hsl(142, 70%, 74%);
+  --warning-subtle: hsl(47, 95%, 12%);
+  --warning-foreground: hsl(47, 95%, 76%);
+  --info-subtle: hsl(210, 90%, 14%);
+  --info-foreground: hsl(210, 90%, 78%);
 }

@@ -63,20 +63,21 @@ typography:
     fontWeight: 600
     lineHeight: 1.25
 rounded:
-  sm: 0.375rem
-  md: 0.5rem
-  lg: 0.625rem
-  xl: 0.75rem
+  base: 0.25rem
+  sm: 0.125rem
+  md: 0.25rem
+  lg: 0.375rem
+  xl: 0.5rem
   full: 9999px
 spacing:
   base: 0.28rem
 components:
   button:
-    height: 36px
+    height: 32px
     rounded: "{rounded.lg}"
     typography: "{typography.label}"
   input:
-    height: 36px
+    height: 32px
     rounded: "{rounded.lg}"
   card:
     rounded: "{rounded.xl}"
@@ -216,7 +217,7 @@ Pola layout awal:
 
 - App shell: sidebar 280px + topbar 64px.
 - Content: max width nyaman untuk tabel dan kartu KPI.
-- Cards: radius 0.75rem, border tipis, ambient shadow rendah.
+- Cards: radius 0.5rem (`--radius-xl`), border tipis, ambient shadow rendah.
 - Tables: header muted, row hover lembut, numeric right aligned.
 - Forms: label di atas field, help/error text kecil di bawah.
 
@@ -240,8 +241,9 @@ tetap sama agar identitas Kideco konsisten di kedua tema.
 
 ## Shapes
 
-Radius dasar memakai `0.5rem`. Tangga radius dibuat medium agar affordance
-interaktif mudah dikenali, tetapi tetap terukur dan sesuai dashboard operasional.
+Radius dasar memakai `0.25rem`. Tangga radius sengaja tipis dan datar agar sudut
+tetap presisi untuk dashboard operasional, dengan step `+0.125rem` supaya `sm`
+tidak pernah jatuh ke 0 dan `xl` tetap tajam.
 Referensi Zellify hanya memengaruhi grammar corner dan elevation. Warna, font,
 aset, serta identitas merek mereka tidak digunakan.
 
